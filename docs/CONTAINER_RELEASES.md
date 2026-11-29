@@ -8,10 +8,11 @@ Awesome LocalStack consumes application images but does not build another reposi
 | --- | --- | --- |
 | `test-secure-backend` | `slawekradzyminski/backend` | Maven verification, integration tests, Docker smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
-| `ollama-mock` | `slawekradzyminski/ollama-mock` | API contract tests and container smoke |
+| `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
 | `jms-email-consumer` | `slawekradzyminski/consumer` | Maven tests and Artemis-to-Mailpit integration smoke |
-| `warehouse-service` | `slawekradzyminski/warehouse-service` | Maven tests, GraalVM native build and container smoke |
-| `payment-service` | `slawekradzyminski/payment-service` | Maven tests, GraalVM native build and container smoke |
+| `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy and container smoke |
+| `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
+| `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy and container smoke |
 
 The same build is also published under the source repository name in GitHub Container Registry. Docker Hub remains the deployment registry during the migration because existing Compose releases already use those names. Do not assume two registries have the same manifest digest; record and pin the digest resolved from the registry used by Compose.
 
@@ -193,6 +194,57 @@ and set the backends back to `NOTIFICATIONS_DELIVERY=email` and webhooks on;
 whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
+
+## Rust services: warehouse-service, payment-service, notification-service and ollama-mock — 29 November 2026
+
+The three services and the Ollama mock now run their Rust ports. Each port
+keeps the Java service's HTTP API, database schema and Flyway history, service
+tokens and environment variables, so it takes over the existing database as it
+is. The Java repositories (`warehouse-service`, `payment-service`,
+`notification-service`, `ollama-mock`) stay as history and as the rollback.
+
+Verified before pinning: each port's own suite and the Java repository's
+container contract script; then all four together on an isolated lightweight
+stack with backend 3.25.2's predecessor 3.25.1: the full
+`awesome-localstack-e2e-tests` suite passed (827/827) and the l20 course gate
+passed 190/190 with the Rust mock. Measured on that stack, the four services
+use about 18–25 MiB together under the e2e load instead of about 430 MiB, and
+their images total 257 MB instead of 1.8 GB. The suite's duration did not
+change (it is bound by the backend).
+
+Differences that operators see:
+
+- **Broker:** the services talk to Artemis over AMQP 1.0 on the same port
+  61616 and queues instead of the core protocol; redelivery and the dead-letter
+  queues behave as before. Artemis's default acceptor accepts both.
+- **Healthchecks:** payment-service and notification-service images have no
+  shell, so their Compose healthchecks run the binary (`health`,
+  `healthcheck`). warehouse-service keeps the bash check.
+- **Metrics:** no `jvm_*`, Hikari, Tomcat or Logback series for these
+  services; the HTTP, outbox and stock metrics keep their names.
+- **notification-service in broker mode** writes webhook decimals exactly
+  (`40.00`); Java 1.1.1 wrote `40.0` there, unlike its own feed mode.
+- **ollama-mock** streams realistic, Qwen-like tokens (fewer chunks, the same
+  joined text) and answers 400 bodies as `{"error": ...}`; see
+  `ollama-mock-rs/LESSONS.md` for every difference.
+
+LocalStack changes: the four image pins, the two healthchecks, and no JVM
+options or Java security mounts for these services. No Flyway migration, no
+new Vault key, no API contract change.
+
+Upgrade: a plain deploy (no backend version change). Rollback: re-pin
+warehouse-service 1.8.1, payment-service 1.4.1, notification-service 1.1.1 and
+ollama-mock 1.0.13 together with their bash healthchecks; the schema is the
+same, so no restore is needed.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a` | [`v1.0.0`](https://github.com/slawekradzyminski/warehouse-service-rs/tree/v1.0.0), `2ad825a` | [run](https://github.com/slawekradzyminski/warehouse-service-rs/actions/runs/46315534136) |
+| `slawekradzyminski/payment-service-rs:1.0.0@sha256:cd2a71bd2c1385244e350b712ea9d98340e04d549979801fadf5cbd5c7aced09` | [`v1.0.0`](https://github.com/slawekradzyminski/payment-service-rs/tree/v1.0.0), `768323d` | [run](https://github.com/slawekradzyminski/payment-service-rs/actions/runs/46315547795) |
+| `slawekradzyminski/notification-service-rs:1.0.0@sha256:6f445e5d3389add5040fd9d50008bb646a412c9b36a186b868a142d61be7b8e6` | [`v1.0.0`](https://github.com/slawekradzyminski/notification-service-rs/tree/v1.0.0), `d78a9ff` | [run](https://github.com/slawekradzyminski/notification-service-rs/actions/runs/46315540807) |
+| `slawekradzyminski/ollama-mock-rs:1.0.0@sha256:578f186e58c98905c46668d6bfd33d80391be9e10fde9f7884b2928b7c6c2d14` | [`v1.0.0`](https://github.com/slawekradzyminski/ollama-mock-rs/tree/v1.0.0), `d1a0015` | [run](https://github.com/slawekradzyminski/ollama-mock-rs/actions/runs/46315527327) |
+| `slawekradzyminski/backend:3.25.2` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
 
 ## Release train: backend 3.25.2 — 27 November 2026
 

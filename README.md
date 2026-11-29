@@ -52,8 +52,10 @@ This does not mean the profiles can run side by side on the same machine. `light
 Use this most of the time for local work.
 
 It uses the same immutable backend, frontend, and model-mock releases as the
-reviewed server compatibility set; the backend, `warehouse-service`,
-`payment-service` and `notification-service` are GraalVM native images. The
+reviewed server compatibility set; the backend is a GraalVM native image, and
+`warehouse-service`, `payment-service`, `notification-service` and the Ollama
+mock are Rust services (ports of the original Java services with the same APIs
+and database schemas). The
 backend (`local` profile), warehouse-service, payment-service and
 notification-service (`docker,demo`) share one small tmpfs PostgreSQL (schemas
 `warehouse`, `payment` and `notification`, each with its own role), so data
@@ -628,8 +630,9 @@ Production hardening in this profile:
 - the deployment contains a guarded 1 GiB swap role and Prometheus swap alerts,
   but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
-- the backends, consumer, warehouse-, payment- and notification-services run as GraalVM native images with
-  explicit heap arguments and container memory limits
+- the backends and consumer run as GraalVM native images with explicit heap
+  arguments; warehouse-, payment- and notification-service and the Ollama mock
+  are Rust binaries using a few MiB each; every container has a memory limit
 - aitesters backend, frontend, warehouse-, payment- and notification-service are
   internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume

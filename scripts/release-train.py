@@ -26,6 +26,7 @@ import datetime as dt
 import json
 import os
 import re
+import tomllib
 import shlex
 import subprocess
 import sys
@@ -75,12 +76,14 @@ class Repo:
 
 REPOS = (
     Repo("backend", "test-secure-backend", "backend", "pom.xml", "verify.yml", "Backend"),
-    Repo("warehouse-service", "warehouse-service", "warehouse-service", "pom.xml", "ci.yml",
+    # The three services and ollama-mock run their Rust ports since December 2026
+    # (Cargo.toml carries the version); the Java repositories are archived history.
+    Repo("warehouse-service", "warehouse-service-rs", "warehouse-service-rs", "Cargo.toml", "ci.yml",
          "Warehouse service"),
-    Repo("payment-service", "payment-service", "payment-service", "pom.xml", "ci.yml", "Payment service"),
-    # First release pending: the Compose files carry a placeholder (pending_pin) until `pin`.
-    Repo("notification-service", "notification-service", "notification-service", "pom.xml", "ci.yml",
-         "Notification service"),
+    Repo("payment-service", "payment-service-rs", "payment-service-rs", "Cargo.toml", "ci.yml",
+         "Payment service"),
+    Repo("notification-service", "notification-service-rs", "notification-service-rs", "Cargo.toml",
+         "ci.yml", "Notification service"),
     Repo("frontend", "vite-react-frontend", "frontend", "package.json", "ci.yml", "Frontend"),
     Repo("consumer", "jms-email-consumer", "consumer", "pom.xml", "ci.yml", "Consumer", optional=True),
 )
@@ -112,6 +115,18 @@ def package_version(json_text: str) -> str:
     if not version:
         raise ValueError("package.json has no version")
     return version
+
+
+def cargo_version(toml_text: str) -> str:
+    """The `[package]` version of a Cargo.toml (no workspace inheritance)."""
+    package = tomllib.loads(toml_text).get("package", {})
+    version = package.get("version")
+    if not isinstance(version, str) or not version:
+        raise ValueError("Cargo.toml has no [package] version")
+    return version
+
+
+VERSION_READERS = {"pom.xml": pom_version, "package.json": package_version, "Cargo.toml": cargo_version}
 
 
 def latest_tag(tags: list[str]) -> str | None:
@@ -360,7 +375,7 @@ def gather(shell: Shell, args) -> list[RepoState]:
         head = shell.gh_json(f"repos/{slug}/commits/{branch}")["sha"]
         content = shell.gh_json(f"repos/{slug}/contents/{repo.version_file}?ref={head}")
         text = base64.b64decode(content["content"]).decode()
-        version = pom_version(text) if repo.version_file == "pom.xml" else package_version(text)
+        version = VERSION_READERS[repo.version_file](text)
         tags = [t["name"] for t in shell.gh_json(f"repos/{slug}/tags?per_page=100")]
         pinned = current_pin(compose, repo.image)
         pending = None if pinned else pending_pin(compose, repo.image)

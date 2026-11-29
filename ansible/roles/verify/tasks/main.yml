@@ -13,8 +13,8 @@
     chdir: "{{ app_dir }}"
   vars:
     java_security_expected_sha256: "{{ (lookup('ansible.builtin.file', repo_root ~ '/security/java/provenance.json') | from_json).blockedSha256 }}"
+  # Only Artemis still runs a JVM; the Rust services and mock have no Java runtime.
   loop:
-    - ollama-mock
     - activemq
   register: java_security_runtime_check
   changed_when: false
