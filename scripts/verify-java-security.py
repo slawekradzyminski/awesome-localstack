@@ -11,6 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 NATIVE_IMAGES = (
     'slawekradzyminski/backend:', 'slawekradzyminski/consumer:', 'slawekradzyminski/warehouse-service:',
     'slawekradzyminski/payment-service:', 'slawekradzyminski/notification-service:',
+    # Rust services and mock: no JVM at all, so no blocklist to mount either.
+    'slawekradzyminski/warehouse-service-rs:', 'slawekradzyminski/payment-service-rs:',
+    'slawekradzyminski/notification-service-rs:', 'slawekradzyminski/ollama-mock-rs:',
 )
 
 
@@ -52,7 +55,7 @@ def verify(root=ROOT):
                     raise ValueError(f'{profile}/{name}: native image must not mount a JVM blocklist')
                 continue
             if not any(part in image for part in (
-                'slawekradzyminski/ollama-mock:', 'apache/artemis:',
+                'apache/artemis:',
             )):
                 continue
             target = '/opt/java/openjdk/lib/security/blocked.certs'

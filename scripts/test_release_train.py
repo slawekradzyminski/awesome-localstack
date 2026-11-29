@@ -40,6 +40,12 @@ class VersionParsing(unittest.TestCase):
         </project>"""
         self.assertEqual(rt.pom_version(pom), "1.4.0")
 
+    def test_cargo_version_reads_the_package_version(self):
+        toml = '[package]\nname = "svc"\nversion = "1.0.0"\nedition = "2024"\n\n[dependencies]\nserde = "1"\n'
+        self.assertEqual(rt.cargo_version(toml), "1.0.0")
+        with self.assertRaises(ValueError):
+            rt.cargo_version('[package]\nname = "svc"\n')
+
     def test_pom_without_namespace_and_inherited_version(self):
         self.assertEqual(rt.pom_version("<project><version>2.0.0</version></project>"), "2.0.0")
         with self.assertRaises(ValueError):
@@ -188,7 +194,7 @@ class ReleaseSection(unittest.TestCase):
     def test_render_without_links(self):
         item = rt.Released(rt.REPOS[1], "1.4.0", NEW_DIGEST)
         section = rt.render_release_section([item], {}, dt.date(2026, 11, 12))
-        self.assertIn(f"| `slawekradzyminski/warehouse-service:1.4.0@{NEW_DIGEST}` | — | — |", section)
+        self.assertIn(f"| `slawekradzyminski/warehouse-service-rs:1.4.0@{NEW_DIGEST}` | — | — |", section)
 
     def test_insert_above_newest_dated_section(self):
         doc = PinReplacement.DOC

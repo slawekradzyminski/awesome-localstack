@@ -68,7 +68,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service:1.8.1@sha256:39d43a8be26a500b1c6dac2bf0e3d9505e4e02c3536c5258a5f08551b5ebae6a
+    image: slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a
     restart: always
     expose:
       - "4003"
@@ -113,7 +113,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service:1.4.1@sha256:e298c8c101900a287b0c38075d45a5bb95c1aad7c527aa6b5d36b0c3fb2e8bff
+    image: slawekradzyminski/payment-service-rs:1.0.0@sha256:cd2a71bd2c1385244e350b712ea9d98340e04d549979801fadf5cbd5c7aced09
     restart: always
     expose:
       - "4004"
@@ -140,15 +140,7 @@ services:
       postgres-roles:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4004;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/app/payment-service-rs", "health"]
       interval: 10s
       timeout: 5s
       retries: 18
@@ -157,7 +149,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service:1.1.1@sha256:7a63256f65b9422981d72bd9d6885d9292f92c71b131780e545d2a4777750183
+    image: slawekradzyminski/notification-service-rs:1.0.0@sha256:6f445e5d3389add5040fd9d50008bb646a412c9b36a186b868a142d61be7b8e6
     restart: always
     expose:
       - "4005"
@@ -186,15 +178,7 @@ services:
       postgres-roles:
         condition: service_completed_successfully
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4005;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/notification-service-rs", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 18

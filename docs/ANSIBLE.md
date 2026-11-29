@@ -646,6 +646,11 @@ removes Grafana (640 MiB limit, about 450 MiB working set), bringing the limits
 to about 5.2 GiB; the host watchdog is a one-minute systemd timer with no
 resident memory.
 
+Since 29 November 2026 the warehouse-, payment- and notification-services and
+the Ollama mock run their Rust ports: together they use about 20–40 MiB under
+load instead of about 430 MiB, and the mock's limit dropped from 512 MiB to
+64 MiB. The history below describes the Java images they replaced.
+
 This release adds two more 160 MiB containers, `payment-service` and
 `aitesters-payment-service` (GraalVM native images with `-Xmx64m`, like the
 warehouse-services, which measure 58 to 66 MiB each). Their limits add

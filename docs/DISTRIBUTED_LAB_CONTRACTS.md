@@ -44,7 +44,7 @@ cancelled order with "Reservation expired". `data-testid`s:
 | Item | Value |
 | --- | --- |
 | Repository | `slawekradzyminski/notification-service` (public, bootstrapped from payment-service) |
-| Image | `slawekradzyminski/notification-service`, GraalVM native, `-Xmx64m` in a 160 MiB container |
+| Image | `slawekradzyminski/notification-service-rs` (Rust), a few MiB in a 160 MiB container |
 | Port | **4005**, internal only, behind the gateway |
 | Database | Schema `notification`, role `notification` (`currentSchema=notification`) |
 | Profiles | `docker,demo` locally, `docker` on the server |

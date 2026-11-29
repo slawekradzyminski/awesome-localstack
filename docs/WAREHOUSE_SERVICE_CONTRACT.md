@@ -13,7 +13,7 @@ already specified in `test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md`
 | --- | --- |
 | Repository | [slawekradzyminski/warehouse-service](https://github.com/slawekradzyminski/warehouse-service) |
 | Stack | Spring Boot 4 / Java 25, same conventions as the backend (Lombok, springdoc, `CustomException`-style errors with `ErrorDto {message}`) |
-| Image | GraalVM native image (Spring AOT), about 40–60 MiB RSS measured |
+| Image | `slawekradzyminski/warehouse-service-rs` (Rust; [source](https://github.com/slawekradzyminski/warehouse-service-rs)), about 7–10 MiB RSS measured |
 | Port | 4003 |
 | Database | Postgres schema `warehouse` in the existing database (`spring.flyway.schemas=warehouse`, `currentSchema=warehouse`); H2 only in the JVM unit tests |
 | Profiles | `local` (Postgres `localhost:5432/testdb`, backend at `http://localhost:4001`, demo suppliers), `docker` (Postgres, backend at `http://backend:4001`), `demo` (seeds demo suppliers) |

@@ -75,22 +75,29 @@ token can take many seconds, and a small quantised model can be wrong.
 
 ## The mock: ollama-mock
 
-[ollama-mock](https://github.com/slawekradzyminski/ollama-mock) is a Spring
-Boot service that implements the same Ollama endpoints and returns
+[ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs) is a
+small Rust service (a port of the original Java
+[ollama-mock](https://github.com/slawekradzyminski/ollama-mock)) that
+implements the same Ollama endpoints and returns
 **deterministic, scripted** answers. It exists so that UI and API tests of
 the LLM features are fast, free and repeatable.
 
 How it chooses an answer:
 
-1. It takes the prompt (Generate) or the last user message (Chat), trims it
-   and lower-cases it.
+1. It takes the prompt (Generate) or the newest user message that matches a
+   scenario (Chat), trims it and lower-cases it.
 2. It looks for a scenario with exactly that text in its scenario files.
-3. Found: it streams that scenario's answer word by word, with a short fixed
-   delay between chunks, so the UI looks like a real model typing.
+3. Found: it streams that scenario's answer one model-like token at a time
+   (`" plan"`, `":"`, `"3"`: the space travels with the next word, punctuation
+   and digits stand alone), with a short fixed delay between chunks, so the
+   UI looks like a real model typing.
 4. Not found: it answers with a message that lists every supported prompt.
    It never invents text.
 
-The model name defaults to `qwen3.5:2b`; any name you send is echoed back.
+The model name defaults to `qwen3.5:2b`. The mock also accepts the models in
+`OLLAMA_MOCK_MODELS` (a name without a tag means `:latest`) and echoes the
+name you sent; any other model gets 404 `{"error":"model 'x' not found"}`,
+like real Ollama.
 "Thinking" chunks are sent only when the request has `"think": true`.
 
 ### Prompts the mock understands

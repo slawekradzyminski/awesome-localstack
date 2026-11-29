@@ -105,7 +105,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service:1.8.1@sha256:39d43a8be26a500b1c6dac2bf0e3d9505e4e02c3536c5258a5f08551b5ebae6a
+    image: slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a
     restart: unless-stopped
     hostname: warehouse-service
     logging: *default-logging
@@ -152,7 +152,6 @@ services:
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
@@ -161,7 +160,7 @@ services:
   aitesters-warehouse-service:
     # The sandbox's own warehouse-service, paired with aitesters-backend and sharing
     # its database (schema warehouse), like warehouse-service on the stable site.
-    image: slawekradzyminski/warehouse-service:1.8.1@sha256:39d43a8be26a500b1c6dac2bf0e3d9505e4e02c3536c5258a5f08551b5ebae6a
+    image: slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a
     restart: unless-stopped
     hostname: aitesters-warehouse-service
     logging: *default-logging
@@ -210,13 +209,12 @@ services:
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service:1.4.1@sha256:e298c8c101900a287b0c38075d45a5bb95c1aad7c527aa6b5d36b0c3fb2e8bff
+    image: slawekradzyminski/payment-service-rs:1.0.0@sha256:cd2a71bd2c1385244e350b712ea9d98340e04d549979801fadf5cbd5c7aced09
     restart: unless-stopped
     hostname: payment-service
     logging: *default-logging
@@ -250,20 +248,11 @@ services:
     expose:
       - "4004"
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4004;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/app/payment-service-rs", "health"]
       interval: 10s
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
@@ -271,7 +260,7 @@ services:
   aitesters-payment-service:
     # The sandbox's own payment-service, paired with aitesters-backend and sharing
     # its database (schema payment), like payment-service on the stable site.
-    image: slawekradzyminski/payment-service:1.4.1@sha256:e298c8c101900a287b0c38075d45a5bb95c1aad7c527aa6b5d36b0c3fb2e8bff
+    image: slawekradzyminski/payment-service-rs:1.0.0@sha256:cd2a71bd2c1385244e350b712ea9d98340e04d549979801fadf5cbd5c7aced09
     restart: unless-stopped
     hostname: aitesters-payment-service
     logging: *default-logging
@@ -307,26 +296,17 @@ services:
     expose:
       - "4004"
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4004;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/app/payment-service-rs", "health"]
       interval: 10s
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service:1.1.1@sha256:7a63256f65b9422981d72bd9d6885d9292f92c71b131780e545d2a4777750183
+    image: slawekradzyminski/notification-service-rs:1.0.0@sha256:6f445e5d3389add5040fd9d50008bb646a412c9b36a186b868a142d61be7b8e6
     restart: unless-stopped
     hostname: notification-service
     logging: *default-logging
@@ -365,20 +345,11 @@ services:
     expose:
       - "4005"
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4005;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/notification-service-rs", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
@@ -387,7 +358,7 @@ services:
     # The sandbox's own notification-service, paired with aitesters-backend and
     # sharing its database (schema notification), like notification-service on the
     # stable site. Same image reference as notification-service.
-    image: slawekradzyminski/notification-service:1.1.1@sha256:7a63256f65b9422981d72bd9d6885d9292f92c71b131780e545d2a4777750183
+    image: slawekradzyminski/notification-service-rs:1.0.0@sha256:6f445e5d3389add5040fd9d50008bb646a412c9b36a186b868a142d61be7b8e6
     restart: unless-stopped
     hostname: aitesters-notification-service
     logging: *default-logging
@@ -429,20 +400,11 @@ services:
     expose:
       - "4005"
     healthcheck:
-      test:
-        - CMD
-        - bash
-        - -ec
-        - >-
-          exec 3<>/dev/tcp/127.0.0.1/4005;
-          printf 'GET /actuator/health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3;
-          read -r _ status _ <&3;
-          test "$$status" = 200
+      test: ["CMD", "/notification-service-rs", "healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 18
       start_period: 30s
-    command: ["-Xmx64m"]
     mem_limit: 160m
     networks:
       - my-private-ntwk
@@ -851,7 +813,7 @@ services:
     # Loopback only: `make ansible-tunnel-prometheus` replaces the Grafana tunnel.
     ports:
       - "127.0.0.1:9090:9090"
-    mem_limit: 512m
+    mem_limit: 64m
     networks:
       - my-private-ntwk
 
@@ -974,23 +936,14 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock:1.0.13@sha256:7e3ea7b3c6774c38e81726e64e47323159cea53ce5777ab35754a0e5a9b4ef5e
+    image: slawekradzyminski/ollama-mock-rs:1.0.0@sha256:578f186e58c98905c46668d6bfd33d80391be9e10fde9f7884b2928b7c6c2d14
     restart: unless-stopped
     logging: *default-logging
-    environment:
-      JAVA_TOOL_OPTIONS: "-Xms64m -Xmx256m"
     expose:
       - "11434"
     mem_limit: 512m
     networks:
       - my-private-ntwk
-    volumes:
-      - type: bind
-        source: ./security/java/blocked-2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10.certs
-        target: /opt/java/openjdk/lib/security/blocked.certs
-        read_only: true
-        bind:
-          create_host_path: false
 
 volumes:
   activemq-data:

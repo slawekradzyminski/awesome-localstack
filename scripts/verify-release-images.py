@@ -347,8 +347,13 @@ def main() -> int:
             failures,
         )
         require(
-            service.get("command") == ["-Xmx64m"] and str(service.get("mem_limit")) in {"167772160", "160m"},
-            f"{payment} must run the native image with -Xmx64m in 160m",
+            not service.get("command") and str(service.get("mem_limit")) in {"167772160", "160m"},
+            f"{payment} must run the Rust image without JVM options in 160m",
+            failures,
+        )
+        require(
+            (service.get("healthcheck") or {}).get("test") == ["CMD", "/app/payment-service-rs", "health"],
+            f"{payment} has no shell: its healthcheck must run the binary",
             failures,
         )
 
@@ -401,8 +406,13 @@ def main() -> int:
             failures,
         )
         require(
-            service.get("command") == ["-Xmx64m"] and str(service.get("mem_limit")) in {"167772160", "160m"},
-            f"{notification} must run the native image with -Xmx64m in 160m",
+            not service.get("command") and str(service.get("mem_limit")) in {"167772160", "160m"},
+            f"{notification} must run the Rust image without JVM options in 160m",
+            failures,
+        )
+        require(
+            (service.get("healthcheck") or {}).get("test") == ["CMD", "/notification-service-rs", "healthcheck"],
+            f"{notification} has no shell: its healthcheck must run the binary",
             failures,
         )
     # Every profile that runs notification-service hands it the commerce emails and

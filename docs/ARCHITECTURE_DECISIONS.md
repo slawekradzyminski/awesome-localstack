@@ -396,6 +396,38 @@ lightweight profile about 300–400 MiB only when a student asks for it.
 - The fault-injection lab gains `broker-down`, `broker-slow` and
   `partition-broker`, and the [broker exercises](FAULT_INJECTION_LAB.md#broker-transport).
 
+## ADR 8: The services and the Ollama mock run Rust ports
+
+**Status:** accepted, 29 November 2026.
+
+### Context
+
+warehouse-, payment- and notification-service were GraalVM native Spring Boot
+images of about 440 MB each, using 55–85 MiB under load; the Ollama mock was a
+JVM Spring Boot image of about 500 MB using about 250 MiB. The VPS has about
+4.25 GiB of RAM for two full sites.
+
+### Decision
+
+Replace all four with Rust ports (`*-rs` repositories, axum and sqlx) that keep
+everything another component observes: HTTP routes, status codes and bodies,
+the database schemas with identical Flyway history, service tokens,
+environment variables, event feed and broker queues. The ports talk to
+Artemis over AMQP 1.0 on the same acceptor (no Rust client speaks the Artemis
+core protocol). The backend stays Java.
+
+### Consequences
+
+- About 400 MiB less memory and 1.55 GB less image data for the four services;
+  the e2e suite's duration did not change, because the backend bounds it.
+- Rollback is a re-pin to the last Java images; the schema is shared, so no
+  restore is needed in either direction.
+- JVM metrics and Java security mounts no longer apply to these services;
+  payment- and notification-service images have no shell, so their
+  healthchecks run the binary.
+- Verified with each port's tests, the Java repositories' contract scripts, the
+  full e2e suite (827/827) and the l20 course gate (190/190).
+
 ## Reservations saga (note)
 
 Backend 3.21.0 lets a `PENDING` order's stock hold expire

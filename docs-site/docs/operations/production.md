@@ -93,8 +93,8 @@ password, broker credentials, webhook secret encryption key).
 
 - Every remotely pulled image is pinned as `tag@sha256:<digest>`.
 - The app role stops if `docker-compose.server.yml` does not pin a **published**
-  warehouse-, payment- or notification-service image (the server cannot build GraalVM
-  native images).
+  warehouse-, payment- or notification-service image (the server builds no
+  application images).
 - The only locally built image on the server is the small `docs` wiki
   (`awesome-localstack/docs:local`), built from the deployed `docs-site/`
   directory; see [This documentation site](docs-site.md).

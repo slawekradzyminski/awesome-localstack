@@ -11,9 +11,9 @@
 | `edge` | `nginx:1.31.3-trixie` | host network `:80` (server only) | Receives traffic from the hosting provider's HTTPS proxy, trusts `X-Forwarded-For` only from that provider's range, forwards to the gateway |
 | `frontend` | `slawekradzyminski/frontend` | internal `80` | React single-page app (shop, admin, warehouse, LLM, traffic monitor) served by nginx |
 | `backend` | `slawekradzyminski/backend` | internal `4001`; gRPC `9091` on host loopback when enabled | Spring Boot (GraalVM native). Users and JWT issuance, products, inventory, cart, coupons, gift cards, loyalty, VAT, currencies, orders (with stock reservations that expire), reviews, wishlist, account emails, LLM proxy, GraphQL, gRPC, traffic monitor, the event feed |
-| `warehouse-service` | `slawekradzyminski/warehouse-service` | internal `4003` | Warehouse locations and split shipments (one parcel per location, 1.5.0), shipments (pick, pack, ship, deliver), simulated carrier tracking, returns (RMA), suppliers, purchase orders, reorder suggestions; cancels shipments from the backend's event feed; owns the stock ledger from 1.6.0 (the backend calls it for stock commands and keeps a projection) |
-| `payment-service` | `slawekradzyminski/payment-service` | internal `4004` | Fake card provider: test cards, 3-D Secure, asynchronous settlement, signed result notifications, card refunds read from the backend's event feed |
-| `notification-service` | `slawekradzyminski/notification-service` | internal `4005` | User webhooks and inboxes, commerce emails (payment, shipping, loyalty, gift card) built from the backend's event feed; JMS to the `email` queue (full, stable server) or a local outbox (lightweight, sandbox) |
+| `warehouse-service` | `slawekradzyminski/warehouse-service-rs` | internal `4003` | Rust (axum). Warehouse locations and split shipments (one parcel per location, 1.5.0), shipments (pick, pack, ship, deliver), simulated carrier tracking, returns (RMA), suppliers, purchase orders, reorder suggestions; cancels shipments from the backend's event feed; owns the stock ledger from 1.6.0 (the backend calls it for stock commands and keeps a projection) |
+| `payment-service` | `slawekradzyminski/payment-service-rs` | internal `4004` | Rust (axum). Fake card provider: test cards, 3-D Secure, asynchronous settlement, signed result notifications, card refunds read from the backend's event feed |
+| `notification-service` | `slawekradzyminski/notification-service-rs` | internal `4005` | Rust (axum). User webhooks and inboxes, commerce emails (payment, shipping, loyalty, gift card) built from the backend's event feed; JMS to the `email` queue (full, stable server) or a local outbox (lightweight, sandbox) |
 | `docs` | built locally from `docs-site/` | internal `80` | This wiki, served at `/docs/` through the gateway |
 | `consumer` | `slawekradzyminski/consumer` | host `4002` (full), internal (server) | JMS email consumer: reads the `email` queue and delivers the already rendered email over SMTP |
 
@@ -25,7 +25,7 @@
 | `postgres-roles` | `postgres:16.14-bookworm` | — | all | One-shot: creates or updates the `warehouse`, `payment` and `notification` roles before those services start (`postgres/service-roles.sh`) |
 | `activemq` | `apache/artemis:2.55.0` | host `61616`, `8161`, `5672` (full), internal (server) | full, server, broker overlay | Message broker: outgoing emails (queue `email`) and the commerce events of the [broker transport](../operations/event-broker.md) (`awesome.commerce.events`, on the server also `aitesters.commerce.events`) |
 | `mailpit` | `axllent/mailpit:v1.30.0` | host `8025` UI, `1025` SMTP (full); `127.0.0.1:8025` (server) | full, server | Fake SMTP inbox |
-| `ollama-mock` | `slawekradzyminski/ollama-mock` | host `11434` (lightweight), internal (server) | lightweight, server, model-mock override | Deterministic Ollama-compatible LLM mock |
+| `ollama-mock` | `slawekradzyminski/ollama-mock-rs` | host `11434` (lightweight), internal (server) | lightweight, server, model-mock override | Deterministic Ollama-compatible LLM mock |
 | `ollama-dmr-adapter` | built locally | internal `11434` | full | Adapter in front of Docker Model Runner (the real local model) |
 | `prometheus` | `prom/prometheus:v3.13.2` | host `9090` (monitoring overlay), `127.0.0.1:9090` (server) | monitoring overlay, server | Metrics; production keeps 30 days / 5 GB |
 | `grafana` | `grafana/grafana:13.1.1` | host `3000` | monitoring overlay | Dashboards (k6, Spring, container resources); not in production |
@@ -52,13 +52,13 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | --- | --- | --- |
 | backend | 640m | native, `-Xmx384m` |
 | aitesters-backend | 448m | native, `-Xmx256m` |
-| warehouse-service, aitesters-warehouse-service | 160m each | native, `-Xmx64m` |
-| payment-service, aitesters-payment-service | 160m each | native, `-Xmx64m` |
-| notification-service, aitesters-notification-service | 160m each | native, `-Xmx64m` |
+| warehouse-service, aitesters-warehouse-service | 160m each | Rust, about 7–10 MiB under e2e load |
+| payment-service, aitesters-payment-service | 160m each | Rust, about 4–14 MiB under e2e load |
+| notification-service, aitesters-notification-service | 160m each | Rust, about 4–12 MiB under e2e load |
 | consumer | 160m | native, `-Xmx64m` |
 | postgres / aitesters-postgres | 512m / 160m | |
 | activemq | 768m | JVM |
-| ollama-mock | 512m | JVM |
+| ollama-mock | 64m | Rust, about 2–6 MiB |
 | prometheus | 512m | (Grafana's 640m left production in lean phase A) |
 | gateway / edge | 128m each | |
 | frontend / aitesters-frontend | 64m each | |

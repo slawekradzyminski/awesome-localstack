@@ -16,7 +16,7 @@ decision is [ADR 5](ARCHITECTURE_DECISIONS.md#adr-5-notifications-move-out-of-th
 | Item | Value |
 | --- | --- |
 | Repository | `notification-service` ([slawekradzyminski/notification-service](https://github.com/slawekradzyminski/notification-service)), default branch `master` |
-| Image | `slawekradzyminski/notification-service`, GraalVM native image, `-Xmx64m` in a 160 MiB container |
+| Image | `slawekradzyminski/notification-service-rs` (Rust; [source](https://github.com/slawekradzyminski/notification-service-rs)), a few MiB in a 160 MiB container |
 | Port | 4005 (internal only, behind the gateway) |
 | Database | PostgreSQL schema `notification` of the backend database, owned by the `notification` role (`currentSchema=notification`) |
 | Profiles | `docker,demo` in the lightweight and full profiles, `docker` on the server |
