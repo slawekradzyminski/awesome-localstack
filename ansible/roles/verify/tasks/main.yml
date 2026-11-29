@@ -819,7 +819,7 @@
     alertmanager_secret_permissions.rc != 0
     or alertmanager_secret_permissions.stdout != "400:65534:65534"
 
-# GraalVM native images (backends, consumer, warehouse-, payment- and notification-services) report an
+# GraalVM native images (backends, consumer) report an
 # unknown (-1) heap maximum, so their bound is checked on the process arguments.
 - name: Read native-image runtime arguments
   ansible.builtin.shell:
@@ -831,12 +831,7 @@
     - backend
     - aitesters-backend
     - consumer
-    - warehouse-service
-    - aitesters-warehouse-service
-    - payment-service
-    - aitesters-payment-service
-    - notification-service
-    - aitesters-notification-service
+  # The warehouse-, payment- and notification-services are Rust binaries: no JVM heap.
   register: native_runtime_args
   changed_when: false
 
@@ -854,12 +849,6 @@
       backend: -Xmx384m
       aitesters-backend: -Xmx256m
       consumer: -Xmx64m
-      warehouse-service: -Xmx64m
-      aitesters-warehouse-service: -Xmx64m
-      payment-service: -Xmx64m
-      aitesters-payment-service: -Xmx64m
-      notification-service: -Xmx64m
-      aitesters-notification-service: -Xmx64m
 
 - name: Read the host watchdog timer state
   ansible.builtin.command:
