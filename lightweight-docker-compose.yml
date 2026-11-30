@@ -194,7 +194,10 @@ services:
   postgres:
     # Disposable tmpfs Postgres for the backend (testdb), warehouse-service (schema
     # warehouse), payment-service (schema payment) and notification-service (schema
-    # notification).
+    # notification). The data directory lives in RAM and counts against mem_limit, so
+    # WAL is kept small: minimal WAL, no full-page images (nothing to recover after a
+    # crash) and a checkpoint every 64 MB. With Postgres' default 1 GB max_wal_size the
+    # WAL grew through a full e2e run until the container was OOM-killed.
     image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
     restart: always
     environment:
@@ -213,11 +216,21 @@ services:
       - maintenance_work_mem=16MB
       - -c
       - effective_cache_size=96MB
+      - -c
+      - wal_level=minimal
+      - -c
+      - max_wal_senders=0
+      - -c
+      - full_page_writes=off
+      - -c
+      - max_wal_size=64MB
+      - -c
+      - min_wal_size=32MB
     expose:
       - "5432"
     tmpfs:
       - /var/lib/postgresql/data
-    mem_limit: 256m
+    mem_limit: 384m
     shm_size: 64m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d testdb"]
