@@ -18,7 +18,7 @@ services:
       - dmr
 
   ollama:
-    image: slawekradzyminski/ollama-mock-rs:1.0.0@sha256:578f186e58c98905c46668d6bfd33d80391be9e10fde9f7884b2928b7c6c2d14
+    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
     restart: unless-stopped
     ports:
       - "11434:11434"
