@@ -97,13 +97,17 @@ x-postgres-roles: &postgres-roles
   mem_limit: 64m
 
 x-postgres: &postgres
-  # Disposable tmpfs database per backend, so each compatibility run starts clean.
+  # Disposable tmpfs database per backend, so each compatibility run starts clean. The
+  # data directory counts against mem_limit, so WAL is kept small (see the lightweight
+  # profile's postgres service).
   image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
   environment:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
     POSTGRES_PASSWORD: postgres
-  command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40"]
+  command: ["postgres", "-c", "shared_buffers=32MB", "-c", "max_connections=40",
+            "-c", "wal_level=minimal", "-c", "max_wal_senders=0", "-c", "full_page_writes=off",
+            "-c", "max_wal_size=64MB", "-c", "min_wal_size=32MB"]
   tmpfs:
     - /var/lib/postgresql/data
   mem_limit: 256m
