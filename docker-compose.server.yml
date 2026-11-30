@@ -827,14 +827,21 @@ services:
         required: false
     environment:
       ANONYMOUS_LOGIN: "false"
-      EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 256M
+      # Sized for a few thousand ~1 KB events a day (docs/PRODUCTION_MONITORING_PLAN.md):
+      # past 64 MB of unacknowledged messages Artemis pages to disk instead of growing.
+      EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 64M
+      MALLOC_ARENA_MAX: "2"
       JAVA_ARGS: >-
         -XX:AutoBoxCacheMax=20000
         -XX:+PrintClassHistogram
-        -XX:+UseG1GC
-        -XX:+UseStringDeduplication
-        -Xms256M
-        -Xmx512M
+        -XX:+UseSerialGC
+        -Xms32M
+        -Xmx192M
+        -XX:MaxMetaspaceSize=128M
+        -XX:ReservedCodeCacheSize=48M
+        -XX:MaxDirectMemorySize=32M
+        -Xss512k
+        -XX:+ExitOnOutOfMemoryError
         -Dhawtio.disableProxy=true
         -Dhawtio.realm=activemq
         -Dhawtio.offline=true
@@ -867,7 +874,7 @@ services:
       retries: 3
       start_period: 90s
       start_interval: 3s
-    mem_limit: 768m
+    mem_limit: 512m
     networks:
       - my-private-ntwk
 

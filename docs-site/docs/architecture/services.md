@@ -57,7 +57,7 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | notification-service, aitesters-notification-service | 160m each | Rust, about 4–12 MiB under e2e load |
 | consumer | 160m | native, `-Xmx64m` |
 | postgres / aitesters-postgres | 512m / 160m | |
-| activemq | 768m | JVM |
+| activemq | 512m | JVM, `-Xmx192M` |
 | ollama-mock | 64m | Rust, about 2–6 MiB |
 | prometheus | 512m | (Grafana's 640m left production in lean phase A) |
 | gateway / edge | 128m each | |

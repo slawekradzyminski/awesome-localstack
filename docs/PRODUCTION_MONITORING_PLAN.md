@@ -694,7 +694,7 @@ must be reviewed after controlled load tests or material traffic growth:
 | `warehouse-service`, `aitesters-warehouse-service` | `-Xmx64m` runtime argument (GraalVM native image, ~58 MiB RSS measured) | 160 MiB each |
 | `payment-service`, `aitesters-payment-service` | `-Xmx64m` runtime argument (GraalVM native image, not yet measured in production) | 160 MiB each |
 | `aitesters-postgres` | Not applicable (disk-backed sandbox database, `shared_buffers=32MB`) | 160 MiB |
-| `activemq` | `-Xms256M -Xmx512M` | 768 MiB |
+| `activemq` | `-Xms32M -Xmx192M`, Serial GC, 32 MiB direct memory, 64 MB `global-max-size` | 512 MiB |
 | `ollama-mock` | `-Xms64m -Xmx256m` | 512 MiB |
 | `prometheus` | Not applicable | 512 MiB |
 | `postgres` | Not applicable | 512 MiB |
@@ -709,6 +709,24 @@ bounding the heap. Ollama Mock previously advertised an approximately 29 GiB
 maximum heap and is now explicitly bounded. Container limits leave room for
 native allocations beyond the Java heap. Monitor after-GC heap, working set,
 GC overhead, and OOM counters before tightening them further.
+
+On 30 November 2026 the broker was resized from `-Xms256M -Xmx512M` (G1,
+256 MB `global-max-size`, 768 MiB limit), which used about 440 MiB in
+production while it held no messages (around 2,000 messages since its last
+restart, every queue empty). A local comparison with the same image,
+flooding 100,000 messages of 2 KB (200 MB, past the paging threshold) and
+draining them:
+
+| Settings | Idle | After the flood |
+| --- | --- | --- |
+| old (`-Xms256M -Xmx512M`, G1, 256 MB) | ~390 MiB | ~730 MiB peak, ~610 MiB after draining |
+| new (`-Xms32M -Xmx192M`, Serial GC, 64 MB, 32 MiB direct, `MALLOC_ARENA_MAX=2`) | ~200 MiB | ~365 MiB, no OOM |
+
+The same settings with C1 only (`-XX:TieredStopAtLevel=1`) were OOM-killed at
+a 384 MiB limit during the flood, and G1 with periodic GC returned no more
+memory than Serial, so neither was taken. `-XX:+ExitOnOutOfMemoryError`
+makes a heap exhaustion restart the container instead of leaving a broken
+broker running.
 
 ### Emergency swap
 
