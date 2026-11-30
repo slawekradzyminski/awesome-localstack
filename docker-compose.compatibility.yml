@@ -53,7 +53,7 @@ x-backend: &backend
 x-warehouse: &warehouse
   # The stock owner next to each backend (schema and role `warehouse` in that
   # backend's database), prepared by the matching *-postgres-roles one-shot.
-  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a}
+  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4}
   environment: &warehouse-environment
     SPRING_PROFILES_ACTIVE: docker
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=warehouse
@@ -179,7 +179,7 @@ services:
       admin-postgres-roles:
         condition: service_completed_successfully
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.0.0@sha256:578f186e58c98905c46668d6bfd33d80391be9e10fde9f7884b2928b7c6c2d14
+    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
 
   frontend:
     profiles: [graphql-preview]

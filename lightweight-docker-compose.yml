@@ -64,7 +64,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.0.0@sha256:9d74cd352b48307970728fe29fcebb757b947d020cd7cacfb86d8fb16c82898a
+    image: slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4
     restart: always
     expose:
       - "4003"
@@ -104,7 +104,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.0.0@sha256:cd2a71bd2c1385244e350b712ea9d98340e04d549979801fadf5cbd5c7aced09
+    image: slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c
     restart: always
     expose:
       - "4004"
@@ -135,7 +135,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.0.0@sha256:6f445e5d3389add5040fd9d50008bb646a412c9b36a186b868a142d61be7b8e6
+    image: slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6
     restart: always
     expose:
       - "4005"
@@ -279,7 +279,7 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.0.0@sha256:578f186e58c98905c46668d6bfd33d80391be9e10fde9f7884b2928b7c6c2d14
+    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
     restart: always
     ports:
       - "11434:11434"

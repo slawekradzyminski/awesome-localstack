@@ -195,6 +195,56 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: warehouse-service 1.1.0, payment-service 1.1.0, notification-service 1.1.0, ollama-mock 1.1.0 — 30 November 2026
+
+Robustness fixes from a code review of the four Rust ports. APIs, JSON, database
+schemas and broker messages are unchanged; each repository's `PORTING.md` (or
+`LESSONS.md` for the mock) lists the deliberate differences.
+
+- All four: a panicking handler answers the usual 500 instead of dropping the
+  connection, panics are logged, and background workers, schedulers and broker
+  listeners restart after a panic (1 s backoff doubling to 60 s) instead of
+  dying while `/actuator/health` stays UP. Config `Debug` output redacts
+  secrets. Non-standard HTTP methods are labelled `OTHER` in metrics.
+- warehouse-service: no backend HTTP call while a database transaction is held
+  (release, pick/pack/ship/deliver, cancel, return refund, purchase-order
+  lookup), so slow backend calls can no longer exhaust the 3-connection pool
+  and turn the checkout stock API into 503s. Release now moves the backend
+  order to AWAITING_PICK before creating parcels (the reconciler adopts it
+  after 2 minutes if parcel creation fails). A database outage no longer
+  dead-letters broker messages; they are retried and released. Tokens without
+  `exp` get 401.
+- payment-service: a feed event without an `id` is skipped instead of
+  stalling the feed; one failing payment no longer aborts a settlement run;
+  one failed JWKS fetch no longer causes 401s until the refresh interval ends;
+  backend calls are capped at 12 s. Tokens without `exp` get 401.
+- notification-service: a webhook receiver can no longer crash a delivery
+  worker with an overflowing chunk size; an undecryptable signing secret backs
+  off and ends FAILED instead of starving the retry queue; DNS lookups share
+  the delivery deadline (5 s cap), so a slow resolver cannot cause a duplicate
+  send.
+- ollama-mock: an oversized body gets 413; the prompt text is logged only at
+  debug.
+
+Verified before pinning: each repository's fmt, clippy (pedantic) and tests;
+the Java-vs-Rust parity checks for payment-service (114/115, the difference is
+the `exp` rule) and notification-service (feed and broker modes OK); then
+all four together on an isolated lightweight stack with backend 3.25.2: the
+full `awesome-localstack-e2e-tests` suite passed (827/827), the broker
+verification passed 70/70 and the l20 course gate passed 190/190.
+Rollback: re-pin the 1.0.0 images listed in the 29 November section below;
+no schema change.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` | `0458fbf` | [run](https://github.com/slawekradzyminski/warehouse-service-rs/actions/runs/46375519080) |
+| `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` | `7824151` | [run](https://github.com/slawekradzyminski/payment-service-rs/actions/runs/46375897665) |
+| `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` | `3deff3a` | [run](https://github.com/slawekradzyminski/notification-service-rs/actions/runs/46375903780) |
+| `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` | `3922f76` | tag `v1.1.0` |
+| `slawekradzyminski/backend:3.25.2` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer:3.6.0` | unchanged | unchanged |
+
 ## Rust services: warehouse-service, payment-service, notification-service and ollama-mock — 29 November 2026
 
 The three services and the Ollama mock now run their Rust ports. Each port
@@ -1423,17 +1473,17 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 3.25.2, released 27 November 2026:
+Release train: warehouse-service 1.1.0, payment-service 1.1.0, notification-service 1.1.0, released 30 November 2026:
 
 | Service | Immutable image |
 | --- | --- |
 | Backend | `slawekradzyminski/backend:3.25.2@sha256:bc90224a5839472ac6a8ae4daa90fb7dbca985d8afcb8285162a6e8208ac1014` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
 | Consumer | `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` |
-| Ollama mock | `slawekradzyminski/ollama-mock:1.0.13@sha256:7e3ea7b3c6774c38e81726e64e47323159cea53ce5777ab35754a0e5a9b4ef5e` |
-| Warehouse service | `slawekradzyminski/warehouse-service:1.8.1@sha256:39d43a8be26a500b1c6dac2bf0e3d9505e4e02c3536c5258a5f08551b5ebae6a` |
-| Payment service | `slawekradzyminski/payment-service:1.4.1@sha256:e298c8c101900a287b0c38075d45a5bb95c1aad7c527aa6b5d36b0c3fb2e8bff` |
-| Notification service | `slawekradzyminski/notification-service:1.1.1@sha256:7a63256f65b9422981d72bd9d6885d9292f92c71b131780e545d2a4777750183` |
+| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` |
+| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
+| Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
+| Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |
 
 ## Backend 3.9.1 traffic preview patch
 
