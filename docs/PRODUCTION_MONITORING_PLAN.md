@@ -118,7 +118,26 @@ replacement runs in three phases; A and B are in the repository, C is planned.
 | --- | --- |
 | A: remove Grafana from production | Implemented in the repository; not yet deployed |
 | B: host watchdog, healthchecks, backup alerts, aitesters probes | Implemented in the repository; not yet deployed; 1-2 week parallel run pending |
-| C: remove Prometheus, Alertmanager, cAdvisor and exporters | Planned follow-up (prerequisites below) |
+| C: remove Prometheus, Alertmanager, cAdvisor and exporters | cAdvisor removed on 30 November 2026 (see below); the rest is a planned follow-up |
+
+### cAdvisor removed (30 November 2026)
+
+cAdvisor used about 145 MiB in production, the third largest container. It
+left the server profile ahead of the rest of phase C:
+
+- The `containers.yml` rules (container memory near limit, container OOM,
+  critical container missing) are gone. The host watchdog already reports
+  missing, not running, unhealthy, restarting and OOM-killed containers from
+  Docker and each container's cgroup `memory.events`. cAdvisor's per-container
+  OOM counter had not moved during the Prometheus OOM loop of 29 November
+  either, while the watchdog paged on every kill.
+- The host PSI alerts read Node Exporter's `node_pressure_*`, which now equals
+  the VPS-root cgroup's pressure (same totals, see `docs/SSH_SERVER.md`).
+- `HostKernelOOMKill` is removed: cAdvisor's root-cgroup counter never moved,
+  and `node_vmstat_oom_kill` counts other tenants' kills on the provider host.
+  OOM detection belongs to the watchdog.
+- The local monitoring overlay keeps cAdvisor and the Grafana container
+  dashboard.
 
 ### Phase A: Grafana removed
 

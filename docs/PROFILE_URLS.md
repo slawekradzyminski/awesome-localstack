@@ -376,7 +376,6 @@ Not published on the host:
 - Alertmanager `9093`
 - Blackbox Exporter `9115`
 - Node Exporter `9100`
-- cAdvisor `8080`
 - frontend `80`
 - aitesters-backend `4001`
 - aitesters-frontend `80`
@@ -396,7 +395,7 @@ Special behavior:
 - `aitesters.byst.re` uses its own `aitesters-postgres` (Flyway migrations, like production) and seeded local demo users, including the demo admin; the daily reset starts it from a fresh volume
 - `aitesters.byst.re` exposes local/test helpers such as `/api/v1/local/email/outbox` by design
 - `aitesters.byst.re` is reset daily by the `aitesters-reset.timer` systemd timer
-- Node Exporter and cAdvisor provide private host and container metrics to Prometheus
+- Node Exporter provides private host metrics to Prometheus; the host watchdog watches the containers
 - Blackbox Exporter probes the public login, backend OpenAPI,
   warehouse-service, payment-service and notification-service OpenAPI URLs and the aitesters
   login and OpenAPI URLs every 30 seconds through public DNS and validated TLS
@@ -641,7 +640,6 @@ docker compose -f docker-compose.server.yml exec gateway curl -i http://payment-
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/actuator/health
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/v3/api-docs
 docker compose -f docker-compose.server.yml exec gateway curl -i http://node-exporter:9100/metrics
-docker compose -f docker-compose.server.yml exec gateway curl -i http://cadvisor:8080/metrics
 docker compose -f docker-compose.server.yml exec gateway curl -i http://prometheus:9090/-/ready
 docker compose -f docker-compose.server.yml exec gateway curl -i http://alertmanager:9093/-/ready
 docker compose -f docker-compose.server.yml exec gateway curl -i http://blackbox-exporter:9115/-/healthy

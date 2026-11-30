@@ -49,8 +49,11 @@ def condition(services: dict, service: str, dependency: str) -> str | None:
 def phase_a(server: dict) -> None:
     services = server["services"]
     require("grafana" not in services, "docker-compose.server.yml must not run Grafana")
-    for kept in ("prometheus", "alertmanager", "cadvisor", "node-exporter", "blackbox-exporter"):
+    for kept in ("prometheus", "alertmanager", "node-exporter", "blackbox-exporter"):
         require(kept in services, f"phase A keeps {kept} in docker-compose.server.yml (phase C removes it)")
+    # cAdvisor left production on 30 November 2026: the host watchdog covers container
+    # state and OOM kills, and node-exporter's PSI metrics replaced its root-cgroup series.
+    require("cadvisor" not in services, "docker-compose.server.yml must not run cAdvisor")
     ports = services["prometheus"].get("ports", [])
     require(
         len(ports) == 1 and ports[0].get("host_ip") == "127.0.0.1" and str(ports[0].get("published")) == "9090",

@@ -320,8 +320,8 @@ The role checks:
 - `http://127.0.0.1/images/iphone.png`
 - `http://127.0.0.1/mailpit/api/v1/messages` returns `404`
 - `http://127.0.0.1/mailpit/` returns `404`
-- private Node Exporter, cAdvisor, Blackbox Exporter, Prometheus, and
-  Alertmanager endpoints are reachable
+- private Node Exporter, Blackbox Exporter, Prometheus, and Alertmanager
+  endpoints are reachable
 - all expected Prometheus scrape jobs are healthy
 - all seven public Blackbox probes (five `awesome.byst.re`, two
   `aitesters.byst.re` routes) currently succeed

@@ -49,7 +49,7 @@ groups:
       # vCPU for minutes at a time. This fires only when tasks wait on CPU almost all the time for
       # half an hour, which points to runaway load or the provider's CPU throttling.
       - alert: HostCpuSaturated
-        expr: rate(container_pressure_cpu_waiting_seconds_total{job="cadvisor",id="/"}[10m]) > 0.90
+        expr: rate(node_pressure_cpu_waiting_seconds_total{job="node"}[10m]) > 0.90
         for: 30m
         labels:
           severity: warning
@@ -60,7 +60,7 @@ groups:
           description: VPS-root cgroup CPU PSI waiting time has exceeded 90% for 30 minutes; check for runaway load or provider CPU throttling.
 
       - alert: HostMemoryPressureWaiting
-        expr: rate(container_pressure_memory_waiting_seconds_total{job="cadvisor",id="/"}[5m]) > 0.10
+        expr: rate(node_pressure_memory_waiting_seconds_total{job="node"}[5m]) > 0.10
         for: 10m
         labels:
           severity: warning
@@ -71,7 +71,7 @@ groups:
           description: VPS-root cgroup memory PSI waiting time has exceeded 10% for 10 minutes.
 
       - alert: HostMemoryPressureWaitingCritical
-        expr: rate(container_pressure_memory_waiting_seconds_total{job="cadvisor",id="/"}[5m]) > 0.20
+        expr: rate(node_pressure_memory_waiting_seconds_total{job="node"}[5m]) > 0.20
         for: 15m
         labels:
           severity: critical
@@ -82,7 +82,7 @@ groups:
           description: VPS-root cgroup memory PSI waiting time has exceeded 20% for 15 minutes.
 
       - alert: HostMemoryFullStalls
-        expr: rate(container_pressure_memory_stalled_seconds_total{job="cadvisor",id="/"}[5m]) > 0.02
+        expr: rate(node_pressure_memory_stalled_seconds_total{job="node"}[5m]) > 0.02
         for: 5m
         labels:
           severity: warning
@@ -93,7 +93,7 @@ groups:
           description: VPS-root cgroup full memory PSI stalls have exceeded 2% for 5 minutes.
 
       - alert: HostMemoryFullStallsCritical
-        expr: rate(container_pressure_memory_stalled_seconds_total{job="cadvisor",id="/"}[5m]) > 0.05
+        expr: rate(node_pressure_memory_stalled_seconds_total{job="node"}[5m]) > 0.05
         for: 10m
         labels:
           severity: critical
@@ -103,17 +103,9 @@ groups:
           summary: VPS is experiencing severe full memory stalls
           description: VPS-root cgroup full memory PSI stalls have exceeded 5% for 10 minutes.
 
-      - alert: HostKernelOOMKill
-        expr: increase(container_oom_events_total{job="cadvisor",id="/"}[5m]) > 0
-        labels:
-          severity: critical
-          service: host
-        annotations:
-          summary: The VPS experienced an OOM event
-          description: The VPS-root cgroup reported at least one OOM event during the last 5 minutes.
-
-  - name: host-swap
-    rules:
+      # No HostKernelOOMKill rule: on this LXC host /proc/vmstat counts other tenants'
+      # OOM kills too, and cAdvisor's root cgroup counter never moved. The host watchdog
+      # reads Docker events and our own cgroup memory.events and pages on every kill.
       - alert: HostSwapUsageHigh
         expr: node_memory_SwapTotal_bytes > 0 and (node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) > 128 * 1024 * 1024
         for: 10m

@@ -86,9 +86,13 @@ swap-capable host. Treat them as memory-exhaustion incidents: identify the
 growing container, preserve logs, stop only a pre-approved non-critical
 workload if necessary, and increase capacity if the pressure is sustained.
 Never automatically stop PostgreSQL or the main backend. On the current LXC
-host, use the LXCFS memory-availability and cAdvisor VPS-root cgroup PSI alerts
-because provider-level swap is unavailable. Node Exporter's PSI and VM OOM
-counters cover the shared physical provider host and are diagnostic context,
+host, use the LXCFS memory-availability and VPS-root cgroup PSI alerts
+because provider-level swap is unavailable. Node Exporter's PSI now matches the
+VPS-root cgroup exactly (measured 30 November 2026: `/proc/pressure/memory`
+and `/sys/fs/cgroup/memory.pressure` report the same totals, and the CPU
+pressure rates agree to four digits), so the PSI alerts read it. Its VM OOM
+counter (`node_vmstat_oom_kill`) still covers the shared physical provider
+host (79 kills against 15 in our cgroup) and is only diagnostic context,
 not VPS-local paging signals.
 
 ### Mailpit UI only
@@ -154,7 +158,6 @@ docker compose -f docker-compose.server.yml ps
 
 # Verify private monitoring endpoints through the Docker network
 docker compose -f docker-compose.server.yml exec gateway curl -fsS -o /dev/null http://node-exporter:9100/metrics
-docker compose -f docker-compose.server.yml exec gateway curl -fsS -o /dev/null http://cadvisor:8080/metrics
 docker compose -f docker-compose.server.yml exec gateway curl -fsS http://prometheus:9090/-/ready
 docker compose -f docker-compose.server.yml exec gateway curl -fsS http://alertmanager:9093/-/ready
 docker compose -f docker-compose.server.yml exec gateway curl -fsS http://blackbox-exporter:9115/-/healthy

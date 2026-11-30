@@ -435,7 +435,6 @@
     chdir: "{{ app_dir }}"
   loop:
     - http://node-exporter:9100/metrics
-    - http://cadvisor:8080/metrics
     - http://prometheus:9090/-/ready
     - http://alertmanager:9093/-/ready
     - http://blackbox-exporter:9115/-/healthy
@@ -572,7 +571,6 @@
       - spring_payment_micrometer
       - spring_notification_micrometer
       - node
-      - cadvisor
       - alertmanager
       - blackbox
       - public_https
@@ -614,7 +612,6 @@
     - spring_payment_micrometer
     - spring_notification_micrometer
     - node
-    - cadvisor
     - alertmanager
     - blackbox
     - public_https
@@ -689,13 +686,9 @@
     - HostAvailableMemoryLow
     - HostAvailableMemoryCritical
     - HostCpuSaturated
-    - HostKernelOOMKill
     - HostSwapUsageHigh
     - HostSwapThrashing
     - HostRootDiskSpaceLow
-    - ContainerMemoryNearLimit
-    - ContainerOOMEvent
-    - CriticalContainerMissing
     - JVMHeapUsageHigh
     - PrometheusTargetDown
     - AlertmanagerNotificationFailures

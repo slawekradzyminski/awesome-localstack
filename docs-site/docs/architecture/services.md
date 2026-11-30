@@ -63,4 +63,4 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | gateway / edge | 128m each | |
 | frontend / aitesters-frontend | 64m each | |
 | docs | 32m | nginx, one worker |
-| cadvisor / alertmanager / node-exporter / blackbox / mailpit | 256m / 128m / 64m / 64m / 64m | |
+| alertmanager / node-exporter / blackbox / mailpit | 128m / 64m / 64m / 64m | (cAdvisor left production on 30 November 2026) |
