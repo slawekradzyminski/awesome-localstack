@@ -86,7 +86,6 @@ app_copy_paths:
 prometheus_server_config_files:
   - prometheus/prometheus.server.yml
   - prometheus/rules/host.yml
-  - prometheus/rules/containers.yml
   - prometheus/rules/jvm.yml
   - prometheus/rules/services.yml
 

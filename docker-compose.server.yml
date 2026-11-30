@@ -731,26 +731,6 @@ services:
     networks:
       - my-private-ntwk
 
-  cadvisor:
-    image: ghcr.io/google/cadvisor:v0.60.5@sha256:763aecf1c32c2be8a1a75f9abfc2fc461005c9dbbaa39cb356b354aac1296dbe
-    restart: unless-stopped
-    logging: *default-logging
-    privileged: true
-    command:
-      - --docker_only=true
-      - --housekeeping_interval=30s
-      - --store_container_labels=false
-    volumes:
-      - /:/rootfs:ro
-      - /var/run:/var/run:ro
-      - /sys:/sys:ro
-      - /var/lib/docker:/var/lib/docker:ro
-    expose:
-      - "8080"
-    mem_limit: 256m
-    networks:
-      - my-private-ntwk
-
   alertmanager:
     image: prom/alertmanager:v0.32.1@sha256:51a825c2a40acc3e338fdd00d622e01ec090f72be2b3ea46be0839cd47a4d286
     restart: unless-stopped
@@ -807,7 +787,6 @@ services:
       - backend
       - consumer
       - node-exporter
-      - cadvisor
       - alertmanager
       - blackbox-exporter
     # Loopback only: `make ansible-tunnel-prometheus` replaces the Grafana tunnel.

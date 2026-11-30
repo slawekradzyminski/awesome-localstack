@@ -12,10 +12,11 @@ flowchart TB
     WD -.->|optional dead-man ping| HC[External check<br/>e.g. Healthchecks.io]
 ```
 
-Production runs no Grafana (lean monitoring phase A). Prometheus, Alertmanager,
-cAdvisor, Node Exporter and Blackbox Exporter still run alongside the new host
-watchdog (phase B) during a 1-2 week parallel run; removing them is the
-planned phase C.
+Production runs no Grafana (lean monitoring phase A) and, since 30 November
+2026, no cAdvisor: the host watchdog (phase B) reports missing, restarting,
+unhealthy and OOM-killed containers, and the host pressure alerts read Node
+Exporter. Prometheus, Alertmanager, Node Exporter and Blackbox Exporter still
+run alongside the watchdog; removing them is the planned phase C.
 
 | Prometheus job | Target |
 | --- | --- |
@@ -24,7 +25,7 @@ planned phase C.
 | `spring_warehouse_micrometer` | warehouse-service |
 | `spring_payment_micrometer` | payment-service |
 | `spring_notification_micrometer` | notification-service |
-| `node`, `cadvisor`, `alertmanager`, `blackbox` | infrastructure |
+| `node`, `alertmanager`, `blackbox` | infrastructure |
 | `public_https` | `https://awesome.byst.re/login`, `/v3/api-docs`, `/warehouse/v3/api-docs`, `/payment/v3/api-docs`, `/notification/v3/api-docs`, `https://aitesters.byst.re/login`, `/v3/api-docs` (DNS, TLS, status, latency) |
 
 PromQL and firing alerts: `make ansible-tunnel-prometheus`, then

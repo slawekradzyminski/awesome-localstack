@@ -609,7 +609,8 @@ Production hardening in this profile:
 - the gateway answers `/internal/` with `404`; the backend internal API is
   reachable only from warehouse-, payment- and notification-service on the
   Compose network
-- Node Exporter, cAdvisor, Blackbox Exporter, Prometheus, and Alertmanager are internal-only
+- Node Exporter, Blackbox Exporter, Prometheus, and Alertmanager are internal-only (cAdvisor runs only in the
+  local monitoring overlay; production relies on the host watchdog for container state)
 - Prometheus history is persisted and bounded by 30-day and 5 GB retention limits
 - Blackbox Exporter checks the public login, backend OpenAPI,
   warehouse-service, payment-service and notification-service OpenAPI routes
