@@ -23,13 +23,19 @@ services:
       ARTEMIS_USER: admin
       ARTEMIS_PASSWORD: admin
       ANONYMOUS_LOGIN: "false"
-      EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 128M
-      # The image's defaults plus a smaller heap; JAVA_ARGS replaces them all, so the
-      # console (hawtio) realm and Jolokia policy are listed again, as in the server file.
+      EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 64M
+      MALLOC_ARENA_MAX: "2"
+      # The image's defaults plus the server file's small footprint; JAVA_ARGS replaces
+      # them all, so the console (hawtio) realm and Jolokia policy are listed again.
       JAVA_ARGS: >-
-        -XX:+UseG1GC
-        -Xms128M
-        -Xmx256M
+        -XX:+UseSerialGC
+        -Xms32M
+        -Xmx192M
+        -XX:MaxMetaspaceSize=128M
+        -XX:ReservedCodeCacheSize=48M
+        -XX:MaxDirectMemorySize=32M
+        -Xss512k
+        -XX:+ExitOnOutOfMemoryError
         -Dhawtio.disableProxy=true
         -Dhawtio.realm=activemq
         -Dhawtio.offline=true

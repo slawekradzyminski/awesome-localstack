@@ -77,9 +77,9 @@ consumer reads its queue by its fully qualified name,
 
 Events never expire on the broker: a queue with no listener keeps them until
 its service comes back, and dead letters stay until someone redrives or deletes
-them. Event messages are about 1 KB, so even the production broker's 256 MB
-`global-max-size` holds hundreds of thousands before Artemis starts paging to
-disk. The feed (30 days of retention) remains the recovery path for anything
+them. Event messages are about 1 KB, so the production broker's 64 MB
+`global-max-size` holds tens of thousands in memory; beyond that Artemis pages
+them to disk (nothing is dropped or blocked). The feed (30 days of retention) remains the recovery path for anything
 older.
 
 ## Message format
