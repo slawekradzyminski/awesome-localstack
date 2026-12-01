@@ -86,6 +86,14 @@ notification_webhook_secret_encryption_password: replace-with-at-least-32-random
 notification_webhook_secret_encryption_salt: replace-with-at-least-16-random-bytes-in-hex
 aitesters_notification_webhook_secret_encryption_password: replace-with-a-different-value-of-at-least-32-characters
 aitesters_notification_webhook_secret_encryption_salt: replace-with-at-least-16-random-bytes-in-hex
+# delivery-service (one per site). Its X-Service-Token for the backend's JWKS,
+# event feed and order snapshots (`openssl rand -hex 32`, distinct from every
+# other token), and the passwords of the `delivery` database roles (schema
+# delivery only).
+delivery_service_token: replace-with-at-least-32-random-bytes
+aitesters_delivery_service_token: replace-with-a-different-random-value-of-at-least-32-bytes
+delivery_postgres_password: replace-with-a-seventh-value-of-at-least-16-characters
+aitesters_delivery_postgres_password: replace-with-an-eighth-value-of-at-least-16-characters
 
 # Required when postgres_backup_enabled is true. Keep a separate offline copy:
 # losing this passphrase makes encrypted backups unrecoverable.

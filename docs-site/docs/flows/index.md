@@ -18,6 +18,7 @@ diagram of who calls whom. Paths are gateway paths.
 | Customer emails | backend (account) + notification-service (commerce) + consumer | [Emails](emails.md) |
 | Signed HTTP callbacks for order events | notification-service | [User webhooks](webhooks.md) |
 | Webhooks and commerce emails from the event feed | notification-service + backend | [Notifications](notifications.md) |
+| Last-mile courier, delivery tracking micro-frontend | delivery-service | [Courier deliveries](deliveries.md) |
 | Display currencies | backend + frontend | [Currencies](currencies.md) |
 | Order, payment, shipment, return state machines | all | [State machines](state-machines.md) |
 

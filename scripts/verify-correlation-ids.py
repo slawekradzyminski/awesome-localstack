@@ -162,6 +162,7 @@ server {{
   listen 4003;
   listen 4004;
   listen 4005;
+  listen 4006;
   location / {{
     default_type text/plain;
     # Like a Spring service that already echoes its own X-Request-Id.
@@ -237,9 +238,10 @@ def routing_test() -> list[str]:
         docker("network", "create", network)
         for stub, aliases in {
             "main": ["backend", "frontend", "warehouse-service", "payment-service",
-                     "notification-service", "docs"],
+                     "notification-service", "delivery-service", "docs"],
             "sandbox": ["aitesters-backend", "aitesters-frontend", "aitesters-warehouse-service",
-                        "aitesters-payment-service", "aitesters-notification-service"],
+                        "aitesters-payment-service", "aitesters-notification-service",
+                        "aitesters-delivery-service"],
         }.items():
             path = tmpdir / f"stub-{stub}.conf"
             path.write_text(STUB_CONFIG.format(name=stub))
@@ -272,6 +274,12 @@ def routing_test() -> list[str]:
             (app, awesome, "/api/v1/notifications/emails", "main:4005"),
             (app, awesome, "/api/v1/local/notifications/outbox", "main:4005"),
             (app, awesome, "/notification/v3/api-docs", "main:4005"),
+            (app, awesome, "/api/v1/deliveries", "main:4006"),
+            (app, awesome, "/api/v1/deliveries/3/courier/advance", "main:4006"),
+            (app, awesome, "/api/v1/admin/deliveries/courier", "main:4006"),
+            (app, awesome, "/api/v1/orders/7/delivery", "main:4006"),
+            (app, awesome, "/delivery/v3/api-docs", "main:4006"),
+            (app, awesome, "/mfe/delivery/remote.js", "main:4006"),
             (app, awesome, "/api/v1/local/email/outbox", "main:4001"),
             (app, awesome, "/docs/", "main:80"),
             (app, awesome, "/login", "main:80"),
@@ -281,6 +289,8 @@ def routing_test() -> list[str]:
             (app, sandbox, "/api/v1/webhook-inboxes", "sandbox:4005"),
             (app, sandbox, "/api/v1/local/notifications/outbox", "sandbox:4005"),
             (app, sandbox, "/api/v1/orders/7/shipments", "sandbox:4003"),
+            (app, sandbox, "/api/v1/orders/7/delivery", "sandbox:4006"),
+            (app, sandbox, "/mfe/delivery/remote.js", "sandbox:4006"),
             (app, sandbox, "/login", "sandbox:80"),
             (light, {}, "/api/v1/products", "main:4001"),
             (light, {}, "/api/v1/tracking/X1", "main:4003"),
@@ -289,6 +299,8 @@ def routing_test() -> list[str]:
             (light, {}, "/api/v1/webhooks/1", "main:4005"),
             (light, {}, "/api/v1/notifications/emails?page=0", "main:4005"),
             (light, {}, "/notification/v3/api-docs", "main:4005"),
+            (light, {}, "/api/v1/deliveries/track/AWX0000000001", "main:4006"),
+            (light, {}, "/delivery/v3/api-docs", "main:4006"),
             (light, {}, "/api/v1/users/me/email-events", "main:4001"),
             (light, {}, "/login", "main:80"),
             (edge, awesome, "/api/v1/products", "main:4001"),

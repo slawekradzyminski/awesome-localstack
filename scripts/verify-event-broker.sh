@@ -62,7 +62,7 @@ cleanup() {
   result=$?
   if [[ $result -ne 0 || $FAIL -ne 0 ]]; then
     "${compose[@]}" ps --all || true
-    "${compose[@]}" logs --no-color --tail=80 activemq backend warehouse-service payment-service notification-service || true
+    "${compose[@]}" logs --no-color --tail=80 activemq backend warehouse-service payment-service notification-service delivery-service || true
   fi
   if [[ "${KEEP_RUNNING:-false}" != "true" ]]; then
     docker compose -p "$COMPOSE_PROJECT_NAME" down --volumes --remove-orphans >/dev/null 2>&1 || true
@@ -139,6 +139,10 @@ for svc in backend warehouse-service payment-service notification-service; do
   check "lightweight + broker: $svc EVENTS_TRANSPORT" \
     "$(env_of "$svc" EVENTS_TRANSPORT lightweight-docker-compose.yml docker-compose.broker.yml)" broker
 done
+check "full: delivery-service EVENTS_TRANSPORT" "$(env_of delivery-service EVENTS_TRANSPORT docker-compose.yml)" broker
+check "lightweight: delivery-service keeps the feed" "$(env_of delivery-service EVENTS_TRANSPORT lightweight-docker-compose.yml)" feed
+check "lightweight + broker: delivery-service EVENTS_TRANSPORT" \
+  "$(env_of delivery-service EVENTS_TRANSPORT lightweight-docker-compose.yml docker-compose.broker.yml)" broker
 check "lightweight + broker: warehouse reaches activemq directly" \
   "$(env_of warehouse-service SPRING_ARTEMIS_BROKER_URL lightweight-docker-compose.yml docker-compose.broker.yml)" "tcp://activemq:61616"
 port=16161
@@ -164,7 +168,7 @@ case " $running " in *" activemq "*) ok "activemq runs" ;; *) bad "activemq runs
 
 section "Topology"
 stat_out="$(scripts/broker stat)"; printf '%s\n' "$stat_out" | sed 's/^/    /'
-for svc in warehouse-service payment-service notification-service; do
+for svc in warehouse-service payment-service notification-service delivery-service; do
   check "$svc listens on its queue" "$(wait_for 90 "consumers $svc" 1)" 1
   printf '%s\n' "$stat_out" | grep -q "^DLQ.awesome.commerce.events.$svc " \
     && ok "DLQ.awesome.commerce.events.$svc exists" || bad "DLQ of $svc" "$stat_out"
@@ -186,6 +190,8 @@ api POST /api/v1/payments "$T" "{\"orderId\":$O1,\"card\":{\"number\":\"42424242
 PID="$(echo "$BODY" | json 'd and d.get("id")')"
 check "card captured" "$(echo "$BODY" | json 'd and d.get("status")')" CAPTURED
 check "order PAID" "$(wait_for 30 "api GET /api/v1/orders/$O1 $T; echo \$BODY | json 'd[\"status\"]'" PAID)" PAID
+delivery_status() { sql "select coalesce((select status from delivery.deliveries where order_id = $1), 'none')"; }
+check "delivery-service booked the paid order" "$(wait_for 30 "delivery_status $O1" BOOKED)" BOOKED
 start=$(date +%s)
 cancel "$T" "$O1"; check "cancel -> 200" "$CODE" 200
 check "warehouse-service restored the stock" "$(wait_for 30 "restored $O1" 1)" 1
@@ -193,6 +199,7 @@ took=$(( $(date +%s) - start ))
 [ "$took" -le 6 ] && ok "restore arrived ${took}s after the cancel (feed: settle 3 s + poll 5 s)" || bad "restore latency" "${took}s"
 check "payment-service refunded the card" \
   "$(wait_for 30 "api GET /api/v1/payments/$PID $T; echo \$BODY | json 'd[\"status\"]'" REFUNDED)" REFUNDED
+check "delivery-service cancelled the booked delivery" "$(wait_for 30 "delivery_status $O1" CANCELLED)" CANCELLED
 check "warehouse feed cursor did not move" "$(cursor warehouse)" "$wc_before"
 check "payment feed cursor did not move" "$(cursor payment)" "$pc_before"
 check "relay backlog empty" "$(wait_for 10 relay_pending 0)" 0

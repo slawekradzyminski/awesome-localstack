@@ -104,6 +104,7 @@ app_runtime_env:
   NOTIFICATION_SERVICE_TOKEN: "{{ notification_service_token | default('', true) }}"
   # Accepted from llm-service on /internal/v1/llm/** and the traffic records.
   LLM_SERVICE_TOKEN: "{{ llm_service_token | default('', true) }}"
+  DELIVERY_SERVICE_TOKEN: "{{ delivery_service_token | default('', true) }}"
   # Sent by the backend to warehouse-service on stock commands (backend 3.22.0+).
   BACKEND_SERVICE_TOKEN: "{{ backend_service_token | default('', true) }}"
   LOCAL_EMAIL_OUTBOX_ACCESS_KEY: "{{ local_email_outbox_access_key | default('', true) }}"
@@ -183,20 +184,40 @@ aitesters_notification_runtime_env:
   SPRING_ARTEMIS_USER: "{{ artemis_username | default('', true) }}"
   SPRING_ARTEMIS_PASSWORD: "{{ artemis_password | default('', true) }}"
 
+# delivery-service receives only its service token (for the backend's JWKS, event
+# feed and order snapshots; the backend never calls delivery-service), the password
+# of its own `delivery` database role and the broker credentials for its commerce
+# event queue. It verifies access tokens with the backend's JWKS.
+delivery_runtime_env:
+  DELIVERY_SERVICE_TOKEN: "{{ delivery_service_token | default('', true) }}"
+  DATABASE_PASSWORD: "{{ delivery_postgres_password | default('', true) }}"
+  BROKER_USER: "{{ artemis_username | default('', true) }}"
+  BROKER_PASSWORD: "{{ artemis_password | default('', true) }}"
+
+# The aitesters sandbox has its own delivery-service with its own token and
+# `delivery` role on aitesters-postgres.
+aitesters_delivery_runtime_env:
+  DELIVERY_SERVICE_TOKEN: "{{ aitesters_delivery_service_token | default('', true) }}"
+  DATABASE_PASSWORD: "{{ aitesters_delivery_postgres_password | default('', true) }}"
+  BROKER_USER: "{{ artemis_username | default('', true) }}"
+  BROKER_PASSWORD: "{{ artemis_password | default('', true) }}"
+
 # One-shot postgres-roles services (postgres/service-roles.sh): the superuser
-# password and the warehouse, payment and notification role passwords for each
-# database.
+# password and the warehouse, payment, notification and delivery role passwords
+# for each database.
 postgres_roles_env:
   PGPASSWORD: "{{ postgres_password | default('', true) }}"
   WAREHOUSE_DB_PASSWORD: "{{ warehouse_postgres_password | default('', true) }}"
   PAYMENT_DB_PASSWORD: "{{ payment_postgres_password | default('', true) }}"
   NOTIFICATION_DB_PASSWORD: "{{ notification_postgres_password | default('', true) }}"
+  DELIVERY_DB_PASSWORD: "{{ delivery_postgres_password | default('', true) }}"
 
 aitesters_postgres_roles_env:
   PGPASSWORD: "{{ aitesters_postgres_password | default('', true) }}"
   WAREHOUSE_DB_PASSWORD: "{{ aitesters_warehouse_postgres_password | default('', true) }}"
   PAYMENT_DB_PASSWORD: "{{ aitesters_payment_postgres_password | default('', true) }}"
   NOTIFICATION_DB_PASSWORD: "{{ aitesters_notification_postgres_password | default('', true) }}"
+  DELIVERY_DB_PASSWORD: "{{ aitesters_delivery_postgres_password | default('', true) }}"
 
 # Compose services that run once and exit; verification expects them exited 0
 # instead of running.
@@ -222,6 +243,8 @@ payment_service_allow_unpinned_image: false
 notification_service_allow_unpinned_image: false
 # The same gate for llm-service (and aitesters-llm-service).
 llm_service_allow_unpinned_image: false
+# The same gate for delivery-service (and aitesters-delivery-service).
+delivery_service_allow_unpinned_image: false
 
 verify_urls:
   - url: http://127.0.0.1/login

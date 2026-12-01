@@ -91,7 +91,8 @@ def phase_b_compose(server: dict) -> None:
     for service in ("backend", "aitesters-backend", "gateway", "edge", "activemq", "frontend",
                     "aitesters-frontend", "warehouse-service", "aitesters-warehouse-service",
                     "payment-service", "aitesters-payment-service", "notification-service",
-                    "aitesters-notification-service", "postgres", "aitesters-postgres", "docs"):
+                    "aitesters-notification-service", "delivery-service", "aitesters-delivery-service",
+                    "postgres", "aitesters-postgres", "docs"):
         test = (services[service].get("healthcheck") or {}).get("test") or []
         require(len(test) > 1 and not services[service]["healthcheck"].get("disable"),
                 f"{service} must have a Docker healthcheck")
@@ -108,6 +109,8 @@ def phase_b_compose(server: dict) -> None:
                                           ("payment-service", "backend", "service_healthy"),
                                           ("notification-service", "backend", "service_healthy"),
                                           ("notification-service", "activemq", "service_healthy"),
+                                          ("delivery-service", "backend", "service_healthy"),
+                                          ("delivery-service", "activemq", "service_healthy"),
                                           ("gateway", "aitesters-backend", "service_started"),
                                           ("backend", "activemq", "service_started")):
         require(condition(services, service, dependency) == expected,

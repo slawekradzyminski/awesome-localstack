@@ -89,7 +89,7 @@
   loop_control:
     label: "{{ item.item }}"
 
-- name: Verify the warehouse, payment and notification database roles cannot read backend tables
+- name: Verify the warehouse, payment, notification and delivery database roles cannot read backend tables
   ansible.builtin.command:
     argv:
       - docker
@@ -117,32 +117,42 @@
       superuser: postgres
       database: testdb
       role: warehouse
-      others: [payment, notification]
+      others: [payment, notification, delivery]
     - service: aitesters-postgres
       superuser: aitesters
       database: aitesters
       role: warehouse
-      others: [payment, notification]
+      others: [payment, notification, delivery]
     - service: postgres
       superuser: postgres
       database: testdb
       role: payment
-      others: [warehouse, notification]
+      others: [warehouse, notification, delivery]
     - service: aitesters-postgres
       superuser: aitesters
       database: aitesters
       role: payment
-      others: [warehouse, notification]
+      others: [warehouse, notification, delivery]
     - service: postgres
       superuser: postgres
       database: testdb
       role: notification
-      others: [warehouse, payment]
+      others: [warehouse, payment, delivery]
     - service: aitesters-postgres
       superuser: aitesters
       database: aitesters
       role: notification
-      others: [warehouse, payment]
+      others: [warehouse, payment, delivery]
+    - service: postgres
+      superuser: postgres
+      database: testdb
+      role: delivery
+      others: [warehouse, payment, notification]
+    - service: aitesters-postgres
+      superuser: aitesters
+      database: aitesters
+      role: delivery
+      others: [warehouse, payment, notification]
   loop_control:
     label: "{{ item.service }} {{ item.role }}"
   register: verify_service_role_isolation
@@ -498,6 +508,33 @@
   retries: "{{ verify_retries }}"
   delay: "{{ verify_delay_seconds }}"
 
+- name: Verify the direct delivery-service routes
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ app_compose_file }}"
+      - exec
+      - -T
+      - gateway
+      - curl
+      - -fsS
+      - -o
+      - /dev/null
+      - "{{ item }}"
+    chdir: "{{ app_dir }}"
+  loop:
+    - http://delivery-service:4006/actuator/health
+    - http://delivery-service:4006/v3/api-docs
+    - http://aitesters-delivery-service:4006/actuator/health
+    - http://aitesters-delivery-service:4006/v3/api-docs
+  register: verify_delivery_direct
+  changed_when: false
+  until: verify_delivery_direct.rc == 0
+  retries: "{{ verify_retries }}"
+  delay: "{{ verify_delay_seconds }}"
+
 - name: Verify the direct docs wiki route
   ansible.builtin.command:
     argv:
@@ -533,6 +570,8 @@
     - https://awesome.byst.re/warehouse/v3/api-docs
     - https://awesome.byst.re/payment/v3/api-docs
     - https://awesome.byst.re/notification/v3/api-docs
+    - https://awesome.byst.re/delivery/v3/api-docs
+    - https://awesome.byst.re/mfe/delivery/remote.js
     # The aitesters sandbox shares the edge and gateway but has its own backend.
     - https://aitesters.byst.re/login
     - https://aitesters.byst.re/v3/api-docs
@@ -677,7 +716,7 @@
   retries: "{{ verify_retries }}"
   delay: "{{ verify_delay_seconds }}"
 
-- name: Verify aitesters warehouse-, payment- and notification-service routes through gateway host routing
+- name: Verify aitesters warehouse-, payment-, notification- and delivery-service routes through gateway host routing
   ansible.builtin.uri:
     url: "http://127.0.0.1{{ item.path }}"
     headers:
@@ -690,6 +729,12 @@
       status: 200
     - path: /notification/v3/api-docs
       status: 200
+    - path: /delivery/v3/api-docs
+      status: 200
+    # Public tracking: delivery-service answers 404 for an unknown code (the backend
+    # would answer 401 without a token).
+    - path: /api/v1/deliveries/track/AWX0000000000
+      status: 404
     - path: /docs/
       status: 200
     - path: /api/v1/tracking/VERIFY-UNKNOWN-TRACKING

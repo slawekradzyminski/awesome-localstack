@@ -85,6 +85,8 @@ REPOS = (
     Repo("notification-service", "notification-service-rs", "notification-service-rs", "Cargo.toml",
          "ci.yml", "Notification service"),
     Repo("llm-service", "llm-service-rs", "llm-service-rs", "Cargo.toml", "ci.yml", "LLM service"),
+    Repo("delivery-service", "delivery-service-rs", "delivery-service-rs", "Cargo.toml", "ci.yml",
+         "Delivery service"),
     Repo("frontend", "vite-react-frontend", "frontend", "package.json", "ci.yml", "Frontend"),
     Repo("consumer", "jms-email-consumer-rs", "consumer-rs", "Cargo.toml", "ci.yml", "Consumer", optional=True),
 )

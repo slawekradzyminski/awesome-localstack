@@ -38,7 +38,8 @@ def main():
                     "      - backend\n", "      - aitesters-backend", "      - warehouse-service",
                     "      - aitesters-warehouse-service", "      - payment-service",
                     "      - aitesters-payment-service", "      - notification-service",
-                    "      - aitesters-notification-service",
+                    "      - aitesters-notification-service", "      - delivery-service",
+                    "      - aitesters-delivery-service",
                     "'backend' in backend_upgrade_quiesced_services",
                     "'ps', '--quiet'", "backend_upgrade_stopped_containers:", "'stop'",
                     "awesome-postgres-backup backend-upgrade-quiesced"])

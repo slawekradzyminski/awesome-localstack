@@ -34,6 +34,8 @@ services:
       # webhooks: the backend records notification.requested feed events instead of
       # sending those emails and runs no webhook dispatcher of its own.
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-local-notification-service-token-change-me}
+      # delivery-service reads the event feed, the JWKS and order snapshots with its own token.
+      DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
       # llm-service (Ollama API) reads users, prompts and products and records traffic.
       LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
       # Stock ledger (backend 3.22.0+): warehouse-service owns stock, and the backend
@@ -217,6 +219,48 @@ services:
     networks:
       - my-private-ntwk
 
+  delivery-service:
+    # Last-mile deliveries and the tracking micro-frontend (delivery-service-rs,
+    # docs/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
+    # the commerce events and moves it with a simulated courier. It never writes to
+    # the backend. Serves its web components at /mfe/delivery/remote.js.
+    image: slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b
+    restart: always
+    expose:
+      - "4006"
+    hostname: delivery-service
+    environment:
+      DATABASE_URL: postgres://postgres:5432/testdb
+      DATABASE_USERNAME: delivery
+      DATABASE_PASSWORD: ${DELIVERY_DB_PASSWORD:-local-delivery-db-password}
+      DATABASE_SCHEMA: delivery
+      BACKEND_BASE_URL: http://backend:4001
+      DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
+      # Broker transport: commerce events from its Artemis queue.
+      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
+      EVENTS_BROKER_ADDRESS: awesome.commerce.events
+      BROKER_URL: amqp://activemq:61616
+      BROKER_USER: admin
+      BROKER_PASSWORD: admin
+      # A courier step every 15 s locally (one minute on the server).
+      DELIVERY_COURIER_STEP_INTERVAL: PT15S
+    depends_on:
+      activemq:
+        condition: service_started
+      backend:
+        condition: service_healthy
+      postgres-roles:
+        condition: service_completed_successfully
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "/delivery-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    networks:
+      - my-private-ntwk
+
   ollama-dmr-adapter:
     image: awesome-localstack/ollama-dmr-adapter:local
     build:
@@ -306,6 +350,7 @@ services:
       WAREHOUSE_DB_PASSWORD: ${WAREHOUSE_DB_PASSWORD:-local-warehouse-db-password}
       PAYMENT_DB_PASSWORD: ${PAYMENT_DB_PASSWORD:-local-payment-db-password}
       NOTIFICATION_DB_PASSWORD: ${NOTIFICATION_DB_PASSWORD:-local-notification-db-password}
+      DELIVERY_DB_PASSWORD: ${DELIVERY_DB_PASSWORD:-local-delivery-db-password}
     volumes:
       - ./postgres:/scripts:ro
     depends_on:

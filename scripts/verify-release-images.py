@@ -23,6 +23,7 @@ PRODUCTION_SERVICES = (
     "payment-service",
     "notification-service",
     "llm-service",
+    "delivery-service",
 )
 # docker-compose.server.yml carries a `@sha256:PENDING_<SERVICE>_DIGEST` placeholder
 # for a first-party service whose first release is not published yet (the local
@@ -180,14 +181,14 @@ def main() -> int:
         return image == release_images[service]
 
     for service in ("backend", "frontend", "consumer", "warehouse-service", "payment-service",
-                    "notification-service", "llm-service"):
+                    "notification-service", "llm-service", "delivery-service"):
         require(
             same_release(full, service),
             f"full and server profiles must use the same {service} release",
             failures,
         )
     for service in ("backend", "frontend", "ollama-mock", "warehouse-service", "payment-service",
-                    "notification-service", "llm-service"):
+                    "notification-service", "llm-service", "delivery-service"):
         require(
             same_release(lightweight, service),
             f"lightweight and server profiles must use the same {service} release",
@@ -221,6 +222,11 @@ def main() -> int:
     require(
         server.get("aitesters-llm-service") == release_images["llm-service"],
         "the aitesters llm-service must reuse the current llm-service release",
+        failures,
+    )
+    require(
+        server.get("aitesters-delivery-service") == release_images["delivery-service"],
+        "the aitesters delivery-service must reuse the current delivery-service release",
         failures,
     )
     require(
@@ -372,6 +378,45 @@ def main() -> int:
             failures,
         )
 
+    # delivery-service: its own env file per site, its own role and schema, its own
+    # site's backend and queue, the binary as healthcheck, 64m.
+    delivery_secrets = {"JWT_SIGNING_KEY", "DELIVERY_SERVICE_TOKEN", "DATABASE_PASSWORD",
+                        "BROKER_PASSWORD"}
+    for delivery, env_file, other_env_file, database, backend, address in (
+            ("delivery-service", ".env.delivery", ".env.aitesters-delivery",
+             "postgres://postgres:5432/testdb", "http://backend:4001", "awesome.commerce.events"),
+            ("aitesters-delivery-service", ".env.aitesters-delivery", ".env.delivery",
+             "postgres://aitesters-postgres:5432/aitesters", "http://aitesters-backend:4001",
+             "aitesters.commerce.events")):
+        service = server_services[delivery]
+        environment = service.get("environment", {})
+        require(
+            declared_env_files(delivery) == [env_file]
+            and not delivery_secrets & set(environment),
+            f"{delivery} must read its token, database password and broker password only from "
+            f"{env_file}",
+            failures,
+        )
+        require(other_env_file not in declared_env_files(delivery),
+                f"{delivery} must not read the other site's {other_env_file}", failures)
+        require(
+            environment.get("DATABASE_URL") == database
+            and environment.get("DATABASE_USERNAME") == "delivery"
+            and environment.get("DATABASE_SCHEMA") == "delivery"
+            and environment.get("BACKEND_BASE_URL") == backend
+            and environment.get("EVENTS_TRANSPORT") == "broker"
+            and environment.get("EVENTS_BROKER_ADDRESS") == address,
+            f"{delivery} must use the delivery role and schema of its own site's database, its "
+            f"own site's backend and the {address} queue",
+            failures,
+        )
+        require(
+            (service.get("healthcheck") or {}).get("test") == ["CMD", "/delivery-service-rs", "healthcheck"]
+            and str(service.get("mem_limit")) in {"64m", str(64 * 1024 * 1024)},
+            f"{delivery} has no shell: its healthcheck must run the binary, in 64m",
+            failures,
+        )
+
     notification_secrets = {"JWT_SECRET_KEY", "JWT_SIGNING_KEY", "NOTIFICATION_SERVICE_TOKEN",
                             "SPRING_DATASOURCE_PASSWORD", "SPRING_ARTEMIS_PASSWORD",
                             "WEBHOOKS_SECRET_ENCRYPTION_PASSWORD", "WEBHOOKS_SECRET_ENCRYPTION_SALT",
@@ -507,6 +552,14 @@ def main() -> int:
         f"{notification_upstreams}",
         failures,
     )
+    delivery_upstreams = gateway_upstreams(gateway_config, "delivery")
+    require(
+        delivery_upstreams.get("awesome.byst.re") == "http://delivery-service:4006"
+        and delivery_upstreams.get("aitesters.byst.re") == "http://aitesters-delivery-service:4006",
+        f"each gateway host must route delivery paths to its own delivery-service: "
+        f"{delivery_upstreams}",
+        failures,
+    )
     for config in (gateway_config, ROOT / "nginx" / "conf.d" / "lightweight-app-gateway.conf"):
         text = config.read_text()
         blocks = len(re.findall(r"^server \{", text, flags=re.MULTILINE))
@@ -520,7 +573,11 @@ def main() -> int:
                          "location = /api/v1/webhook-inboxes {", "location /api/v1/webhook-inboxes/ {",
                          "location = /api/v1/admin/webhooks {", "location /api/v1/notifications/ {",
                          "location /api/v1/local/notifications/ {",
-                         "location ^~ /notification/v3/api-docs {"):
+                         "location ^~ /notification/v3/api-docs {",
+                         "location = /api/v1/deliveries {", "location /api/v1/deliveries/ {",
+                         "location /api/v1/admin/deliveries/ {",
+                         "location ~ ^/api/v1/orders/\\d+/delivery$ {",
+                         "location ^~ /delivery/v3/api-docs {", "location ^~ /mfe/delivery/ {"):
             require(
                 text.count(location) == blocks,
                 f"{config.name} must declare `{location}` in each of its {blocks} server blocks",

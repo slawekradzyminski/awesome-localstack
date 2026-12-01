@@ -112,6 +112,7 @@ The Compose files keep the defaults and set none of these variables.
 | `order.cancelled` | warehouse-service | Cancels the order's shipments (every parcel from warehouse-service 1.5.0) when they are `AWAITING_PICK` or `PICKED` (`lastActor = "system"`); later states are logged and left alone |
 | `order.created`, `order.paid`, `order.cancelled`, `order.reservation-expired`, `shipment.shipped`, `shipment.delivered`, `refund.booked`, `payment.failed` | notification-service | One signed delivery per matching active user webhook subscription |
 | `notification.requested` | notification-service | Renders and sends the commerce email; idempotent per `requestId` |
+| `order.paid`, `shipment.shipped`, `order.cancelled`, `shipment.delivered` | delivery-service | Books, hands over, cancels or closes the order's delivery ([DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md)); never writes to the backend |
 
 From backend 3.21.0 `order.cancelled` carries `data.reason`:
 `CUSTOMER`, `ADMIN` or `RESERVATION_EXPIRED`.

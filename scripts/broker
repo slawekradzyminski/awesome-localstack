@@ -28,7 +28,8 @@ ${BOLD}scripts/broker${OFF} - the commerce event queues in Artemis (broker trans
   scripts/broker redrive <service>     move the service's dead letters back to its queue
   scripts/broker purge-dlq <service>   delete the service's dead letters
 
-Services: warehouse, payment, notification.
+Services: warehouse, payment, notification, delivery (delivery: no poison, because every
+type its queue accepts also reaches notification-service).
 Environment: EVENTS_SITE (awesome or aitesters, default awesome), COMPOSE_PROJECT_NAME
 (the stack to use when several run a broker).
 Console: http://127.0.0.1:${ARTEMIS_CONSOLE_PORT:-8161}/console (local stacks).
@@ -80,8 +81,9 @@ service_of() {
     warehouse|warehouse-service) echo warehouse-service ;;
     payment|payment-service) echo payment-service ;;
     notification|notification-service|notifications) echo notification-service ;;
-    "") die "which service?" "Services: warehouse, payment, notification" ;;
-    *) die "unknown service '$1'" "Services: warehouse, payment, notification" ;;
+    delivery|delivery-service|deliveries) echo delivery-service ;;
+    "") die "which service?" "Services: warehouse, payment, notification, delivery" ;;
+    *) die "unknown service '$1'" "Services: warehouse, payment, notification, delivery" ;;
   esac
 }
 
@@ -93,6 +95,8 @@ poison_type_of() {
     warehouse-service) echo stock.restore-requested ;;
     payment-service) echo card-refund.requested ;;
     notification-service) echo notification.requested ;;
+    delivery-service) die "no poison for delivery-service" \
+      "Every type its queue accepts also reaches notification-service; see docs/DELIVERY_SERVICE_CONTRACT.md" ;;
   esac
 }
 
@@ -109,7 +113,7 @@ stat() {
 
 poison() {
   local queue type
-  queue="$(queue_of "$1")"; type="$(poison_type_of "$1")"
+  queue="$(queue_of "$1")"; type="$(poison_type_of "$1")" || exit 1
   artemis producer --destination "topic://$SITE.commerce.events" --message-count 1 \
     --message '{"this":"is not a feed event"' \
     --properties "[{\"type\":\"string\",\"key\":\"type\",\"value\":\"$type\"}]" >/dev/null
@@ -119,7 +123,7 @@ poison() {
 }
 
 dlq() {
-  local services="warehouse payment notification" s
+  local services="warehouse payment notification delivery" s
   [ $# -gt 0 ] && services="$1"
   for s in $services; do
     say "${BOLD}DLQ.$(queue_of "$s")${OFF}"
