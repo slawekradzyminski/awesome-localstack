@@ -1,0 +1,18 @@
+# PostgreSQL major upgrade (make ansible-postgres-major-upgrade, docs/ANSIBLE.md).
+# The deployed Compose file runs the target major on a new volume; this role
+# moves the data of the running older server into it with a logical dump.
+postgres_major_upgrade_target: 19
+# Databases the stable server may hold; anything else stops the upgrade before
+# anything is changed, so no database is left behind.
+postgres_major_upgrade_databases:
+  - postgres
+  - testdb
+postgres_major_upgrade_dump_dir: "{{ postgres_backup_root }}/major-upgrade"
+postgres_major_upgrade_dump_owner: root
+postgres_major_upgrade_dump_group: root
+# Exact row count of every user table as one JSON object {"schema.table": n}.
+postgres_major_upgrade_count_sql: >-
+  SELECT coalesce(json_object_agg(format('%s.%s', schemaname, relname),
+  (xpath('/row/c/text()', query_to_xml(format('SELECT count(*) AS c FROM %I.%I',
+  schemaname, relname), false, true, '')))[1]::text::bigint ORDER BY schemaname, relname), '{}')
+  FROM pg_stat_user_tables

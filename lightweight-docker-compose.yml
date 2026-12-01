@@ -171,7 +171,7 @@ services:
     # One-shot: gives warehouse-service, payment-service and notification-service
     # their own roles, each limited to its own schema (postgres/service-roles.sh).
     # Runs before every warehouse-, payment- and notification-service start.
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     environment:
@@ -198,7 +198,7 @@ services:
     # WAL is kept small: minimal WAL, no full-page images (nothing to recover after a
     # crash) and a checkpoint every 64 MB. With Postgres' default 1 GB max_wal_size the
     # WAL grew through a full e2e run until the container was OOM-killed.
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: always
     environment:
       POSTGRES_DB: testdb
@@ -229,7 +229,7 @@ services:
     expose:
       - "5432"
     tmpfs:
-      - /var/lib/postgresql/data
+      - /var/lib/postgresql
     mem_limit: 384m
     shm_size: 64m
     healthcheck:

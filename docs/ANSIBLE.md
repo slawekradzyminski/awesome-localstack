@@ -189,12 +189,64 @@ The play ends with a message naming the failed task and what it did:
 | Step 6 or 7 before `docker compose up` (quiesced backup, password reconciliation) | The rescue restarts the exact backend, warehouse-service and payment-service containers it stopped and waits until they are healthy; no migration ran. | Check the message's container states, fix the cause, rerun `make ansible-deploy-backend-upgrade`. |
 | Step 7 from `docker compose up` on, or `verify` | The new release started; migrations may have run. The old backends are **not** restarted (their binaries may not accept the migrated schema). | Fix the cause and rerun the same make target; the play converges idempotently. If the new backend cannot run, roll back: re-pin the previous release and restore the quiesced backup ([Production backups](PRODUCTION_BACKUPS.md)). |
 
+| Step 6, PostgreSQL major upgrade, after the old server stopped | The old backends are **not** restarted. The old volume `postgres-data` is untouched; the roles and testdb dumps are in `/var/backups/awesome-localstack/postgres/major-upgrade`. | Fix the cause and rerun `make ansible-postgres-major-upgrade` (the target server starts on its empty volume again only if it holds no tables; otherwise remove `awesome-server_postgres19-data` first), or roll back as described in [PostgreSQL major upgrade](#postgresql-major-upgrade). |
+
 Silences and the watchdog pause expire after 15 minutes on their own; after
 that a still-broken stack alerts normally. Check the state with
 `make ansible-verify` or `docker compose -f docker-compose.server.yml ps` over
 `make ansible-ssh`. Do not delete deployed files by hand in
 `/opt/awesome-localstack`: the next run removes files the repository tracked
 and deleted, and keeps (and lists) files git never tracked there.
+
+## PostgreSQL major upgrade
+
+`make ansible-postgres-major-upgrade` moves the stable database to a new
+PostgreSQL major (16 to 19 in December 2026). A data directory cannot be
+opened by another major, so the upgrade is a logical dump and restore. The
+target server runs on its own volume (`postgres19-data`, mounted at
+`/var/lib/postgresql` as PostgreSQL 18+ images expect).
+
+It is the normal deploy with `backend_upgrade_quiesce=true` and
+`postgres_major_upgrade=true`; the `postgres_major_upgrade` role runs between
+the quiesce and `docker compose up`:
+
+1. The quiesce stops both backends and every service, and takes the encrypted
+   `backend-upgrade-quiesced` backup.
+2. The role refuses unexpected databases (only `postgres` and `testdb`) and
+   records the exact row count of every table.
+3. It dumps the roles (`pg_dumpall --roles-only`: the service roles with their
+   password verifiers) and `testdb` (`pg_dump --format=custom`, with owners and
+   grants) to `/var/backups/awesome-localstack/postgres/major-upgrade`
+   (root only).
+4. It stops the old servers, starts the target server on its empty volume,
+   restores the roles and `testdb`, compares the row counts, and runs
+   `vacuumdb --analyze-only`.
+5. It renews `aitesters-postgres` from a fresh volume (the sandbox is reset
+   every night anyway), and clears the broker's duplicate-ID cache.
+6. The deploy continues: `docker compose up`, verify, cleanup. The aitesters
+   services migrate and seed their new database on start.
+
+A rerun finds the target major and skips the role. The old volume
+`awesome-server_postgres-data` is never written to.
+
+Every other deploy runs the role's guard before anything stops: while the
+running stable server is older than the pinned major, `make ansible-deploy`
+and `make ansible-deploy-backend-upgrade` refuse, because they would start
+the new major on its empty volume.
+
+**Rollback:** re-pin the previous `postgres` image with
+`postgres-data:/var/lib/postgresql/data` (git revert of the upgrade PR) and
+run `make ansible-deploy`. Anything written after the upgrade is lost. Once
+the new server has run for a while, remove the old volume and the dumps by
+hand.
+
+`scripts/verify-postgres-major-upgrade.sh` runs the real role on a disposable
+project:
+- a PostgreSQL 16 database with the service roles, backend-rs's schema and one
+  table per service schema;
+- the checks: the new major, row counts, passwords, ownership, the
+  `warehouse` role still denied `public.app_user`, the old volume kept, a no-op
+  rerun, and backend-rs signing in on the result.
 
 ## Patterns Used
 

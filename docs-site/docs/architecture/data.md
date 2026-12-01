@@ -1,6 +1,6 @@
 # Data and databases
 
-All four Spring services use **one PostgreSQL 16 server** and one database,
+All four services use **one PostgreSQL 19 server** and one database,
 but each owns a separate **schema** and connects as its own **role** (why:
 [ADR 4](../reference/ARCHITECTURE_DECISIONS.md#adr-4-database-per-service-on-one-postgresql-server)).
 
@@ -93,7 +93,7 @@ with `max_connections=40` and `shared_buffers=32MB` inside a 256 MiB limit.
 | Environment | Persistence | Reset |
 | --- | --- | --- |
 | lightweight | tmpfs | every `docker compose ... up` that recreates `postgres` |
-| full | named volume `postgres-data` | `docker compose down -v` |
+| full | named volume `postgres19-data` (the PostgreSQL 16 volume `postgres-data` of older checkouts is no longer used; remove it with `docker volume rm awesome-full-native_postgres-data`) | `docker compose down -v` |
 | awesome.byst.re | named volume, encrypted daily backups | `make ansible-reset-demo-state` (destructive) |
 | aitesters.byst.re | `aitesters-postgres` volume | nightly `aitesters-reset` timer, or `make ansible-reset-aitesters-state`; both then clear the broker's duplicate-ID cache of `aitesters.commerce.events` |
 

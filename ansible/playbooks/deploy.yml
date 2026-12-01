@@ -34,6 +34,12 @@
         name: app
         tasks_from: prepare
 
+    - name: Refuse a plain deploy across a PostgreSQL major version
+      ansible.builtin.import_role:
+        name: postgres_major_upgrade
+        tasks_from: guard
+      when: not (postgres_major_upgrade | default(false) | bool)
+
     - name: Silence planned deployment warnings
       ansible.builtin.import_role:
         name: deployment_silence
@@ -46,6 +52,11 @@
           ansible.builtin.import_role:
             name: backend_upgrade
           when: backend_upgrade_quiesce | default(false) | bool
+
+        - name: Move the stable database to the new PostgreSQL major
+          ansible.builtin.import_role:
+            name: postgres_major_upgrade
+          when: postgres_major_upgrade | default(false) | bool
 
         - name: Converge the containers
           ansible.builtin.import_role:
@@ -61,12 +72,22 @@
             - backend_upgrade_quiesce | default(false) | bool
             - backend_upgrade_stopped_containers | default([]) | length > 0
             - not (app_stack_converge_started | default(false) | bool)
+            # The old backends must never start against a new, possibly
+            # incomplete PostgreSQL server.
+            - not (postgres_major_upgrade_started | default(false) | bool)
 
         - name: Stop the deploy with the recovery runbook
           ansible.builtin.fail:
             msg: >-
               Deploy failed at "{{ ansible_failed_task.name | default('unknown task') }}".
-              {% if not (app_stack_converge_started | default(false) | bool) %}
+              {% if postgres_major_upgrade_started | default(false) | bool %}
+              The PostgreSQL major upgrade had stopped the old server, so nothing
+              was restarted. The old volume postgres-data is untouched and the
+              dumps are in {{ postgres_major_upgrade_dump_dir | default('the backup root') }}:
+              fix the cause and rerun make ansible-postgres-major-upgrade, or roll
+              back by re-pinning PostgreSQL 16 on postgres-data (docs/ANSIBLE.md,
+              "PostgreSQL major upgrade").
+              {% elif not (app_stack_converge_started | default(false) | bool) %}
               {% if backend_upgrade_stopped_containers | default([]) | length > 0 %}
               The new release never started and no migration ran: the previous
               backend containers were restarted

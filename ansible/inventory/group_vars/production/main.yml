@@ -6,7 +6,7 @@ ansible_ssh_private_key_file: "{{ production_ssh_key_path }}"
 app_dir: /opt/awesome-localstack
 app_compose_file: docker-compose.server.yml
 repo_root: "{{ playbook_dir | dirname | dirname }}"
-reset_demo_postgres_volume_name: awesome-server_postgres-data
+reset_demo_postgres_volume_name: awesome-server_postgres19-data
 aitesters_hostname: aitesters.byst.re
 aitesters_legacy_hostname: aitesters.awesome.byst.re
 aitesters_admin_username: admin
@@ -66,7 +66,7 @@ postgres_backup_remote_target: "{{ backup_remote_target | default('', true) }}"
 postgres_backup_encryption_passphrase: "{{ backup_encryption_passphrase | default('', true) }}"
 postgres_backup_database: testdb
 postgres_backup_user: postgres
-postgres_restore_image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+postgres_restore_image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 
 app_copy_paths:
   - security

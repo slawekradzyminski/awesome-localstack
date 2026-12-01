@@ -1,0 +1,27 @@
+# Every deploy without postgres_major_upgrade=true: refuse to start the target
+# PostgreSQL major on its new, empty volume while the running stable server is
+# older. Runs before any service is stopped.
+- name: Read the major version of the running stable PostgreSQL server
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+           psql, -U, postgres, -d, postgres, -tAc, "SHOW server_version_num"]
+    chdir: "{{ app_dir }}"
+  register: postgres_major_upgrade_guard_running
+  changed_when: false
+  # A first deploy or a stopped server has nothing to protect.
+  failed_when: false
+
+- name: Refuse a plain deploy across a PostgreSQL major version
+  ansible.builtin.assert:
+    that:
+      - (postgres_major_upgrade_guard_running.stdout | trim | int) // 10000 >= postgres_major_upgrade_target | int
+    fail_msg: >-
+      The running stable PostgreSQL is
+      {{ (postgres_major_upgrade_guard_running.stdout | trim | int) // 10000 }} and this
+      release runs {{ postgres_major_upgrade_target }} on a new volume. A plain deploy
+      would start an empty database. Run make ansible-postgres-major-upgrade instead.
+      Nothing was stopped.
+    quiet: true
+  when:
+    - postgres_major_upgrade_guard_running.rc == 0
+    - postgres_major_upgrade_guard_running.stdout | trim is match('^[0-9]+$')

@@ -60,7 +60,7 @@ jobs:
   # failed, so one run reports every broken contract.
   verifyContracts:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       ANSIBLE_CORE_VERSION: 2.20.5
     steps:
@@ -138,6 +138,11 @@ jobs:
     - name: Mirror asset directories against fixtures (prune deleted files, keep runtime files)
       if: ${{ !cancelled() }}
       run: PATH="/tmp/ansible-venv/bin:$PATH" python3 scripts/verify-asset-mirror.py
+    # The real postgres_major_upgrade role on a disposable PostgreSQL 16 stack
+    # with backend-rs's schema and the service roles (make ansible-postgres-major-upgrade).
+    - name: PostgreSQL major upgrade against a disposable stack
+      if: ${{ !cancelled() }}
+      run: PATH="/tmp/ansible-venv/bin:$PATH" bash scripts/verify-postgres-major-upgrade.sh
 
   runDocker:
     needs: changes

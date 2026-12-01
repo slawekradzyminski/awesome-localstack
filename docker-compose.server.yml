@@ -413,7 +413,7 @@ services:
     # their own roles, each limited to its own schema of testdb
     # (postgres/service-roles.sh). Runs before every warehouse-, payment- and
     # notification-service start.
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     logging: *default-logging
@@ -438,7 +438,7 @@ services:
   aitesters-postgres-roles:
     # The same one-shot for the sandbox database; the nightly reset runs it again
     # after renewing aitesters-postgres.
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     logging: *default-logging
@@ -464,7 +464,7 @@ services:
     # (schema warehouse), its payment-service (schema payment) and its
     # notification-service (schema notification), mirroring the stable site. Disk-backed through the image's
     # anonymous volume; the nightly reset renews it (--renew-anon-volumes).
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -708,7 +708,7 @@ services:
     mem_limit: 128m
 
   postgres:
-    image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -718,7 +718,10 @@ services:
       POSTGRES_DB: testdb
       POSTGRES_USER: postgres
     volumes:
-      - postgres-data:/var/lib/postgresql/data
+      # PostgreSQL 19 (December 2026) on its own volume; the major upgrade
+      # (make ansible-postgres-major-upgrade) restores a dump of the 16 server
+      # into it and leaves postgres-data untouched as the rollback.
+      - postgres19-data:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d testdb"]
       interval: 10s
@@ -844,7 +847,7 @@ services:
 
 volumes:
   activemq-data:
-  postgres-data:
+  postgres19-data:
 
 networks:
   my-private-ntwk:

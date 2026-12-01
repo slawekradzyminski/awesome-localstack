@@ -31,7 +31,7 @@ fi
 
 docker run --detach --rm \
   --name "${container_name}" \
-  --tmpfs /var/lib/postgresql/data:rw,nosuid,nodev,size=1073741824 \
+  --tmpfs /var/lib/postgresql:rw,nosuid,nodev,size=1073741824 \
   --env POSTGRES_PASSWORD=restore-check-only \
   --env POSTGRES_DB=restorecheck \
   "${POSTGRES_RESTORE_IMAGE}" >/dev/null

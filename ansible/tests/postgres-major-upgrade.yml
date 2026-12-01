@@ -1,0 +1,30 @@
+# Runs roles/postgres_major_upgrade against a disposable local Compose project.
+# Driven by scripts/verify-postgres-major-upgrade.sh; never targets production.
+- name: Upgrade a disposable PostgreSQL stack
+  hosts: localhost
+  connection: local
+  gather_facts: true
+  become: false
+
+  vars:
+    app_dir: "{{ pg_upgrade_fixture }}"
+    app_compose_file: docker-compose.yml
+    backend_upgrade_quiesce: true
+    postgres_backup_enabled: true
+    postgres_backup_pre_deploy: true
+    postgres_backup_root: "{{ pg_upgrade_fixture }}/backups"
+    aitesters_broker_dedupe_reset_path: /usr/bin/true
+    postgres_major_upgrade_dump_owner: "{{ ansible_facts.user_id }}"
+    postgres_major_upgrade_dump_group: "{{ ansible_facts.user_gid }}"
+
+  tasks:
+    - name: Run the guard of a plain deploy
+      ansible.builtin.import_role:
+        name: postgres_major_upgrade
+        tasks_from: guard
+      when: pg_upgrade_guard_only | default(false) | bool
+
+    - name: Run the PostgreSQL major upgrade
+      ansible.builtin.import_role:
+        name: postgres_major_upgrade
+      when: not (pg_upgrade_guard_only | default(false) | bool)
