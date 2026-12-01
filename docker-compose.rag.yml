@@ -31,7 +31,7 @@ services:
       - my-private-ntwk
 
   docs-rag:
-    image: slawekradzyminski/docs-rag-rs:0.1.0@sha256:PENDING_DOCS_RAG_DIGEST
+    image: slawekradzyminski/docs-rag-rs:0.1.0@sha256:4b838d2b1c49ef0b15ac33f49ba4b2de64a69d4a4687a5b79c2b01f50d9a7c31
     restart: unless-stopped
     environment:
       DATABASE_URL: postgres://docs_rag:${DOCS_RAG_DB_PASSWORD:-local-docs-rag-db-password}@postgres:5432/docs_rag
