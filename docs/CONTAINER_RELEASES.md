@@ -9,7 +9,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 | `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
 | `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
-| `jms-email-consumer` | `slawekradzyminski/consumer` | Maven tests and Artemis-to-Mailpit integration smoke |
+| `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy and the container smoke script |
 | `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy and container smoke |
@@ -194,6 +194,49 @@ and set the backends back to `NOTIFICATIONS_DELIVERY=email` and webhooks on;
 whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
+
+## Rust consumer: consumer-rs 1.0.0 — 1 December 2026
+
+The JMS email consumer now runs its Rust port, `consumer-rs`
+([jms-email-consumer-rs](https://github.com/slawekradzyminski/jms-email-consumer-rs)),
+ported from consumer 3.6.0. With this release no Java service is left in the
+application stack; Artemis and the optional Jenkins remain JVMs.
+
+The port reads the same `email` queue on the same broker and delivers the
+backend's and notification-service's subject and text unchanged over SMTP to
+Mailpit, with the same environment variables and port 4002 (`/actuator/health`
+answers 503 while the broker listener or SMTP is down).
+
+Verified before pinning:
+- against consumer 3.6.0 on one broker, 21 edge cases: the same 13 emails
+  delivered, and the same 12 messages dead-lettered after 7 deliveries 1 s apart;
+- the full profile with backend-rs and notification-service: 9 of 9 emails
+  delivered;
+- a backlog drained after a restart;
+- a Mailpit outage gave health 503 and redelivery;
+- an Artemis restart led to a reconnect.
+
+It uses about 3 MiB instead of about 70 MiB, and the image is 57 MB.
+
+Differences that operators see:
+- **Healthcheck:** the distroless image runs its own probe
+  (`/jms-email-consumer-rs healthcheck`), so the host watchdog's HTTP probe of
+  the consumer is gone.
+- **JVM options:** none. The server limit drops from 160m to 64m.
+- **Broker protocol:** AMQP 1.0 on the same acceptor, instead of OpenWire.
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` with `command: ["-Xmx64m"]`,
+160m and no healthcheck, and restore the watchdog's consumer probe.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` | [`v1.0.0`](https://github.com/slawekradzyminski/jms-email-consumer-rs/tree/v1.0.0), `bbd1bda` | [run](https://github.com/slawekradzyminski/jms-email-consumer-rs/actions/runs/46645908265) |
+| `slawekradzyminski/backend-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/ollama-mock-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
 
 ## Rust backend: backend-rs 1.0.0 — 1 December 2026
 
@@ -1523,13 +1566,13 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Rust backend: backend-rs 1.0.0, released 1 December 2026:
+Rust consumer: consumer-rs 1.0.0, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
 | Backend | `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
-| Consumer | `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` |
+| Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |

@@ -342,7 +342,7 @@ services:
       - my-private-ntwk
 
   consumer:
-    image: slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775
+    image: slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438
     restart: always
     ports:
       - "4002:4002"
@@ -357,6 +357,14 @@ services:
         condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    healthcheck:
+      # Distroless image: the binary probes its own /actuator/health (503 while
+      # the broker listener or SMTP is down).
+      test: ["CMD", "/jms-email-consumer-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
     networks:
       - my-private-ntwk
 

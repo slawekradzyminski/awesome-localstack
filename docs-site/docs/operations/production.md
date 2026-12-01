@@ -115,7 +115,6 @@ After every deploy and on `make ansible-verify`:
 - the seven public HTTPS routes of both sites answer `200`;
 - `awesome-watchdog.timer` is active and a watchdog dry run exits `0`; its
   output and the readable OOM sources (`awesome-watchdog diagnose`) are printed;
-- the native consumer's heap is bounded (`-Xmx64m`);
 - gateway routes answer as expected on both hosts, for example `/login` 200,
   `/v3/api-docs` 200, `/warehouse/v3/api-docs` 200, `/payment/v3/api-docs` 200,
   `/notification/v3/api-docs` 200, `/docs/` 200, `/api/v1/tracking/VERIFY-UNKNOWN-TRACKING` 404,

@@ -89,7 +89,7 @@ you: the rule is usually one class away.
 | [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs) | Picking, packing, shipping, returns, purchasing, the stock ledger | [warehouse-service-rs](https://hub.docker.com/r/slawekradzyminski/warehouse-service-rs) |
 | [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs) | Card payments with a fake provider | [payment-service-rs](https://hub.docker.com/r/slawekradzyminski/payment-service-rs) |
 | [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs) | User webhooks and commerce emails | [notification-service-rs](https://hub.docker.com/r/slawekradzyminski/notification-service-rs) |
-| [jms-email-consumer](https://github.com/slawekradzyminski/jms-email-consumer) | Reads email messages from ActiveMQ and sends them to Mailpit | [consumer](https://hub.docker.com/r/slawekradzyminski/consumer) |
+| [jms-email-consumer-rs](https://github.com/slawekradzyminski/jms-email-consumer-rs) | Reads email messages from ActiveMQ and sends them to Mailpit | [consumer-rs](https://hub.docker.com/r/slawekradzyminski/consumer-rs) |
 | [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs) | Predictable LLM for AI-feature tests | [ollama-mock-rs](https://hub.docker.com/r/slawekradzyminski/ollama-mock-rs) |
 
 ## Accounts and security
