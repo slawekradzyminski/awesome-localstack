@@ -21,6 +21,7 @@ import tempfile
 import threading
 import time
 import unittest
+import uuid
 import urllib.parse
 from pathlib import Path
 
@@ -78,7 +79,7 @@ class FakeEndpoints(http.server.BaseHTTPRequestHandler):
             payload = b'{"ok": true}'
         else:
             FakeEndpoints.pings.append({"path": self.path, "auth": self.headers.get("Authorization"),
-                                        **json.loads(body)})
+                                        "agent": self.headers.get("User-Agent"), **json.loads(body)})
             payload = b"{}"
         self.send_response(200)
         self.send_header("Content-Length", str(len(payload)))
@@ -213,7 +214,10 @@ class WatchdogTest(unittest.TestCase):
         self.assertEqual({ping["auth"] for ping in FakeEndpoints.pings}, {"Bearer wh_test"})
         start, success = FakeEndpoints.pings[0], FakeEndpoints.pings[1]
         self.assertEqual(start["runId"], success["runId"], "start and success share a run id")
-        self.assertTrue(start["runId"].startswith("watchdog-") and start["sentAt"].endswith("Z"))
+        uuid.UUID(start["runId"])  # Waitcher refuses anything but a UUID
+        self.assertIsInstance(start["sentAt"], int)
+        self.assertLess(abs(start["sentAt"] - time.time() * 1000), 60_000, "sentAt is epoch milliseconds")
+        self.assertEqual(start["agent"], "awesome-watchdog/1.0", "Cloudflare refuses urllib's default agent")
 
     def test_heartbeat_waits_for_its_interval(self):
         self.config["heartbeat_interval_seconds"] = 1800
