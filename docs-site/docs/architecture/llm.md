@@ -2,17 +2,24 @@
 
 The shop has an **LLM** section (`/llm` in the frontend) with three modes:
 **Generate** (one prompt, one answer), **Chat** (a conversation) and
-**Chat + Tools** (the model may call backend functions that read the product
-catalog). This page explains where the model actually runs in each profile,
-what the mock is, and how a tool call works.
+**Chat + Tools** (the model may call functions that read the product
+catalog). The API behind them is served by **llm-service**, a small Rust
+service split out of the backend with no visible change. This page explains
+where the model actually runs in each profile, what the mock is, and how a
+tool call works.
 
 ## The short version
 
-- The browser never talks to a model. It calls the **backend**
-  (`/api/v1/ollama/...`), which forwards the request to whatever answers at
-  `OLLAMA_BASE_URL`.
-- That address speaks the **Ollama API** (`/api/generate`, `/api/chat`). The
-  backend does not know or care whether a real model or a mock is behind it.
+- The browser never talks to a model. It calls `/api/v1/ollama/...`; the
+  gateway sends exactly the four Ollama endpoints to **llm-service** (port
+  4007), which forwards the request to whatever answers at `OLLAMA_BASE_URL`.
+  Any other `/api/v1/ollama/...` path still reaches the backend.
+- llm-service has no database. It checks your token, reads your system
+  prompts and the catalog, and records the traffic log through the backend's
+  internal API with its own service token
+  ([LLM service contract](../reference/LLM_SERVICE_CONTRACT.md)).
+- The model address speaks the **Ollama API** (`/api/generate`, `/api/chat`).
+  llm-service does not know or care whether a real model or a mock is behind it.
 - Only the **full** profile runs a real model. Lightweight, the stable
   production host and the sandbox all use **ollama-mock**, a small service
   that replays scripted answers.
@@ -36,8 +43,9 @@ cannot be asserted in a test.
     ```mermaid
     flowchart TB
         B[Browser] --> G[gateway]
-        G --> BE[backend]
-        BE -->|Ollama API| M[ollama-mock]
+        G -->|/api/v1/ollama/...| L[llm-service]
+        L -->|internal API| BE[backend]
+        L -->|Ollama API| M[ollama-mock]
     ```
 
 === "Full profile"
@@ -45,8 +53,9 @@ cannot be asserted in a test.
     ```mermaid
     flowchart TB
         B[Browser] --> G[gateway]
-        G --> BE[backend]
-        BE -->|Ollama API| A[ollama-dmr-adapter]
+        G -->|/api/v1/ollama/...| L[llm-service]
+        L -->|internal API| BE[backend]
+        L -->|Ollama API| A[ollama-dmr-adapter]
         A -->|OpenAI API| D[Docker Model Runner]
         D --> L[local model]
     ```
@@ -76,9 +85,7 @@ token can take many seconds, and a small quantised model can be wrong.
 ## The mock: ollama-mock
 
 [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs) is a
-small Rust service (a port of the original Java
-[ollama-mock](https://github.com/slawekradzyminski/ollama-mock)) that
-implements the same Ollama endpoints and returns
+small Rust service that implements the same Ollama endpoints and returns
 **deterministic, scripted** answers. It exists so that UI and API tests of
 the LLM features are fast, free and repeatable.
 
@@ -120,18 +127,18 @@ like real Ollama.
 | Chat + Tools | Walk me through a two-step catalog lookup where you narrate between tool calls | `list_products`, `get_product_snapshot` |
 
 The list comes from the mock's scenario files
-(`src/main/resources/scenarios/*.json` in the ollama-mock repository).
+(`scenarios/*.json` in the ollama-mock-rs repository).
 
 ## Tool calling ("Chat + Tools")
 
 A model cannot read the database. Instead, the request lists **tools** (name,
 description, JSON schema of the arguments). The model may answer with a
-**tool call** instead of text; the backend runs that function against the
-real catalog, appends the result to the conversation and asks the model
+**tool call** instead of text; llm-service runs that function against the
+real catalog (read from the backend's internal API), appends the result to the conversation and asks the model
 again. This repeats until the model answers with text, at most
-8 rounds (`ollama.max-tool-call-iterations`).
+8 rounds (`OLLAMA_MAX_TOOL_CALL_ITERATIONS`).
 
-| Tool | What the backend returns |
+| Tool | What llm-service returns |
 | --- | --- |
 | `list_products` | Products, optionally filtered by `category` and `inStockOnly`; `limit` 25 by default, at most 100 |
 | `get_product_snapshot` | One product (by `productId` or exact `name`) with price and stock |
@@ -142,17 +149,19 @@ again. This repeats until the model answers with text, at most
 sequenceDiagram
     autonumber
     participant UI as Browser
+    participant L as llm-service
     participant BE as backend
     participant M as Model or mock
-    UI->>BE: POST /api/v1/ollama/chat/tools
-    Note over BE: Adds your system prompts
-    BE->>M: /api/chat with tools
-    M-->>BE: tool call list_products
-    Note over BE: Runs the query on the catalog
-    BE-->>UI: tool call and tool result
-    BE->>M: /api/chat with the result added
-    M-->>BE: final answer, token by token
-    BE-->>UI: answer, token by token
+    UI->>L: POST /api/v1/ollama/chat/tools
+    L->>BE: token check and system prompts (internal API)
+    Note over L: Adds your system prompts
+    L->>M: /api/chat with tools
+    M-->>L: tool call list_products
+    L->>BE: product summaries (internal API)
+    L-->>UI: tool call and tool result
+    L->>M: /api/chat with the result added
+    M-->>L: final answer, token by token
+    L-->>UI: answer, token by token
 ```
 
 The browser sees every step: the tool call, the tool result and the final
@@ -162,15 +171,15 @@ scripted.
 
 ## Your system prompts
 
-Each user has two stored **system prompts** that the backend puts in front
-of every conversation before sending it to the model:
+Each user has two **system prompts**, stored by the backend, that
+llm-service puts in front of every conversation before sending it to the model:
 
 | Endpoint | Used by |
 | --- | --- |
 | `GET`/`PUT /api/v1/users/chat-system-prompt` | Chat and Chat + Tools |
 | `GET`/`PUT /api/v1/users/tool-system-prompt` | Chat + Tools only (added after the chat prompt) |
 
-The backend removes an older copy of the prompt from the history first, so
+llm-service removes an older copy of the prompt from the history first, so
 it never appears twice. With the mock, changing the prompt changes nothing
 in the answer; with the real model it does.
 
@@ -193,7 +202,7 @@ in the answer; with the real model it does.
   down) come back as a normal JSON error with the upstream status. **Errors
   after streaming started** can only end the stream early; the status is
   already `200`.
-- The backend waits up to 5 minutes for the model (connect timeout 5 s).
+- llm-service waits up to 5 minutes for the model (connect timeout 5 s).
 
 How the stream itself travels to the browser is explained in
 [Streaming and WebSockets](realtime.md).
@@ -210,4 +219,6 @@ How the stream itself travels to the browser is explained in
 | 201 requests within 5 minutes on `aitesters.byst.re` | the 201st is `429` |
 | No token | `401` |
 | Stop `ollama-mock`, send a prompt | the request fails and the UI shows an error; note the status you get |
+| Stop `llm-service`, send a prompt | the gateway answers `502`; the rest of the shop keeps working |
+| `GET /api/v1/ollama/unknown` | answered by the backend (`401` or `404`), not llm-service |
 | Full profile: same prompt twice | different answers — assert on structure, not text |

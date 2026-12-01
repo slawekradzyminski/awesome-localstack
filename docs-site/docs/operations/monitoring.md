@@ -30,9 +30,9 @@ Blackbox Exporter in phase C (December 2026). Two things replace them:
 
   Change them with `waitcher deploy plan` / `apply` in that folder.
 
-The deploy's `verify` role also requests the seven public routes directly:
-login and the four OpenAPI documents on awesome, and login and OpenAPI on
-aitesters.
+The deploy's `verify` role also requests the nine public routes directly:
+login, the five OpenAPI documents and the delivery micro-frontend
+(`/mfe/delivery/remote.js`) on awesome, and login and OpenAPI on aitesters.
 
 The services still publish metrics at `/actuator/prometheus` (internal only;
 the gateway blocks other actuator routes). Nothing scrapes them in production.

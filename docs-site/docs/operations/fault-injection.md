@@ -48,8 +48,9 @@ flowchart LR
 
 notification-service gets `notification-to-backend` (`:34001`) and
 `notification-to-postgres` (`:45432`) the same way. `backend-to-warehouse`
-carries the backend's stock commands to warehouse-service, the stock owner
-from backend 3.22.0 and warehouse-service 1.6.0 (older backends never use it).
+carries the backend's stock commands to warehouse-service, the stock owner.
+delivery-service and llm-service have no proxies: the overlay leaves their
+links direct.
 With a broker running (full profile, or `scripts/chaos up lightweight broker`),
 `backend-`, `warehouse-`, `payment-` and `notification-to-activemq`
 (`:16161` to `:46161`) carry the [event broker](event-broker.md) links. The
@@ -66,7 +67,7 @@ overlay changes nothing but `BACKEND_BASE_URL`, `WAREHOUSE_URL`,
 | `bandwidth [KB/s] [target]` | Backend answers to the target trickle (8 KB/s) |
 | `postgres-stall [ms] [target]` | The target's database connections stop passing data |
 | `postgres-down [target]` | The target's database connections are closed and refused |
-| `warehouse-down` | The backend gets *connection refused* from warehouse-service: checkout and admin stock adjust answer `503 Inventory service unavailable`, reads and the cart keep working (backend 3.22.0+) |
+| `warehouse-down` | The backend gets *connection refused* from warehouse-service: checkout and admin stock adjust answer `503 Inventory service unavailable`, reads and the cart keep working |
 | `warehouse-slow [ms]` | Every warehouse-service answer to the backend is `ms` late (3000); from 5000 the backend's 5 s read timeout turns it into the 503 |
 | `broker-down [target]` | The target loses Artemis: the backend's relay backs off and `events_relay_pending` grows (checkout keeps working); a consumer's queue holds its events until `heal` |
 | `broker-slow [ms] [target]` | Every Artemis answer to the target is `ms` late (3000) |
@@ -99,7 +100,7 @@ walks through, with exact commands and the expected observations:
    receipt grows `stock_outbox_pending`, the projection lags the ledger, and
    both agree again after `heal`;
 9. a slow order save against the reaper: a row lock on the cart stalls the
-   order past the reservation timeout, and (backend 3.22.2+) the reservation
+   order past the reservation timeout, and the reservation
    still ends `CONFIRMED` instead of releasing the stock of a saved order;
 10. to 13. the [event broker](event-broker.md): an event crossing Artemis, a
    poison message in the dead-letter queue, a stopped consumer's backlog, and
@@ -121,5 +122,5 @@ outbox gauges are in each service's `/actuator/prometheus`.
 
 `scripts/verify-chaos-overlay.sh` checks every overlay combination with
 `docker compose config` and runs all scenarios against the published images
-(exercises 7 and 8 only with backend 3.22.0 or later, exercise 9 from 3.22.2);
+;
 `scripts/verify-event-broker.sh` does the same for exercises 10 to 13.

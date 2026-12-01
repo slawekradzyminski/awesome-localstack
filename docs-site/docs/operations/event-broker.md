@@ -1,6 +1,6 @@
 # Event broker
 
-The backend tells warehouse-, payment- and notification-service about commerce
+The backend tells warehouse-, payment-, notification- and delivery-service about commerce
 events (an order was cancelled, a refund was requested, an email should go out).
 The events can travel two ways, chosen per stack with `EVENTS_TRANSPORT`:
 
@@ -27,9 +27,11 @@ flowchart LR
     A --> QW[queue ...warehouse-service<br/>order.cancelled, stock.restore-requested]
     A --> QP[queue ...payment-service<br/>card-refund.requested]
     A --> QN[queue ...notification-service<br/>everything else]
+    A --> QD[queue ...delivery-service<br/>order.paid, order.cancelled,<br/>shipment.shipped, shipment.delivered]
     QW --> W[warehouse-service]
     QP --> P[payment-service]
     QN --> N[notification-service]
+    QD --> D[delivery-service]
     QW -. 5 failed deliveries .-> DW[DLQ.awesome.commerce.events.warehouse-service]
 ```
 
@@ -59,7 +61,7 @@ feed for a comparison.
 | Command | Does |
 | --- | --- |
 | `scripts/broker stat` | Every commerce queue and dead-letter queue with consumers and messages |
-| `scripts/broker poison <service>` | Puts one unparsable event on the service's queue |
+| `scripts/broker poison <service>` | Puts one unparsable event on the service's queue (not for `delivery`: every type its queue accepts also reaches notification-service) |
 | `scripts/broker dlq [service]` | Shows what is in the dead-letter queue(s) |
 | `scripts/broker redrive <service>` | Moves the dead letters back to the service's queue |
 | `scripts/broker purge-dlq <service>` | Deletes the service's dead letters |

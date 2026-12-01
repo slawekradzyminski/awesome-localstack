@@ -17,7 +17,7 @@ services:
       PASSWORD_RESET_FRONTEND_BASE_URL: http://localhost:8081/reset
       SWAGGER_UI_OAUTH2_REDIRECT_URL: http://localhost:8081/swagger-ui/oauth2-redirect.html
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://localhost:8081,http://127.0.0.1:8081,http://host.docker.internal:8081
-      # warehouse-, payment- and notification-service verify access tokens with the
+      # warehouse-, payment-, notification- and delivery-service verify access tokens with the
       # backend JWKS (/internal/v1/jwks.json) and call the internal API with their service tokens.
       # RS256 signing key (base64 PKCS#8); empty means an ephemeral key per backend start.
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}
@@ -27,7 +27,7 @@ services:
       # result notifications with the webhook secret. The backend never calls it.
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-local-payment-service-token-change-me}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-payment-webhook-secret-change-me}
-      # notification-service (backend 3.21.0+) reads the event feed and the one-time
+      # notification-service reads the event feed and the one-time
       # webhook export with its own token, sends the commerce emails and owns user
       # webhooks: the backend records notification.requested feed events instead of
       # sending those emails and runs no webhook dispatcher of its own.
@@ -36,10 +36,9 @@ services:
       DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
       # llm-service (Ollama API) reads users, prompts and products and records traffic.
       LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
-      # Stock ledger (backend 3.22.0+): warehouse-service owns stock, and the backend
+      # Stock ledger: warehouse-service owns stock, and the backend
       # calls it synchronously for every stock command (checkout reservation, admin
       # adjust, initial stock) with Authorization: Bearer BACKEND_SERVICE_TOKEN.
-      # Ignored by older backends.
       WAREHOUSE_URL: http://warehouse-service:4003
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
       NOTIFICATIONS_DELIVERY: feed
@@ -82,7 +81,7 @@ services:
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       BACKEND_BASE_URL: http://backend:4001
       WAREHOUSE_SERVICE_TOKEN: ${WAREHOUSE_SERVICE_TOKEN:-local-warehouse-service-token-change-me}
-      # Checks the backend's stock-command calls (backend 3.22.0+, warehouse-service 1.6.0+).
+      # Checks the backend's stock-command calls.
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
     depends_on:
       backend:

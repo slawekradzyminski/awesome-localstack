@@ -19,7 +19,7 @@ services:
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://localhost:8081,http://127.0.0.1:8081,http://host.docker.internal:8081
       OLLAMA_BASE_URL: http://ollama-dmr-adapter:11434
       OLLAMA_MAX_TOOL_CALL_ITERATIONS: ${OLLAMA_MAX_TOOL_CALL_ITERATIONS:-8}
-      # warehouse-, payment- and notification-service verify access tokens with the
+      # warehouse-, payment-, notification- and delivery-service verify access tokens with the
       # backend JWKS (/internal/v1/jwks.json) and call the internal API with their service tokens.
       # RS256 signing key (base64 PKCS#8); empty means an ephemeral key per backend start.
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}
@@ -29,7 +29,7 @@ services:
       # result notifications with the webhook secret. The backend never calls it.
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-local-payment-service-token-change-me}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-payment-webhook-secret-change-me}
-      # notification-service (backend 3.21.0+) reads the event feed and the one-time
+      # notification-service reads the event feed and the one-time
       # webhook export with its own token, sends the commerce emails and owns user
       # webhooks: the backend records notification.requested feed events instead of
       # sending those emails and runs no webhook dispatcher of its own.
@@ -38,15 +38,14 @@ services:
       DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
       # llm-service (Ollama API) reads users, prompts and products and records traffic.
       LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
-      # Stock ledger (backend 3.22.0+): warehouse-service owns stock, and the backend
+      # Stock ledger: warehouse-service owns stock, and the backend
       # calls it synchronously for every stock command (checkout reservation, admin
       # adjust, initial stock) with Authorization: Bearer BACKEND_SERVICE_TOKEN.
-      # Ignored by older backends.
       WAREHOUSE_URL: http://warehouse-service:4003
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
       NOTIFICATIONS_DELIVERY: feed
       WEBHOOKS_ENABLED: "false"
-      # Broker transport (backend 3.23.0+, docs/EVENT_BROKER_CONTRACT.md): the outbox
+      # Broker transport (docs/EVENT_BROKER_CONTRACT.md): the outbox
       # relay also publishes every commerce event to Artemis; the feed stays served.
       EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
@@ -82,9 +81,9 @@ services:
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
       BACKEND_BASE_URL: http://backend:4001
       WAREHOUSE_SERVICE_TOKEN: ${WAREHOUSE_SERVICE_TOKEN:-local-warehouse-service-token-change-me}
-      # Checks the backend's stock-command calls (backend 3.22.0+, warehouse-service 1.6.0+).
+      # Checks the backend's stock-command calls.
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
-      # Broker transport (warehouse-service 1.7.0+): commerce events from its Artemis queue.
+      # Broker transport: commerce events from its Artemis queue.
       EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
@@ -128,7 +127,7 @@ services:
       BACKEND_BASE_URL: http://backend:4001
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-local-payment-service-token-change-me}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-payment-webhook-secret-change-me}
-      # Broker transport (payment-service 1.4.0+): card refunds from its Artemis queue.
+      # Broker transport: card refunds from its Artemis queue.
       EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
@@ -167,7 +166,7 @@ services:
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-local-notification-service-token-change-me}
       NOTIFICATION_EMAIL_TRANSPORT: jms
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
-      # Broker transport (notification-service 1.1.0+): commerce events from its Artemis queue.
+      # Broker transport: commerce events from its Artemis queue.
       EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
     depends_on:

@@ -2,8 +2,9 @@
 
 The compatibility runner executes a frozen revision of `ai-testers-api` against
 two disposable instances of the existing backend, each with its own tmpfs
-PostgreSQL running the production Flyway migrations and its own
-warehouse-service, the owner of the stock ledger from backend 3.22.0. It preserves the
+PostgreSQL running the production Flyway migrations, its own
+warehouse-service (the owner of the stock ledger) and its own llm-service (the
+Ollama API). It preserves the
 lesson TypeScript files and assertions, recreates fixtures for each lesson,
 and stops its containers when finished. It does not use the running lightweight
 stack or either public deployment.
@@ -57,18 +58,19 @@ override for lightweight/full/server. It publishes only loopback ports:
 
 | Service | URL | Purpose |
 | --- | --- | --- |
-| `backend` | `http://127.0.0.1:14001` | Ordinary API course tests |
-| `admin-backend` | `http://127.0.0.1:14002` | Admin course tests with isolated data |
+| `router` → `backend` | `http://127.0.0.1:14001` | Ordinary API course tests |
+| `router` → `admin-backend` | `http://127.0.0.1:14002` | Admin course tests with isolated data |
+| `router` | Publishes both ports | Pass-through nginx (`nginx/conf.d/compatibility-router.conf`): the four `/api/v1/ollama/...` endpoints go to the backend's llm-service, everything else to the backend, unchanged |
 | `warehouse-service`, `admin-warehouse-service` | Internal only | The stock owner of each backend (`WAREHOUSE_URL`), schema and role `warehouse` in that backend's database |
+| `llm-service`, `admin-llm-service` | Internal only | The Ollama API of each backend, with that backend's settings |
 | `postgres-roles`, `admin-postgres-roles` | One-shot | Prepare the `warehouse` role and schema with `postgres/service-roles.sh`, as in every other profile |
 | `ollama-mock` | Internal only | Deterministic model dependency |
 
 Each warehouse-service starts after its backend is healthy (it needs the
 backend's JWKS); the backends never wait for it. The runner waits until both
 warehouse-services report healthy before it installs and runs a lesson, so
-checkout never meets a warehouse that is still starting. Older backends
-(before 3.22.0) ignore `WAREHOUSE_URL`; the warehouse-services then only run
-beside them.
+checkout never meets a warehouse that is still starting. The stack runs no
+payment-, notification- or delivery-service: the course does not use them.
 
 The default stack verifies REST directly. The optional `graphql-preview` Compose
 profile also starts the pinned frontend and nginx, reusing the actual lightweight
@@ -91,20 +93,21 @@ local fixtures let the unchanged course assertions run without changing backend
 money arithmetic. This baseline is therefore not proof that those assertions
 work for every catalog price. Backend decimal-money tests remain necessary.
 
-The pinned default backend and warehouse-service images are the baseline. To
-test locally built candidates without publishing them:
+The pinned default backend, warehouse-service and llm-service images are the
+baseline. To test locally built candidates without publishing them:
 
 ```bash
 COMPAT_BACKEND_IMAGE=your-local-backend-candidate \
 COMPAT_WAREHOUSE_IMAGE=your-local-warehouse-candidate \
+COMPAT_LLM_IMAGE=your-local-llm-candidate \
   python3 scripts/verify-course-compatibility.py \
   --ref <same-recorded-course-commit> \
   --lessons l20 \
   --output outputs/course-candidate-l20
 ```
 
-Either variable may be set alone; the other service keeps its pinned image.
-Both values are recorded in `summary.json` (`candidate_images`).
+Any variable may be set alone; the other services keep their pinned images.
+The values are recorded in `summary.json` (`candidate_images`).
 
 To check GraphQL in both direct and proxied requests,
 reserve port 14081 as well and add `--graphql-preview`:
@@ -118,10 +121,9 @@ COMPAT_BACKEND_IMAGE=your-local-candidate-image \
   --output outputs/course-candidate-graphql
 ```
 
-The candidate includes the GraphQL Spring profile automatically. This flag only
+The candidate includes the GraphQL profile automatically. This flag only
 starts the gateway services and runs the extra GraphQL checks; it does not enable
-or disable the API. The pinned baseline image predates GraphQL. The existing
-frontend still uses REST.
+or disable the API. The existing frontend still uses REST.
 
 Use the same test commit for baseline and candidate. Record the candidate image
 ID and source revision. Rate limits remain enabled with training capacities

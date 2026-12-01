@@ -1,7 +1,11 @@
 # Architecture decisions
 
-Decisions that shape how the backend, warehouse-service, payment-service and
-notification-service work together. Each record states the context, the decision and what follows
+Decisions that shape how the backend, warehouse-service, payment-service,
+notification-service, delivery-service and llm-service work together.
+delivery-service and llm-service follow the existing decisions (ADR 1, 4 and 7
+for delivery-service; ADR 9's "Rust is the baseline" for both) and have their
+own contracts ([DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md),
+[LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md)). Each record states the context, the decision and what follows
 from it. A superseded decision stays in this file with its status changed.
 
 | ADR | Decision | Status | Since |
@@ -13,6 +17,9 @@ from it. A superseded decision stays in this file with its status changed.
 | [5](#adr-5-notifications-move-out-of-the-backend) | Notifications move out of the backend | Accepted | backend 3.21.0, notification-service 1.0.0 |
 | [6](#adr-6-warehouse-service-owns-the-stock-ledger) | warehouse-service owns the stock ledger | Accepted | backend 3.22.0, warehouse-service 1.6.0 |
 | [7](#adr-7-a-broker-transport-next-to-the-event-feed) | A broker transport next to the event feed | Accepted; amends ADR 1 | backend 3.23.0, warehouse-service 1.7.0, payment-service 1.4.0, notification-service 1.1.0 |
+| [8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports) | The services and the Ollama mock run Rust ports | Accepted | warehouse-, payment-, notification-service and ollama-mock `-rs` 1.0.0 |
+| [9](#adr-9-the-backend-runs-its-rust-port-rust-is-the-baseline) | The backend runs its Rust port; Rust is the baseline | Accepted | backend-rs 1.0.0 |
+| [10](#adr-10-no-metrics-stack-in-production) | No metrics stack in production | Accepted | December 2026 |
 | [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.2 (opt-in `docker-compose.rag.yml`) |
 
 ## ADR 1: Internal integration via a pull event feed
@@ -452,6 +459,8 @@ component or the course observes:
 The Rust repositories are the products from now on. Each one is verified by its
 own tests, the e2e suite and the l20 course gate, not by comparison with Java.
 The Java repositories are archived once production has run on Rust for a while.
+(Done: by December 2026 every Java repository of the stack is retired, and the
+consumer runs `consumer-rs`.)
 
 ### Consequences
 
@@ -540,7 +549,7 @@ below. See [Docs assistant](DOCS_RAG.md) for how to run it.
 
 The documentation of the stack is spread over this repository and the repositories of every
 service:
-- here: `docs/`, `docs-site/`, the README and AGENTS.md;
+- here: `docs/`, `docs-site/`, the README and the Compose files;
 - in the services: READMEs, contracts, OpenAPI specs, contributor guides, and the code itself.
 
 Students ask the same questions about it again and again: which profile runs what, how an order

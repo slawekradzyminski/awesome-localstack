@@ -1,7 +1,7 @@
 # Emails
 
 Two services render customer emails. The **backend** keeps the account emails
-(password reset, `POST /api/v1/email`). From backend 3.21.0 the **commerce
+(password reset, `POST /api/v1/email`). The **commerce
 emails** (payment, shipping, returns, loyalty, gift cards, back in stock) are
 rendered and sent by **notification-service**: the backend records a
 `notification.requested` event instead (`NOTIFICATIONS_DELIVERY=feed`, set in
@@ -12,7 +12,7 @@ receives, from either sender.
 | Email | Rendered by | Readable through |
 | --- | --- | --- |
 | `PASSWORD_RESET_*`, `GENERIC` | backend | `GET /api/v1/users/me/email-events`, `/api/v1/local/email/outbox` |
-| every other template below | notification-service (backend 3.21.0+) | `GET /api/v1/notifications/emails`, `/api/v1/local/notifications/outbox` |
+| every other template below | notification-service | `GET /api/v1/notifications/emails`, `/api/v1/local/notifications/outbox` |
 
 With an older backend, or on the l20 compatibility stack (`email` delivery),
 the backend sends all of them as before.

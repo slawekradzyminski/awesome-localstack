@@ -18,8 +18,12 @@ This document is both the implementation plan and its rollout record.
 
 The lean phases are described in
 [Lean monitoring](#lean-monitoring-phases-a-b-and-c). The phase 1-5 records
-below are historical: they mention Grafana, which lean phase A removes from
-production.
+below are historical. They describe a production that no longer exists:
+Grafana, Prometheus, Alertmanager and the exporters are gone, and every
+application service is now a Rust binary, so the JVM heap targets, `-Xmx`
+arguments and Spring Micrometer scrape jobs they mention no longer apply.
+Today production is watched only by the host watchdog (Telegram) and Waitcher
+(external checks and the watchdog's heartbeat); the only JVM left is Artemis.
 
 Phases 1 and 2 add no alert notifications by themselves. They establish bounded
 JVMs, durable metrics, and dashboards so that phase 3 can add rules and
@@ -715,22 +719,26 @@ must be reviewed after controlled load tests or material traffic growth:
 | `backend` | none (Rust backend-rs since 1 December 2026) | 256 MiB |
 | `consumer` | none (Rust consumer-rs since 1 December 2026, about 3 MiB) | 64 MiB |
 | `aitesters-backend` | none (Rust backend-rs since 1 December 2026) | 256 MiB |
-| `warehouse-service`, `aitesters-warehouse-service` | `-Xmx64m` runtime argument (GraalVM native image, ~58 MiB RSS measured) | 160 MiB each |
-| `payment-service`, `aitesters-payment-service` | `-Xmx64m` runtime argument (GraalVM native image, not yet measured in production) | 160 MiB each |
+| `warehouse-service`, `aitesters-warehouse-service` | none (Rust since 29 November 2026) | 160 MiB each |
+| `payment-service`, `aitesters-payment-service` | none (Rust since 29 November 2026) | 160 MiB each |
+| `notification-service`, `aitesters-notification-service` | none (Rust since 29 November 2026) | 160 MiB each |
+| `delivery-service`, `aitesters-delivery-service` | none (Rust, since 1 December 2026) | 64 MiB each |
+| `llm-service`, `aitesters-llm-service` | none (Rust, since 1 December 2026) | 64 MiB each |
 | `aitesters-postgres` | Not applicable (disk-backed sandbox database, `shared_buffers=32MB`) | 160 MiB |
 | `activemq` | `-Xms32M -Xmx192M`, Serial GC, 32 MiB direct memory, 64 MB `global-max-size` | 512 MiB |
-| `ollama-mock` | `-Xms64m -Xmx256m` | 512 MiB |
-| `prometheus` | Not applicable | 512 MiB |
+| `ollama-mock` | none (Rust since 29 November 2026) | 64 MiB |
+| `docs` | Not applicable | 32 MiB |
 | `postgres` | Not applicable | 512 MiB |
 | `gateway`, `edge` | Not applicable | 128 MiB each |
 | frontends, `mailpit` | Not applicable | 64 MiB each |
 
-Grafana (640 MiB) left production in lean phase A.
+Grafana (640 MiB) left production in lean phase A; Prometheus (512 MiB) and
+the other monitoring containers in lean phase C.
 
 The ActiveMQ image previously started with `-Xms512M -Xmx2G`; its explicit
 Compose `JAVA_ARGS` now preserves the image's operational JVM properties while
-bounding the heap. Ollama Mock previously advertised an approximately 29 GiB
-maximum heap and is now explicitly bounded. Container limits leave room for
+bounding the heap. The Java Ollama Mock once advertised an approximately 29 GiB
+maximum heap; it was bounded and later replaced by the Rust ollama-mock-rs. Container limits leave room for
 native allocations beyond the Java heap. Monitor after-GC heap, working set,
 GC overhead, and OOM counters before tightening them further.
 

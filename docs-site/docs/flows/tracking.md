@@ -1,6 +1,6 @@
 # Carrier tracking
 
-warehouse-service 1.2.0 simulates a parcel carrier so that a shipped order
+warehouse-service simulates a parcel carrier so that a shipped order
 keeps moving on its own and customers can follow it.
 
 ## Manual vs simulated

@@ -40,12 +40,11 @@ Two formats are involved:
 
 | Hop | Format | Content-Type | One message is |
 | --- | --- | --- | --- |
-| model or mock → backend | NDJSON (newline-delimited JSON) | `application/x-ndjson` | one JSON object per line |
-| backend → browser | Server-Sent Events (SSE) | `text/event-stream` | `data:{json}` followed by an empty line |
+| model or mock → llm-service | NDJSON (newline-delimited JSON) | `application/x-ndjson` | one JSON object per line |
+| llm-service → browser | Server-Sent Events (SSE) | `text/event-stream` | `data:{json}` followed by an empty line |
 
-The backend reads the NDJSON stream as a reactive `Flux` (Spring WebFlux
-`WebClient`) and re-emits each object as an SSE event the moment it arrives.
-It does not wait for the full answer.
+llm-service reads the NDJSON stream line by line and re-emits each object as
+an SSE event the moment it arrives. It does not wait for the full answer.
 
 A Generate stream from the mock, shortened (real events also carry `created_at` and timing fields):
 
@@ -65,17 +64,17 @@ sequenceDiagram
     autonumber
     participant UI as Browser
     participant G as gateway
-    participant BE as backend
+    participant L as llm-service
     participant M as Model or mock
     UI->>G: POST /api/v1/ollama/chat
-    G->>BE: same request
-    BE->>M: POST /api/chat
-    M-->>BE: NDJSON line 1
-    BE-->>UI: SSE event 1, through the gateway
-    M-->>BE: NDJSON line 2
-    BE-->>UI: SSE event 2
-    M-->>BE: last line, done true
-    BE-->>UI: last event, response ends
+    G->>L: same request
+    L->>M: POST /api/chat
+    M-->>L: NDJSON line 1
+    L-->>UI: SSE event 1, through the gateway
+    M-->>L: NDJSON line 2
+    L-->>UI: SSE event 2
+    M-->>L: last line, done true
+    L-->>UI: last event, response ends
 ```
 
 ### How the browser reads it
@@ -89,7 +88,8 @@ or several events, so the reader keeps the unfinished tail in a buffer.
 
 ### The gateway
 
-The gateway forwards LLM calls with the ordinary `/api/v1/` rule. nginx
+The gateway forwards the four LLM endpoints to llm-service with exact
+locations that copy the ordinary `/api/v1/` rule's proxy settings. nginx
 passes each piece on as soon as it arrives; measured through the same
 proxy settings, mock tokens reached the client about 50 ms apart, not in one
 batch at the end. The gateway's default read timeout (60 s) applies
@@ -128,8 +128,8 @@ On top of the raw socket the app uses two well-known libraries:
 
 | Layer | What it adds | Library |
 | --- | --- | --- |
-| SockJS | Falls back to HTTP streaming or long polling when a proxy blocks WebSockets | `sockjs-client`, Spring SockJS |
-| STOMP | Simple text messages with commands: `CONNECT`, `SUBSCRIBE`, `MESSAGE`, `DISCONNECT`; named destinations like `/topic/...` | `@stomp/stompjs`, Spring's simple broker |
+| SockJS | Falls back to HTTP streaming or long polling when a proxy blocks WebSockets | `sockjs-client`, the backend's SockJS endpoint |
+| STOMP | Simple text messages with commands: `CONNECT`, `SUBSCRIBE`, `MESSAGE`, `DISCONNECT`; named destinations like `/topic/...` | `@stomp/stompjs`, the backend's in-memory broker |
 
 ### How the traffic monitor works
 

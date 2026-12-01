@@ -5,6 +5,10 @@ The gateway is nginx. Two configuration files exist:
 - `nginx/conf.d/lightweight-app-gateway.conf` — one `server` block for
   `localhost`, used by the lightweight, full and compatibility profiles;
   forwards `X-Forwarded-Proto: http`.
+- `nginx/conf.d/compatibility-router.conf` — not a gateway: in the course
+  compatibility stack, a pass-through router on `127.0.0.1:14001` / `14002`
+  that sends the four Ollama paths to each backend's llm-service and everything
+  else to the backend.
 - `nginx/conf.d/app-gateway.conf` — the server profile, with one `server`
   block per host: `awesome.byst.re` and `aitesters.byst.re`
   (`aitesters.awesome.byst.re`). Forwards `X-Forwarded-Proto: https` and
@@ -15,7 +19,7 @@ The gateway is nginx. Two configuration files exist:
 nginx chooses an **exact** match (`location = /x`) first, then the **longest
 prefix**; a prefix marked `^~` stops the search, otherwise **regex** locations
 (`~`) are tried in order and the first match beats the prefix. That is why the
-warehouse, payment and notification paths, which are longer prefixes or regexes, win over
+warehouse, payment, notification, delivery and Ollama paths, which are exact matches, longer prefixes or regexes, win over
 the generic `/api/v1/` route to the backend.
 
 ## Route table
@@ -42,6 +46,12 @@ the generic `/api/v1/` route to the backend.
 | `/api/v1/notifications/` | prefix | notification-service | Commerce email log (`/emails`) |
 | `/api/v1/local/notifications/` | prefix | notification-service | Local notification outbox; the backend's `/api/v1/local/email/outbox` stays on the backend |
 | `^~ /notification/v3/api-docs` | prefix, stops search | notification-service `/v3/api-docs` | Rewritten |
+| `= /api/v1/deliveries`, `/api/v1/deliveries/` | exact + prefix | delivery-service | Deliveries, courier test controls, public tracking `/track/{code}` |
+| `/api/v1/admin/deliveries/` | prefix | delivery-service | Courier settings (admin) |
+| `~ ^/api/v1/orders/\d+/delivery$` | regex | delivery-service | The delivery of one order |
+| `^~ /delivery/v3/api-docs` | prefix, stops search | delivery-service `/v3/api-docs` | Rewritten |
+| `^~ /mfe/delivery/` | prefix, stops search | delivery-service | The tracking micro-frontend (`remote.js`) the frontend loads at run time |
+| `= /api/v1/ollama/generate`, `= /api/v1/ollama/chat`, `= /api/v1/ollama/chat/tools`, `= /api/v1/ollama/chat/tools/definitions` | exact | llm-service | Any other `/api/v1/ollama/...` path stays on the backend |
 | `/internal/` | prefix | — | Always `404`: the service-to-service API is never public |
 | `/api/v1/` | prefix | backend | Everything else under the API, including GraphQL (`/api/v1/graphql`) and GraphiQL |
 | `= /api`, `/api/` | exact + prefix | — | Any other `/api` path (e.g. `/api/v2/users`): `404` JSON `{"message":"Not found"}`, never the SPA |
@@ -57,13 +67,15 @@ On the server, the `aitesters.byst.re` block routes the same paths to the
 
 ## Starting without optional services
 
-warehouse-, payment-, notification-service and docs are addressed through **variables**
+warehouse-, payment-, notification-, delivery-, llm-service and docs are addressed through **variables**
 resolved at request time by Docker's DNS (`resolver 127.0.0.11`):
 
 ```nginx
 set $warehouse_upstream http://warehouse-service:4003;
 set $payment_upstream   http://payment-service:4004;
 set $notification_upstream http://notification-service:4005;
+set $delivery_upstream  http://delivery-service:4006;
+set $llm_upstream       http://llm-service:4007;
 set $docs_upstream      http://docs:80;
 
 location /api/v1/payments/ {
@@ -94,8 +106,9 @@ which asks the backend for the order).
 
 Every proxied location sets `Host`, `X-Real-IP`, `X-Forwarded-For`,
 `X-Forwarded-Host`, `X-Forwarded-Port`, `X-Forwarded-Proto`, and the
-correlation headers `X-Request-Id` and `traceparent` (below). The Spring
-services run with `SERVER_FORWARD_HEADERS_STRATEGY=framework`, so redirects,
+correlation headers `X-Request-Id` and `traceparent` (below). The services
+honour the forwarded headers (`SERVER_FORWARD_HEADERS_STRATEGY=framework`, a
+setting name kept for compatibility), so redirects,
 generated links and the OpenAPI `servers` URL use the public scheme and host.
 Swagger UI's "Try it out" therefore calls `https://awesome.byst.re` in
 production and `http://localhost:8081` locally.

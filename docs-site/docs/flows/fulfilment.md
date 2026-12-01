@@ -151,7 +151,7 @@ Contract: [Warehouse service contract](../reference/WAREHOUSE_SERVICE_CONTRACT.m
 
 ## Split shipments
 
-warehouse-service 1.5.0 runs **several warehouse locations**: `KRK` "Krakow
+warehouse-service runs **several warehouse locations**: `KRK` "Krakow
 Central" (priority 1) and `GDN` "Gdansk North" (priority 2). A product is
 stocked by category (`PRIMARY` or `BACKUP` per location); the demo seed makes a
 mixed cart split.

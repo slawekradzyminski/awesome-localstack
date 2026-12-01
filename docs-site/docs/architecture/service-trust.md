@@ -1,6 +1,6 @@
 # Service-to-service trust
 
-Four services cooperate on one order. They trust each other through
+Six services cooperate on one order. They trust each other through
 **service tokens**, **HMAC signatures** and **idempotency keys**, never through
 user JWTs.
 
@@ -10,11 +10,13 @@ flowchart LR
     P[payment-service] -- "X-Service-Token: PAYMENT_SERVICE_TOKEN<br/>(calls and event feed polls)<br/>X-Payment-Signature (HMAC) on results" --> I
     N[notification-service] -- "X-Service-Token: NOTIFICATION_SERVICE_TOKEN<br/>(event feed polls, webhook export)" --> I
     N -- "X-Webhook-Signature (HMAC, per subscription)" --> U[customer webhook URL]
-    B[backend] -- "Authorization: Bearer BACKEND_SERVICE_TOKEN<br/>(stock commands, backend 3.22.0+)" --> WI["warehouse-service /internal/v1/stock"]
+    D[delivery-service] -- "X-Service-Token: DELIVERY_SERVICE_TOKEN<br/>(JWKS, event feed, order snapshots)" --> I
+    L[llm-service] -- "X-Service-Token: LLM_SERVICE_TOKEN<br/>(token check, prompts, products, traffic)" --> I
+    B[backend] -- "Authorization: Bearer BACKEND_SERVICE_TOKEN<br/>(stock commands)" --> WI["warehouse-service /internal/v1/stock"]
 ```
 
 The backend calls one service: warehouse-service, the owner of the stock
-ledger from backend 3.22.0 and warehouse-service 1.6.0, for stock commands
+ledger, for stock commands
 (checkout reservations, adjustments, initial stock), at `WAREHOUSE_URL`
 ([ADR 6](../reference/ARCHITECTURE_DECISIONS.md#adr-6-warehouse-service-owns-the-stock-ledger)).
 warehouse-service checks the token against its own `BACKEND_SERVICE_TOKEN` in
@@ -22,8 +24,8 @@ constant time; the Compose files share the development default
 `local-backend-service-token-change-me`, production takes
 `backend_service_token` / `aitesters_backend_service_token` from Ansible Vault.
 Everything else flows the other way: the services poll the backend's event feed
-(since backend 3.16.0; notification-service from 3.21.0). payment-service has no
-internal API of its own any more.
+(or read their own Artemis queue with the broker transport). payment-service
+has no internal API of its own any more.
 
 ## Internal API (`/internal/v1` on the backend)
 
@@ -36,21 +38,26 @@ internal API of its own any more.
 | --- | --- | --- | --- |
 | warehouse | `internal.service-tokens.warehouse` (alias `warehouse.service-token`) | `WAREHOUSE_SERVICE_TOKEN` | `local-warehouse-token` |
 | payment | `internal.service-tokens.payment` | `PAYMENT_SERVICE_TOKEN` | `local-payment-token` |
-| notification (3.21.0) | `internal.service-tokens.notification` | `NOTIFICATION_SERVICE_TOKEN` | `local-notification-token` |
+| notification | `internal.service-tokens.notification` | `NOTIFICATION_SERVICE_TOKEN` | `local-notification-token` |
+| delivery | environment only | `DELIVERY_SERVICE_TOKEN` | Compose: `local-delivery-service-token-change-me` |
+| llm | environment only | `LLM_SERVICE_TOKEN` | Compose: `local-llm-service-token-change-me` |
 
 The Compose files set their own development defaults
 (`local-warehouse-service-token-change-me`,
 `local-payment-service-token-change-me`,
-`local-notification-service-token-change-me`) on both sides; production takes the
+`local-notification-service-token-change-me`,
+`local-delivery-service-token-change-me`, `local-llm-service-token-change-me`)
+on both sides; production takes the
 values from Ansible Vault.
 
 | Endpoint | Accepted callers |
 | --- | --- |
-| `GET /internal/v1/jwks.json`, `GET /internal/v1/events` | warehouse, payment, notification |
-| `GET /internal/v1/orders/{id}` | warehouse, payment |
+| `GET /internal/v1/jwks.json`, `GET /internal/v1/events` | warehouse, payment, notification, delivery |
+| `GET /internal/v1/orders/{id}` | warehouse, payment, delivery |
+| `POST /internal/v1/llm/introspect`, `GET /internal/v1/llm/prompts`, `GET /internal/v1/llm/products/...`, `GET /internal/v1/llm/product-summaries`, `POST /internal/v1/traffic/records` | llm only |
 | `GET /internal/v1/webhooks/export` | notification only |
 | `POST /internal/v1/orders/{id}/payment` | payment only |
-| `POST /internal/v1/inventory/levels`, `GET /internal/v1/inventory/export`, `GET /internal/v1/orders/by-reservation/{id}` (3.22.0) | warehouse only |
+| `POST /internal/v1/inventory/levels`, `GET /internal/v1/inventory/export`, `GET /internal/v1/orders/by-reservation/{id}` | warehouse only |
 | everything else (`orders` queue, `fulfilment`, `refunds`, `warehouse-cancel`, `products`, `notifications`) | warehouse only |
 
 | Situation | Response |
