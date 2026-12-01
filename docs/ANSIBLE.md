@@ -370,7 +370,8 @@ The role checks:
   both databases own their schema, cannot read `public.orders` or `public.app_user`,
   cannot create in `public` and cannot use each other's schemas
 - the direct warehouse-, payment-, notification- and delivery-service health
-  and OpenAPI routes, `/warehouse/v3/api-docs`, `/payment/v3/api-docs`,
+  and OpenAPI routes, the direct llm-service health route (`llm-service:4007`
+  and `aitesters-llm-service:4007`; it serves no OpenAPI document), `/warehouse/v3/api-docs`, `/payment/v3/api-docs`,
   `/notification/v3/api-docs` and `/delivery/v3/api-docs` through the gateway
   (both hosts), `/api/v1/tracking/<unknown>` answering `404` from
   warehouse-service and `/api/v1/deliveries/track/<unknown>` from
@@ -683,7 +684,9 @@ webhook secret. `.env.llm` contains only `LLM_SERVICE_TOKEN`. Deployment fails
 unless `llm-service` and `aitesters-llm-service` use a published `tag@sha256`
 (`llm_service_allow_unpinned_image=true` only for a deliberately pre-loaded
 image). llm-service is stateless, so neither the aitesters reset nor the
-backend upgrade stops it.
+backend upgrade stops it. Verification checks the direct health route of both
+llm-services (`http://llm-service:4007/actuator/health` and
+`http://aitesters-llm-service:4007/actuator/health`) from inside the gateway.
 
 ## Backend service token (stock commands)
 

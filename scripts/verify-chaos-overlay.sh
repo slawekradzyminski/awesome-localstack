@@ -70,7 +70,7 @@ cleanup() {
   result=$?
   if [[ $result -ne 0 || $FAIL -ne 0 ]]; then
     "${compose[@]}" ps --all || true
-    "${compose[@]}" logs --no-color --tail=60 toxiproxy warehouse-service payment-service notification-service || true
+    "${compose[@]}" logs --no-color --tail=60 toxiproxy warehouse-service payment-service notification-service delivery-service llm-service || true
   fi
   if [[ "${KEEP_RUNNING:-false}" != "true" ]]; then
     docker compose -p "$COMPOSE_PROJECT_NAME" down --volumes --remove-orphans >/dev/null 2>&1 || true
@@ -140,6 +140,15 @@ for base in docker-compose.yml lightweight-docker-compose.yml; do
 done
 proxy="$(json '[p["listen"] + " -> " + p["upstream"] for p in d if p["name"] == "backend-to-warehouse"]' < chaos/toxiproxy.json)"
 check "chaos/toxiproxy.json defines backend-to-warehouse" "$proxy" "['0.0.0.0:14005 -> warehouse-service:4003']"
+for base in docker-compose.yml lightweight-docker-compose.yml; do
+  wiring="$(docker compose -f "$base" -f docker-compose.chaos.yml config --format json | json '" ".join([
+    d["services"]["delivery-service"]["environment"]["BACKEND_BASE_URL"],
+    d["services"]["delivery-service"]["environment"]["DATABASE_URL"],
+    d["services"]["delivery-service"]["environment"]["BROKER_URL"],
+    d["services"]["llm-service"]["environment"]["BACKEND_BASE_URL"]])')"
+  check "$base: delivery-service and llm-service go through toxiproxy" "$wiring" \
+    "http://toxiproxy:44001 postgres://toxiproxy:55432/testdb amqp://toxiproxy:56161 http://toxiproxy:54001"
+done
 
 # Stock-ledger assertions need backend 3.22.0+ (warehouse-service 1.6.0+ owns stock).
 backend_image="$("${compose[@]}" config --format json | json 'd["services"]["backend"]["image"]')"
@@ -161,9 +170,9 @@ up_out="$(scripts/chaos up lightweight)"; printf '%s\n' "$up_out"
 printf '%s\n' "$up_out" | grep -qF "App: http://127.0.0.1:$GATEWAY_PORT " \
   && ok "chaos up prints the gateway's real address ($B)" || bad "chaos up app URL" "$(printf '%s\n' "$up_out" | grep 'App:')"
 status="$(scripts/chaos status)"
-check "status lists the 8 proxies" "$(printf '%s\n' "$status" | grep -cE '^[a-z]+-to-(backend|postgres|warehouse) ')" 8
+check "status lists the 11 proxies" "$(printf '%s\n' "$status" | grep -cE '^[a-z]+-to-(backend|postgres|warehouse) ')" 11
 printf '%s\n' "$status" | grep -q 'No faults active' && ok "no faults after start" || bad "no faults after start" "$status"
-for svc in backend warehouse-service payment-service notification-service; do
+for svc in backend warehouse-service payment-service notification-service delivery-service llm-service; do
   env="$(docker inspect "$("${compose[@]}" ps -q "$svc")" --format '{{range .Config.Env}}{{println .}}{{end}}')"
   printf '%s\n' "$env" | grep -qE '^(SPRING_DATASOURCE_URL=jdbc:postgresql://toxiproxy:|BACKEND_BASE_URL=http://toxiproxy:)' \
     && ok "$svc is wired through toxiproxy" || bad "$svc wiring" "$env"
@@ -327,6 +336,22 @@ if [ "$STOCK_LEDGER" = true ] && [ "$CLAIMS" = true ]; then
   sleep 6  # one more reaper run
   check "stock deducted exactly once" "$(stock "$SP")" "$((before - 1))"
 fi
+
+section "postgres-down delivery / backend-down llm"
+check "delivery health -> 200" "$(health delivery-service:4006 10)" 200
+chaos postgres-down delivery
+check "delivery health -> 503 (database DOWN)" "$(wait_for 20 'health delivery-service:4006 10' 503)" 503
+check "warehouse health unaffected" "$(health warehouse-service:4003 10)" 200
+chaos heal
+check "after heal: delivery health -> 200" "$(wait_for 60 'health delivery-service:4006 5' 200)" 200
+llm_link() { inside -s -o /dev/null -w '%{http_code}' --max-time 7 http://toxiproxy:54001/actuator/health || true; }
+check "llm-to-backend link answers" "$(llm_link)" 200
+chaos backend-down llm
+code="$(llm_link)"
+[ "$code" != 200 ] && ok "llm-to-backend refuses while backend-down llm ($code)" || bad "backend-down llm" "link answered $code"
+scripts/chaos postgres-down llm >/dev/null 2>&1 && bad "postgres-down rejects the llm target" || ok "postgres-down rejects the llm target"
+chaos heal
+check "after heal: llm-to-backend link answers" "$(llm_link)" 200
 
 section "partition-payment"
 chaos partition-payment

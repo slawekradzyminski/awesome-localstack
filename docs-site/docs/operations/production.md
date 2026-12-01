@@ -120,7 +120,8 @@ After every deploy and on `make ansible-verify`:
 - a JMS contract email travels Artemis → consumer → Mailpit;
 - direct routes (`http://warehouse-service:4003/...`, `http://payment-service:4004/...`,
   `http://notification-service:4005/...`, `http://delivery-service:4006/...`,
-  `http://docs/docs/`) answer from inside the gateway container;
+  `http://llm-service:4007/actuator/health`, `http://docs/docs/`, and the
+  `aitesters-` twins of the five services) answer from inside the gateway container;
 - the nine public HTTPS routes of both sites answer `200` (including `/delivery/v3/api-docs` and `/mfe/delivery/remote.js`);
 - `awesome-watchdog.timer` is active and a watchdog dry run exits `0`; its
   output and the readable OOM sources (`awesome-watchdog diagnose`) are printed;

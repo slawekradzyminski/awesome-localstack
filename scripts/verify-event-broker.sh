@@ -152,6 +152,9 @@ for svc in backend warehouse-service payment-service notification-service; do
     "tcp://toxiproxy:$port"
   port=$((port + 10000))
 done
+check "lightweight + broker + chaos: delivery-service reaches activemq through toxiproxy:56161" \
+  "$(env_of delivery-service BROKER_URL lightweight-docker-compose.yml docker-compose.broker.yml docker-compose.chaos.yml)" \
+  "amqp://toxiproxy:56161"
 check "server: aitesters-backend publishes to its own address" \
   "$(env_of aitesters-backend EVENTS_BROKER_ADDRESS docker-compose.server.yml)" aitesters.commerce.events
 check "server: activemq loads the commerce event topology" \

@@ -34,8 +34,8 @@ x-backend: &backend
     BACKEND_SERVICE_TOKEN: compat-backend-service-token
     # llm-service owns the Ollama API (the router sends those paths to it).
     LLM_SERVICE_TOKEN: compat-llm-service-token
-  command: ["-Xmx512m"]
-  mem_limit: 768m
+  # Rust binary (backend-rs): no JVM options; same limit as the server profile.
+  mem_limit: 256m
   # Same probe as the image's own HEALTHCHECK: warehouse-service waits for it.
   healthcheck:
     test:
@@ -64,7 +64,7 @@ x-warehouse: &warehouse
     BACKEND_BASE_URL: http://backend:4001
     WAREHOUSE_SERVICE_TOKEN: compat-warehouse-service-token
     BACKEND_SERVICE_TOKEN: compat-backend-service-token
-  command: ["-Xmx64m"]
+  # Rust binary (warehouse-service-rs): no JVM options; same limit as the server profile.
   mem_limit: 160m
   healthcheck:
     test:
@@ -233,16 +233,19 @@ services:
       - ./nginx/conf.d/header-buffers.conf:/etc/nginx/conf.d/header-buffers.conf:ro
   ollama-mock:
     image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
+    mem_limit: 64m
 
   frontend:
     profiles: [graphql-preview]
     image: slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699
+    mem_limit: 64m
   gateway:
     profiles: [graphql-preview]
     image: nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
     depends_on:
       - backend
       - frontend
+    mem_limit: 128m
     ports:
       - "127.0.0.1:14081:80"
     volumes:

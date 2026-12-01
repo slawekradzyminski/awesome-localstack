@@ -535,6 +535,33 @@
   retries: "{{ verify_retries }}"
   delay: "{{ verify_delay_seconds }}"
 
+- name: Verify the direct llm-service routes
+  # llm-service serves only its health probe directly; the gateway sends it the
+  # four /api/v1/ollama/* paths, which need a signed-in user.
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - -f
+      - "{{ app_compose_file }}"
+      - exec
+      - -T
+      - gateway
+      - curl
+      - -fsS
+      - -o
+      - /dev/null
+      - "{{ item }}"
+    chdir: "{{ app_dir }}"
+  loop:
+    - http://llm-service:4007/actuator/health
+    - http://aitesters-llm-service:4007/actuator/health
+  register: verify_llm_direct
+  changed_when: false
+  until: verify_llm_direct.rc == 0
+  retries: "{{ verify_retries }}"
+  delay: "{{ verify_delay_seconds }}"
+
 - name: Verify the direct docs wiki route
   ansible.builtin.command:
     argv:

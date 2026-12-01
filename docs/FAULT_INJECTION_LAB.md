@@ -29,13 +29,15 @@ an HTTP API changes that connection while traffic flows:
   (TCP reset). A toxic can hit only a share of the connections (`toxicity`).
 
 The services do not know about it. The overlay only changes a few settings:
-`BACKEND_BASE_URL` (how warehouse-, payment- and notification-service reach the
-backend), `WAREHOUSE_URL` (how the backend reaches warehouse-service for stock
-commands), `SPRING_DATASOURCE_URL` (how each service reaches PostgreSQL) and,
-with a broker, `SPRING_ARTEMIS_BROKER_URL`. The gateway keeps talking to every
-service directly, so your browser, Swagger and curl always reach the services;
-only the links *between* them break. delivery-service and llm-service are not
-proxied: their links stay direct.
+`BACKEND_BASE_URL` (how warehouse-, payment-, notification-, delivery- and
+llm-service reach the backend), `WAREHOUSE_URL` (how the backend reaches
+warehouse-service for stock commands), `SPRING_DATASOURCE_URL` (how each
+service reaches PostgreSQL; delivery-service: `DATABASE_URL`) and, with a
+broker, `SPRING_ARTEMIS_BROKER_URL` (delivery-service: `BROKER_URL`). The
+gateway keeps talking to every service directly, so your browser, Swagger and
+curl always reach the services; only the links *between* them break.
+llm-service's link to the model (ollama-mock, or the full profile's
+ollama-dmr-adapter) stays direct: its upstream differs per profile.
 
 **Version notes.** "Needs backend 3.22.0" and similar notes below name the
 original Java releases that introduced a behaviour. The pinned Rust images
@@ -55,24 +57,32 @@ flowchart LR
     G --> W[warehouse-service]
     G --> P[payment-service]
     G --> N[notification-service]
+    G --> D[delivery-service]
+    G --> L[llm-service]
     subgraph T[toxiproxy]
         WB[warehouse-to-backend<br/>:14001]
         PB[payment-to-backend<br/>:24001]
         NB[notification-to-backend<br/>:34001]
+        DB2[delivery-to-backend<br/>:44001]
+        LB[llm-to-backend<br/>:54001]
         BW[backend-to-warehouse<br/>:14005]
         BD[backend-to-postgres<br/>:15432]
         WD[warehouse-to-postgres<br/>:25432]
         PD[payment-to-postgres<br/>:35432]
         ND[notification-to-postgres<br/>:45432]
+        DD[delivery-to-postgres<br/>:55432]
     end
     W --> WB --> B
     P --> PB --> B
     N --> NB --> B
+    D --> DB2 --> B
+    L --> LB --> B
     B --> BW --> W
     B --> BD --> DB[(postgres:5432)]
     W --> WD --> DB
     P --> PD --> DB
     N --> ND --> DB
+    D --> DD --> DB
     API([scripts/chaos]) -. "127.0.0.1:8474" .-> T
 ```
 
@@ -81,17 +91,21 @@ flowchart LR
 | `warehouse-to-backend` | `toxiproxy:14001` | `backend:4001` | warehouse-service `BACKEND_BASE_URL` |
 | `payment-to-backend` | `toxiproxy:24001` | `backend:4001` | payment-service `BACKEND_BASE_URL` |
 | `notification-to-backend` | `toxiproxy:34001` | `backend:4001` | notification-service `BACKEND_BASE_URL` |
+| `delivery-to-backend` | `toxiproxy:44001` | `backend:4001` | delivery-service `BACKEND_BASE_URL` (event feed, JWKS) |
+| `llm-to-backend` | `toxiproxy:54001` | `backend:4001` | llm-service `BACKEND_BASE_URL` (users, prompts, products, traffic log) |
 | `backend-to-warehouse` | `toxiproxy:14005` | `warehouse-service:4003` | backend `WAREHOUSE_URL` (stock commands) |
 | `backend-to-postgres` | `toxiproxy:15432` | `postgres:5432` | backend `SPRING_DATASOURCE_URL` |
 | `warehouse-to-postgres` | `toxiproxy:25432` | `postgres:5432` | warehouse-service `SPRING_DATASOURCE_URL` |
 | `payment-to-postgres` | `toxiproxy:35432` | `postgres:5432` | payment-service `SPRING_DATASOURCE_URL` |
 | `notification-to-postgres` | `toxiproxy:45432` | `postgres:5432` | notification-service `SPRING_DATASOURCE_URL` |
+| `delivery-to-postgres` | `toxiproxy:55432` | `postgres:5432` | delivery-service `DATABASE_URL` |
 | `backend-to-activemq` | `toxiproxy:16161` | `activemq:61616` | backend `SPRING_ARTEMIS_BROKER_URL` (event relay; full profile emails) |
 | `warehouse-to-activemq` | `toxiproxy:26161` | `activemq:61616` | warehouse-service `SPRING_ARTEMIS_BROKER_URL` |
 | `payment-to-activemq` | `toxiproxy:36161` | `activemq:61616` | payment-service `SPRING_ARTEMIS_BROKER_URL` |
 | `notification-to-activemq` | `toxiproxy:46161` | `activemq:61616` | notification-service `SPRING_ARTEMIS_BROKER_URL` (broker transport and emails) |
+| `delivery-to-activemq` | `toxiproxy:56161` | `activemq:61616` | delivery-service `BROKER_URL` (broker transport) |
 
-The four `*-to-activemq` proxies matter only where a broker runs: the full
+The five `*-to-activemq` proxies matter only where a broker runs: the full
 profile, or lightweight with the broker transport (`scripts/chaos up
 lightweight broker`, see [Broker transport](#broker-transport)). Without a
 broker they have no upstream and nobody uses them.
@@ -111,8 +125,8 @@ scripts/chaos heal                   # 3. everything back to normal
 `scripts/chaos up` starts the profile that already runs (otherwise the
 lightweight one) with the overlay, waits until the services are healthy and
 prints the proxy table. A running stack is not lost: Compose restarts only the
-services whose settings change (backend, warehouse-service, payment-service),
-and PostgreSQL is not one of them, so even the lightweight profile's in-memory
+services whose settings change (the backend and the warehouse-, payment-,
+notification-, delivery- and llm-service), and PostgreSQL is not one of them, so even the lightweight profile's in-memory
 data survives. The backend restart gives it a new signing key: sign in again
 (the frontend does it by itself with its refresh token).
 
@@ -124,6 +138,9 @@ Toxiproxy 2.13.0 on http://127.0.0.1:8474
 PROXY                      LISTEN            UPSTREAM               STATE     FAULTS
 backend-to-postgres        toxiproxy:15432   postgres:5432          up        -
 backend-to-warehouse       toxiproxy:14005   warehouse-service:4003 up        -
+delivery-to-backend        toxiproxy:44001   backend:4001           up        -
+delivery-to-postgres       toxiproxy:55432   postgres:5432          up        -
+llm-to-backend             toxiproxy:54001   backend:4001           up        -
 notification-to-backend    toxiproxy:34001   backend:4001           up        -
 notification-to-postgres   toxiproxy:45432   postgres:5432          up        -
 payment-to-backend         toxiproxy:24001   backend:4001           up        backend-slow: latency latency=5000 jitter=0
@@ -173,9 +190,10 @@ file too, or `--remove-orphans` removes it as well.)
 
 ## Scenarios
 
-Targets: `warehouse`, `payment`, `notification` (the `-service` suffix is
-optional), `backend` for the `postgres-*` and `broker-*` scenarios, or nothing
-for all of them. The `warehouse-*` scenarios take no target: only the backend calls
+Targets: `warehouse`, `payment`, `notification`, `delivery`, `llm` (the
+`-service` suffix is optional), `backend` for the `postgres-*` and `broker-*`
+scenarios, or nothing for all of them. `llm` has only its backend link, so it
+is not a target of the `postgres-*` and `broker-*` scenarios. The `warehouse-*` scenarios take no target: only the backend calls
 warehouse-service.
 
 | Scenario | Toxiproxy change | What you observe |
@@ -190,7 +208,7 @@ warehouse-service.
 | `warehouse-slow [ms]` | `latency` toxic (default 3000 ms) on the answers of `backend-to-warehouse` | Backend 3.22.0+: checkout and adjust take `ms` longer. From 5000 ms on the backend's read timeout (`WAREHOUSE_READ_TIMEOUT`, 5 s) turns them into the same 503 |
 | `broker-down [target]` | disables `<target>-to-activemq` | Broker transport. `backend`: checkout and cancel keep working, the relay backs off and `events_relay_pending` grows until `heal`. A consumer: its listener reconnects every 5 s and its queue holds the events meanwhile. Health stays UP everywhere (the broker is not part of it) |
 | `broker-slow [ms] [target]` | `latency` toxic (default 3000 ms) on the answers of `<target>-to-activemq` | Every publish, receive and acknowledgement of the target is delayed: the relay or the consumer falls behind and catches up |
-| `partition-<service>` | disables every proxy to and from the service | `partition-warehouse`, `partition-payment`, `partition-notification`: the service loses the backend and its database (and for warehouse, the backend loses warehouse-service). `partition-backend`: no service reaches the backend and the backend loses PostgreSQL and warehouse-service. `partition-postgres`: nobody reaches PostgreSQL |
+| `partition-<service>` | disables every proxy to and from the service | `partition-warehouse`, `partition-payment`, `partition-notification`, `partition-delivery`: the service loses the backend and its database (and for warehouse, the backend loses warehouse-service; delivery also loses Artemis). `partition-llm`: llm-service loses the backend, so the Ollama endpoints fail. `partition-backend`: no service reaches the backend and the backend loses PostgreSQL and warehouse-service. `partition-postgres`: nobody reaches PostgreSQL |
 
 The gateway is never behind Toxiproxy, so the backend's own API keeps working
 under `backend-down` (a customer can still place and cancel orders: the

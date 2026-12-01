@@ -168,17 +168,22 @@ scenario can break one service's view without touching the others:
 | `warehouse-to-backend` | `toxiproxy:14001` | `backend:4001` |
 | `payment-to-backend` | `toxiproxy:24001` | `backend:4001` |
 | `notification-to-backend` | `toxiproxy:34001` | `backend:4001` |
+| `delivery-to-backend` | `toxiproxy:44001` | `backend:4001` |
+| `llm-to-backend` | `toxiproxy:54001` | `backend:4001` |
+| `backend-to-warehouse` | `toxiproxy:14005` | `warehouse-service:4003` |
 | `backend-to-postgres` | `toxiproxy:15432` | `postgres:5432` |
 | `warehouse-to-postgres` | `toxiproxy:25432` | `postgres:5432` |
 | `payment-to-postgres` | `toxiproxy:35432` | `postgres:5432` |
 | `notification-to-postgres` | `toxiproxy:45432` | `postgres:5432` |
-
+| `delivery-to-postgres` | `toxiproxy:55432` | `postgres:5432` |
 | `backend-to-activemq` | `toxiproxy:16161` | `activemq:61616` |
 | `warehouse-to-activemq` | `toxiproxy:26161` | `activemq:61616` |
 | `payment-to-activemq` | `toxiproxy:36161` | `activemq:61616` |
 | `notification-to-activemq` | `toxiproxy:46161` | `activemq:61616` |
+| `delivery-to-activemq` | `toxiproxy:56161` | `activemq:61616` |
 
 The services need no change: the overlay only overrides `BACKEND_BASE_URL`,
-`SPRING_DATASOURCE_URL`, `WAREHOUSE_URL` and `SPRING_ARTEMIS_BROKER_URL` (the
-`*-to-activemq` links matter only with the
-[broker transport](EVENT_BROKER_CONTRACT.md)).
+`SPRING_DATASOURCE_URL`, `WAREHOUSE_URL` and `SPRING_ARTEMIS_BROKER_URL`
+(delivery-service: `DATABASE_URL` and `BROKER_URL`). The `*-to-activemq` links
+matter only with the [broker transport](EVENT_BROKER_CONTRACT.md).
+llm-service's model link stays direct.

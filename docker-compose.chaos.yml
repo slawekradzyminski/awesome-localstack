@@ -12,20 +12,25 @@
 # One proxy per link (chaos/toxiproxy.json), so a scenario can break one
 # service's view of the backend or of PostgreSQL without touching the others.
 # The services need no change: only BACKEND_BASE_URL, WAREHOUSE_URL,
-# SPRING_DATASOURCE_URL and SPRING_ARTEMIS_BROKER_URL are re-pointed. The gateway still talks to every service
-# directly.
+# SPRING_DATASOURCE_URL and SPRING_ARTEMIS_BROKER_URL (delivery-service:
+# DATABASE_URL and BROKER_URL) are re-pointed. The gateway still talks to every
+# service directly.
 #
 #   warehouse-service ─ toxiproxy:14001 ─┐            backend ─ toxiproxy:15432 ─┐
-#   payment-service ── toxiproxy:24001 ──┼─ backend   warehouse ─ toxiproxy:25432 ┼─ postgres
-#   notification ───── toxiproxy:34001 ──┘            payment ─── toxiproxy:35432 ┤
-#                                                     notification ─ toxiproxy:45432 ┘
+#   payment-service ── toxiproxy:24001 ──┤            warehouse ─ toxiproxy:25432 ┤
+#   notification ───── toxiproxy:34001 ──┼─ backend   payment ─── toxiproxy:35432 ┼─ postgres
+#   delivery-service ─ toxiproxy:44001 ──┤            notification ─ toxiproxy:45432 ┤
+#   llm-service ────── toxiproxy:54001 ──┘            delivery ── toxiproxy:55432 ┘
 #   backend ────────── toxiproxy:14005 ─── warehouse-service:4003  (stock commands)
 #
-# delivery-service and llm-service are not proxied: their links stay direct.
 #   backend ────────── toxiproxy:16161 ─┐
-#   warehouse ──────── toxiproxy:26161 ─┼─ activemq:61616  (broker transport and the
-#   payment ────────── toxiproxy:36161 ─┤                   full profile's emails; no
-#   notification ───── toxiproxy:46161 ─┘                   effect without a broker)
+#   warehouse ──────── toxiproxy:26161 ─┤
+#   payment ────────── toxiproxy:36161 ─┼─ activemq:61616  (broker transport and the
+#   notification ───── toxiproxy:46161 ─┤                   full profile's emails; no
+#   delivery ───────── toxiproxy:56161 ─┘                   effect without a broker)
+#
+# llm-service's model link (ollama-mock or the full profile's ollama-dmr-adapter)
+# stays direct: its upstream differs per profile.
 #
 # The Toxiproxy API is published on 127.0.0.1 only (TOXIPROXY_PORT, default
 # 8474). Docs: docs/FAULT_INJECTION_LAB.md.
@@ -94,6 +99,23 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:45432/testdb?currentSchema=notification
       BACKEND_BASE_URL: http://toxiproxy:34001
       SPRING_ARTEMIS_BROKER_URL: tcp://toxiproxy:46161
+    depends_on:
+      toxiproxy:
+        condition: service_healthy
+
+  delivery-service:
+    environment:
+      DATABASE_URL: postgres://toxiproxy:55432/testdb
+      BACKEND_BASE_URL: http://toxiproxy:44001
+      # Used only with the broker transport (full profile, or the broker overlay).
+      BROKER_URL: amqp://toxiproxy:56161
+    depends_on:
+      toxiproxy:
+        condition: service_healthy
+
+  llm-service:
+    environment:
+      BACKEND_BASE_URL: http://toxiproxy:54001
     depends_on:
       toxiproxy:
         condition: service_healthy

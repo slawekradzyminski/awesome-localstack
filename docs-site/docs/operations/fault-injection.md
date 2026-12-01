@@ -47,15 +47,17 @@ flowchart LR
 ```
 
 notification-service gets `notification-to-backend` (`:34001`) and
-`notification-to-postgres` (`:45432`) the same way. `backend-to-warehouse`
-carries the backend's stock commands to warehouse-service, the stock owner.
-delivery-service and llm-service have no proxies: the overlay leaves their
-links direct.
+`notification-to-postgres` (`:45432`) the same way, delivery-service gets
+`delivery-to-backend` (`:44001`) and `delivery-to-postgres` (`:55432`), and
+llm-service gets `llm-to-backend` (`:54001`); its link to the model stays
+direct. `backend-to-warehouse` carries the backend's stock commands to
+warehouse-service, the stock owner.
 With a broker running (full profile, or `scripts/chaos up lightweight broker`),
-`backend-`, `warehouse-`, `payment-` and `notification-to-activemq`
-(`:16161` to `:46161`) carry the [event broker](event-broker.md) links. The
+`backend-`, `warehouse-`, `payment-`, `notification-` and `delivery-to-activemq`
+(`:16161` to `:56161`) carry the [event broker](event-broker.md) links. The
 overlay changes nothing but `BACKEND_BASE_URL`, `WAREHOUSE_URL`,
-`SPRING_DATASOURCE_URL` and `SPRING_ARTEMIS_BROKER_URL`.
+`SPRING_DATASOURCE_URL` and `SPRING_ARTEMIS_BROKER_URL` (delivery-service:
+`DATABASE_URL` and `BROKER_URL`).
 
 ## Scenarios
 
@@ -71,10 +73,11 @@ overlay changes nothing but `BACKEND_BASE_URL`, `WAREHOUSE_URL`,
 | `warehouse-slow [ms]` | Every warehouse-service answer to the backend is `ms` late (3000); from 5000 the backend's 5 s read timeout turns it into the 503 |
 | `broker-down [target]` | The target loses Artemis: the backend's relay backs off and `events_relay_pending` grows (checkout keeps working); a consumer's queue holds its events until `heal` |
 | `broker-slow [ms] [target]` | Every Artemis answer to the target is `ms` late (3000) |
-| `partition-<service>` | `warehouse`, `payment`, `notification`: the service loses the backend and its database (and the backend loses warehouse-service); `backend`: nobody reaches the backend and it loses PostgreSQL and warehouse-service; `postgres`: nobody reaches PostgreSQL |
+| `partition-<service>` | `warehouse`, `payment`, `notification`, `delivery`: the service loses the backend and its database (and the backend loses warehouse-service; delivery also loses Artemis); `llm`: llm-service loses the backend; `backend`: nobody reaches the backend and it loses PostgreSQL and warehouse-service; `postgres`: nobody reaches PostgreSQL |
 
-Targets are `warehouse`, `payment`, `notification` (and `backend` for the
-`postgres-*` and `broker-*` scenarios); without one the scenario hits all of them. The
+Targets are `warehouse`, `payment`, `notification`, `delivery`, `llm` (and
+`backend` for the `postgres-*` and `broker-*` scenarios; `llm` has no database
+or broker link); without one the scenario hits all of them. The
 `warehouse-*` scenarios take no target: only the backend calls warehouse-service.
 
 ## Guided exercises
