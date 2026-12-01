@@ -2,7 +2,7 @@
 # Add this override after the chosen base Compose file; existing profiles survive.
 services:
   backend:
-    image: ${GRPC_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.0.1@sha256:4485d6fa3e04821b8a9b7250901cc56e9a5ce1e2808e1ba86682bd24681dbbdb}
+    image: ${GRPC_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.0.2@sha256:1bb0cb6060598d5beb8d0013d3553adbf20ef6334eaaad7b79f461f7ad376029}
     environment:
       SPRING_PROFILES_INCLUDE: graphql,grpc
       GRPC_HOST: 0.0.0.0

@@ -152,7 +152,7 @@ Useful lightweight URLs:
 
 - frontend login: `http://localhost:8081/login`
 - documentation wiki (how every service and flow works): `http://localhost:8081/docs/`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - backend OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`

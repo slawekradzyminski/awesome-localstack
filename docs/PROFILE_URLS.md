@@ -160,7 +160,7 @@ docker compose -f docker-compose.yml down
 Recommended app URLs:
 
 - frontend: `http://localhost:8081/login`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -214,7 +214,7 @@ docker compose -f lightweight-docker-compose.yml down
 Recommended app URLs:
 
 - frontend: `http://localhost:8081/login`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -285,7 +285,7 @@ Recommended public URLs:
 Stable public playground:
 
 - frontend: `https://awesome.byst.re/login`
-- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
+- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `https://awesome.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://awesome.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://awesome.byst.re/payment/v3/api-docs`
@@ -298,7 +298,7 @@ Stable public playground:
 Disposable API/UI testing sandbox:
 
 - frontend: `https://aitesters.byst.re/login`
-- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
+- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `https://aitesters.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://aitesters.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://aitesters.byst.re/payment/v3/api-docs`
