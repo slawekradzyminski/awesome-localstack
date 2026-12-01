@@ -812,7 +812,7 @@
     alertmanager_secret_permissions.rc != 0
     or alertmanager_secret_permissions.stdout != "400:65534:65534"
 
-# GraalVM native images (backends, consumer) report an
+# The GraalVM native consumer reports an
 # unknown (-1) heap maximum, so their bound is checked on the process arguments.
 - name: Read native-image runtime arguments
   ansible.builtin.shell:
@@ -821,10 +821,8 @@
       "$(docker compose -f {{ app_compose_file }} ps -q {{ item }})"
     chdir: "{{ app_dir }}"
   loop:
-    - backend
-    - aitesters-backend
     - consumer
-  # The warehouse-, payment- and notification-services are Rust binaries: no JVM heap.
+  # The backends and the warehouse-, payment- and notification-services are Rust binaries: no JVM heap.
   register: native_runtime_args
   changed_when: false
 
@@ -839,8 +837,6 @@
     label: "{{ item.item }}"
   vars:
     native_heap_limits:
-      backend: -Xmx384m
-      aitesters-backend: -Xmx256m
       consumer: -Xmx64m
 
 - name: Read the host watchdog timer state

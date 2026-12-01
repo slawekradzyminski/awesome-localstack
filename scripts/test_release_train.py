@@ -185,7 +185,7 @@ class ReleaseSection(unittest.TestCase):
     def test_render(self):
         section = rt.render_release_section(self.released(), {"frontend": "3.12.0"}, dt.date(2026, 11, 12))
         self.assertTrue(section.startswith("## Release train: backend 3.17.0 — 12 November 2026\n"))
-        self.assertIn(f"| `slawekradzyminski/backend:3.17.0@{NEW_DIGEST}` | "
+        self.assertIn(f"| `slawekradzyminski/backend-rs:3.17.0@{NEW_DIGEST}` | "
                       "[PR #95](https://github.com/slawekradzyminski/test-secure-backend/pull/95), `0123456` | "
                       "[run](https://github.com/slawekradzyminski/test-secure-backend/actions/runs/1) |", section)
         self.assertIn("| `slawekradzyminski/frontend:3.12.0` | unchanged | unchanged |", section)
@@ -392,6 +392,15 @@ class DeployPreflight(unittest.TestCase):
         with mock.patch.object(rt.os.path, "lexists", return_value=True), \
                 contextlib.redirect_stdout(io.StringIO()):
             rt.cmd_deploy(shell, args)
+
+    def test_backend_reference_falls_back_to_the_java_image(self):
+        java = f"    image: slawekradzyminski/backend:3.25.2@{OLD_DIGEST}\n"
+        rust = f"    image: slawekradzyminski/backend-rs:1.0.0@{NEW_DIGEST}\n"
+        self.assertEqual(rt.backend_reference(java), "backend:3.25.2")
+        self.assertEqual(rt.backend_reference(rust), "backend-rs:1.0.0")
+        self.assertIsNone(rt.backend_reference("services: {}\n"))
+        self.assertEqual(rt.choose_deploy_target(rt.backend_reference(java), rt.backend_reference(rust)),
+                         "ansible-deploy-backend-upgrade")
 
     def test_deploy_runs_the_preflight_before_ansible(self):
         shell = self.FakeShell()

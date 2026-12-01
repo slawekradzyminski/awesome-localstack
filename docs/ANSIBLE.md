@@ -326,11 +326,9 @@ The role checks:
 - all seven public Blackbox probes (five `awesome.byst.re`, two
   `aitesters.byst.re` routes) currently succeed
 - the emergency swap file and swappiness when `swap_enabled` is true
-- every GraalVM native service runs with its expected `-Xmx` argument:
-  `backend` `-Xmx384m`, `aitesters-backend` `-Xmx256m`, and `-Xmx64m` for
-  `consumer`, `warehouse-service`, `aitesters-warehouse-service`,
-  `payment-service`, `aitesters-payment-service`, `notification-service` and
-  `aitesters-notification-service`
+- the GraalVM native `consumer` runs with `-Xmx64m`; the backends and the
+  warehouse-, payment- and notification-services are Rust binaries with no JVM
+  heap to check
 - the `warehouse`, `payment` and `notification` database roles of both
   databases own their schema, cannot read `public.orders` or `public.app_user`,
   cannot create in `public` and cannot use each other's schemas

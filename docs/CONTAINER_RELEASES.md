@@ -6,7 +6,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 
 | Source repository | Docker Hub image | Release gate owned by the repository |
 | --- | --- | --- |
-| `test-secure-backend` | `slawekradzyminski/backend` | Maven verification, integration tests, Docker smoke |
+| `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
 | `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
 | `jms-email-consumer` | `slawekradzyminski/consumer` | Maven tests and Artemis-to-Mailpit integration smoke |
@@ -194,6 +194,56 @@ and set the backends back to `NOTIFICATIONS_DELIVERY=email` and webhooks on;
 whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
+
+## Rust backend: backend-rs 1.0.0 — 1 December 2026
+
+The backend now runs its Rust port, `backend-rs`, on every profile. With this
+release, every first-party service except the frontend and the optional consumer
+runs on Rust. The port keeps the Java backend's:
+- REST, GraphQL and gRPC APIs;
+- database schema and Flyway history;
+- JWT signing keys, refresh tokens and MFA secrets;
+- service tokens, environment variables, event feed and broker queues.
+
+So it takes over the existing databases as they are.
+
+Verified before pinning, against the Java backend 3.25.2 and on an isolated
+lightweight stack:
+- the parity harness, about 5,070 checks over seven Spring profiles;
+- the full `awesome-localstack-e2e-tests` suite (827/827);
+- the l20 course gate (190/190);
+- the broker check;
+- the Java image's container smoke script.
+
+Measured on that stack, all five services together use about 39 MiB instead of about 555 MiB.
+The e2e suite runs in 3.4 instead of 4.4 minutes.
+
+Differences that operators see:
+- **No JVM options:** the server's `-Xmx384m`/`-Xmx256m` arguments are gone, and both
+  backends get a 256m limit instead of 640m and 448m.
+- **Same healthcheck:** the image keeps bash for the Compose `/dev/tcp` check.
+- **Metrics:** no `jvm_*`, Hikari, Tomcat or Logback series. The HTTP, outbox and
+  relay metrics keep their names.
+- **Administrator actuator endpoints:** those that describe the JVM (`env`, `beans`,
+  `threaddump`, …) answer 404.
+
+See `backend-rs/PORTING.md` for every intended difference.
+
+Upgrade: `make ansible-deploy-backend-upgrade` (quiesce, back up, start). There is
+no new migration, because backend-rs validates the existing Flyway history.
+
+Rollback: re-pin `slawekradzyminski/backend:3.25.2@sha256:bc90224a5839472ac6a8ae4daa90fb7dbca985d8afcb8285162a6e8208ac1014` with its `-Xmx` arguments and memory limits.
+The schema is the same, so no restore is needed.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` | [`v1.0.0`](https://github.com/slawekradzyminski/backend-rs/tree/v1.0.0), `715db82` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46594962096) |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/ollama-mock-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer:3.6.0` | unchanged | unchanged |
 
 ## Release train: warehouse-service 1.1.0, payment-service 1.1.0, notification-service 1.1.0, ollama-mock 1.1.0 — 30 November 2026
 
@@ -1473,11 +1523,11 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: warehouse-service 1.1.0, payment-service 1.1.0, notification-service 1.1.0, released 30 November 2026:
+Rust backend: backend-rs 1.0.0, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend:3.25.2@sha256:bc90224a5839472ac6a8ae4daa90fb7dbca985d8afcb8285162a6e8208ac1014` |
+| Backend | `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
 | Consumer | `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` |

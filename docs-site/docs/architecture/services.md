@@ -50,8 +50,8 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 
 | Service | `mem_limit` | Heap / notes |
 | --- | --- | --- |
-| backend | 640m | native, `-Xmx384m` |
-| aitesters-backend | 448m | native, `-Xmx256m` |
+| backend | 256m | Rust (backend-rs) |
+| aitesters-backend | 256m | Rust (backend-rs) |
 | warehouse-service, aitesters-warehouse-service | 160m each | Rust, about 7–10 MiB under e2e load |
 | payment-service, aitesters-payment-service | 160m each | Rust, about 4–14 MiB under e2e load |
 | notification-service, aitesters-notification-service | 160m each | Rust, about 4–12 MiB under e2e load |
