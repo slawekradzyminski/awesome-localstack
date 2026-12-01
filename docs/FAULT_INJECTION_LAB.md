@@ -621,21 +621,51 @@ goes through its own proxy, `backend-to-warehouse`.
    5 s read timeout (`WAREHOUSE_READ_TIMEOUT`).
 2. Put it in the cart again, then `scripts/chaos warehouse-slow 7000`. Checkout
    answers `503 Inventory service unavailable` after about 5 s. But the
-   request *did* reach warehouse-service: only its answer was delayed. The
-   reservation was booked and the stock deducted, and `stock` shows it,
-   because warehouse-service pushes stock levels to the projection through
-   the other link, `warehouse-to-backend`, which works:
+   request *did* reach warehouse-service: only its answer was delayed, so the
+   reservation was booked and the stock deducted. The backend knows that a
+   timeout means "maybe": right after it gives up (backend 3.25.0+, every
+   backend-rs) it sends warehouse-service a release for that reservation id.
+   The release travels the same slow link, but only its answer is late, so
+   the stock comes back within a second or two:
+
+    ```bash
+    stock                                                                   # the old value again
+    psql "select status, count(*) from warehouse.stock_reservations group by status"   # RELEASED, none PENDING_CONFIRMATION
+    curl -s "$B/api/v1/admin/inventory/$P/movements?size=1" -H "Authorization: Bearer $A" \
+      | jq '.content[0] | {type, delta, reason}'   # ORDER_RESTORED, 1, "Reservation released"
+    ```
+
+    The backend's log has `Released stock reservation … after its reserve call failed`.
+3. `scripts/chaos heal`.
+
+**Orphan variant: the release is lost too.** The release is best effort. If
+it cannot reach warehouse-service either, the reservation stays booked with
+no order, and only warehouse-service's reaper can give the stock back.
+
+1. Put the product in the cart and `scripts/chaos warehouse-slow 7000`.
+2. Start the checkout, and within its 5 s wait cut the link:
+
+    ```bash
+    curl -s -o /dev/null -w '%{http_code}\n' $B/api/v1/orders -H "Authorization: Bearer $C" \
+      -H 'Content-Type: application/json' \
+      -d '{"street":"Main 1","city":"Warszawa","state":"M","zipCode":"00-001","country":"Poland"}' &
+    sleep 1; scripts/chaos warehouse-down; wait
+    ```
+
+    The reserve reached warehouse-service at once; cutting the link closes
+    the waiting connection, so checkout answers `503` and the backend's
+    release is refused (`Could not release stock reservation … reaper will`):
 
     ```bash
     stock                                                                   # one lower, without an order
     psql "select status, count(*) from warehouse.stock_reservations group by status"   # one PENDING_CONFIRMATION
     ```
 
-3. `scripts/chaos heal`. Nobody confirms the reservation, so warehouse-service's
-   reaper releases it once it is older than `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT`
-   (2 minutes; the reaper runs every 30 s). Before releasing, it asks the
-   backend whether an order holds the reservation, and there is none. Within
-   about 2.5 minutes (start the lab with
+3. `scripts/chaos heal`. Nobody confirms or releases the reservation, so
+   warehouse-service's reaper releases it once it is older than
+   `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT` (2 minutes; the reaper runs every
+   30 s). Before releasing, it asks the backend whether an order holds the
+   reservation, and there is none. Within about 2.5 minutes (start the lab with
    `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT=PT20S WAREHOUSE_RESERVATION_REAPER_INTERVAL=PT5S scripts/chaos up`
    to wait about 25 s instead):
 
@@ -646,7 +676,8 @@ goes through its own proxy, `backend-to-warehouse`.
     ```
 
     A timeout does not tell the caller whether the other side did the work.
-    The reaper is the compensation that makes "maybe" safe.
+    The backend's immediate release handles the usual case; the reaper is the
+    compensation that makes "maybe" safe when even that is lost.
 
 ### Exercise 8: the stock projection catches up
 
@@ -929,10 +960,11 @@ recovery, adds and removes the tracing overlay and tears the stack down with
 `scripts/chaos down`. With backend 3.22.0+ it also runs Exercise 7 (checkout
 and adjust 503, reads and cart 200, stock deducted once after `heal`) and
 Exercise 8 (`stock_outbox_pending` grows, the projection catches up) and the
-slow variant of Exercise 7 (`warehouse-slow 7000`: a 503 at the 5 s read
-timeout, an orphaned reservation, the reaper releasing it and the stock coming
-back); set `CHAOS_VERIFY_STOCK_LEDGER=true` to force them for a candidate image
-without a version tag. With backend 3.22.2+ it also runs Exercise 9 (a cart
+slow and orphan variants of Exercise 7 (`warehouse-slow 7000`: a 503 at the
+5 s read timeout and the backend releasing the reservation at once; with
+`warehouse-down` cut in before the timeout, an orphaned reservation the reaper
+releases, and the stock coming back each time); these run for every backend-rs image; set `CHAOS_VERIFY_STOCK_LEDGER=true`
+to force them for a candidate image without a version tag. With backend 3.22.2+ it also runs Exercise 9 (a cart
 lock stalls the order save past the reservation timeout; the reservation ends
 `CONFIRMED` and the stock is deducted once); `CHAOS_VERIFY_RESERVATION_CLAIMS`
 forces or skips it. The run shortens the reaper

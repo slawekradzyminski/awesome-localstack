@@ -14,8 +14,10 @@
 #    (warehouse owns the stock ledger) it also checks that checkout and admin
 #    stock adjust answer 503 under warehouse-down while reads and the cart work,
 #    and that the stock projection catches up after backend-down warehouse,
-#    that an answer lost under warehouse-slow 7000 leaves an orphaned
-#    reservation the reaper releases, and (backend 3.22.2+) that an order save
+#    that an answer lost under warehouse-slow 7000 makes the backend release
+#    its reservation at once, that warehouse-slow 7000 plus warehouse-down
+#    (the release refused too) leaves an orphaned reservation the reaper
+#    releases, and (backend 3.22.2+) that an order save
 #    stalled past the reservation timeout still ends with a confirmed
 #    reservation (Exercise 9).
 # 4. Adds and removes docker-compose.tracing.yml with scripts/tracing and
@@ -305,24 +307,53 @@ if [ "$STOCK_LEDGER" = true ]; then
   check "after heal: projection caught up (+5)" "$(wait_for 60 "stock $SP" "$((before + 5))")" "$((before + 5))"
   check "after heal: stock_outbox_pending back to 0" "$(wait_for 30 pending 0)" 0
 
-  section "warehouse-slow 7000: a lost answer leaves an orphaned reservation, the reaper releases it"
+  # Since backend 3.25.0 (and in every backend-rs) checkout releases a
+  # reservation whose reserve call had an unknown outcome at once, so a slow
+  # answer alone leaves no orphan. A real orphan needs the release to fail
+  # too: cut the link after the reserve reached warehouse-service and before
+  # the backend's read timeout fires, then the reaper is the only way back.
   ADDR='{"street":"Marszalkowska 1","city":"Warszawa","state":"M","zipCode":"00-001","country":"Poland"}'
   reservations() { sql "select count(*) from warehouse.stock_reservations where status = '$1'"; }
+  last_movement() { sql "select type || ' ' || delta || ' ' || reason from warehouse.stock_movements where product_id = $SP order by id desc limit 1"; }
+
+  section "warehouse-slow 7000: a lost answer, the backend releases the reservation itself"
   api DELETE /api/v1/cart "$T"
   api POST /api/v1/cart/items "$T" "{\"productId\":$SP,\"quantity\":1}"
-  before="$(stock "$SP")"; released="$(reservations RELEASED)"
+  before="$(stock "$SP")"; released="$(reservations RELEASED)"; pending="$(reservations PENDING_CONFIRMATION)"
   chaos warehouse-slow 7000
   api POST /api/v1/orders "$T" "$ADDR"
   check "checkout -> 503 at the read timeout" "$CODE" 503
   python3 -c "import sys; sys.exit(0 if 4.5 <= float('$TIME') < 7 else 1)" \
     && ok "503 after ${TIME}s (5 s read timeout, not the 7 s delay)" || bad "503 timing" "${TIME}s"
+  check "the backend released the reservation at once" \
+    "$(wait_for 10 "reservations RELEASED" "$((released + 1))")" "$((released + 1))"
+  check "no reservation left PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" "$pending"
+  check "stock projection back to $before" "$(wait_for 20 "stock $SP" "$before")" "$before"
+  check "last movement is the backend's release" "$(last_movement)" "ORDER_RESTORED 1 Reservation released"
+  chaos heal
+
+  section "warehouse-slow 7000 + warehouse-down: the release is lost too, the reaper releases the orphan"
+  api DELETE /api/v1/cart "$T"
+  api POST /api/v1/cart/items "$T" "{\"productId\":$SP,\"quantity\":1}"
+  before="$(stock "$SP")"; released="$(reservations RELEASED)"; pending="$(reservations PENDING_CONFIRMATION)"
+  chaos warehouse-slow 7000
+  ( api POST /api/v1/orders "$T" "$ADDR"; echo "$CODE" > "$work/orphan-checkout" ) &
+  checkout=$!
+  # The reserve reaches warehouse-service at once (only its answer waits 7 s):
+  # cut the link as soon as the reservation exists, well inside the 5 s timeout.
+  got="$(wait_for 5 "reservations PENDING_CONFIRMATION" "$((pending + 1))")"
+  chaos warehouse-down
+  wait "$checkout" || true
+  check "the reservation was booked before the cut" "$got" "$((pending + 1))"
+  check "checkout -> 503" "$(cat "$work/orphan-checkout")" 503
+  sleep 3  # the backend's release attempt is refused meanwhile
+  check "orphan stays PENDING_CONFIRMATION (the release was refused)" "$(reservations PENDING_CONFIRMATION)" "$((pending + 1))"
   check "orphan holds the stock (projection one lower)" "$(wait_for 15 "stock $SP" "$((before - 1))")" "$((before - 1))"
-  check "one reservation PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" 1
   chaos heal
   check "reaper released it (20 s timeout)" "$(wait_for 60 "reservations RELEASED" "$((released + 1))")" "$((released + 1))"
+  check "no reservation left PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" "$pending"
   check "stock back to $before" "$(wait_for 20 "stock $SP" "$before")" "$before"
-  check "last movement is the release" \
-    "$(sql "select type || ' ' || delta from warehouse.stock_movements where product_id = $SP order by id desc limit 1")" "ORDER_RESTORED 1"
+  check "last movement is the reaper's release" "$(last_movement)" "ORDER_RESTORED 1 Reservation expired unconfirmed"
   api DELETE /api/v1/cart "$T"
 fi
 

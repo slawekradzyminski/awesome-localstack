@@ -97,8 +97,10 @@ walks through, with exact commands and the expected observations:
 6. finding all of it with `X-Request-Id`;
 7. checkout without the stock owner (`warehouse-down`): checkout and admin
    adjust answer 503, reads and the cart keep working, and checkout works again
-   after `heal`; with `warehouse-slow 7000` a lost answer leaves an orphaned
-   reservation that the reaper releases, so the stock comes back;
+   after `heal`; with `warehouse-slow 7000` a lost answer makes the backend
+   release the reservation at once, and only when that release is lost too
+   (`warehouse-down` cut in before the 5 s timeout) does an orphaned
+   reservation wait for the reaper, so the stock comes back;
 8. the stock projection catching up (`backend-down warehouse`): a purchase
    receipt grows `stock_outbox_pending`, the projection lags the ledger, and
    both agree again after `heal`;
