@@ -183,7 +183,7 @@ services:
       admin-postgres-roles:
         condition: service_completed_successfully
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
+    image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
 
   frontend:
     profiles: [graphql-preview]

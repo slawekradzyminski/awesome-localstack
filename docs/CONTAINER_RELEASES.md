@@ -195,6 +195,25 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Ollama mock healthcheck: ollama-mock-rs 1.2.0 — 1 December 2026
+
+`ollama-mock-rs` 1.2.0 adds a `healthcheck` subcommand and an image
+`HEALTHCHECK`: the binary sends `GET /api/version` to its own port and exits 0
+on 200. The distroless image has no shell or curl, so like the consumer it runs
+itself as the probe. The server and lightweight Compose files now declare the
+healthcheck, so every long-running service in production reports a health
+state. The API and its answers are unchanged from 1.1.0.
+
+Verified before pinning: the release workflow's tests and container contract,
+and the published image turning healthy with the probe exiting 0.
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` and remove the healthcheck.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` | [`v1.2.0`](https://github.com/slawekradzyminski/ollama-mock-rs/tree/v1.2.0), `cc91785` | [run](https://github.com/slawekradzyminski/ollama-mock-rs/actions/runs/46653448045) |
+| other images | unchanged | unchanged |
+
 ## Rust consumer: consumer-rs 1.0.0 — 1 December 2026
 
 The JMS email consumer now runs its Rust port, `consumer-rs`
@@ -1566,14 +1585,14 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Rust consumer: consumer-rs 1.0.0, released 1 December 2026:
+Ollama mock healthcheck: ollama-mock-rs 1.2.0, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
 | Backend | `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
-| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` |
+| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |

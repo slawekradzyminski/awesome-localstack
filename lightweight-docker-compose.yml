@@ -292,10 +292,17 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
+    image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
     restart: always
     ports:
       - "11434:11434"
+    healthcheck:
+      # Distroless image: the binary probes its own GET /api/version.
+      test: ["CMD", "/ollama-mock-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
     networks:
       - my-private-ntwk
 

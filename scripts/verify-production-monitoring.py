@@ -98,6 +98,9 @@ def phase_b_compose(server: dict) -> None:
     require((services["consumer"].get("healthcheck") or {}).get("test")
             == ["CMD", "/jms-email-consumer-rs", "healthcheck"],
             "the consumer's distroless image must run its own healthcheck probe")
+    require((services["ollama-mock"].get("healthcheck") or {}).get("test")
+            == ["CMD", "/ollama-mock-rs", "healthcheck"],
+            "the Ollama mock's distroless image must run its own healthcheck probe")
     for service, dependency, expected in (("edge", "gateway", "service_healthy"),
                                           ("consumer", "activemq", "service_healthy"),
                                           ("gateway", "backend", "service_healthy"),
