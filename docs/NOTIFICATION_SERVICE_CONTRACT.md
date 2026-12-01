@@ -24,7 +24,7 @@ decision is [ADR 5](ARCHITECTURE_DECISIONS.md#adr-5-notifications-move-out-of-th
 | Environment | `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` (role `notification`), `BACKEND_BASE_URL`, `NOTIFICATION_SERVICE_TOKEN`, `NOTIFICATION_EMAIL_TRANSPORT` (`jms` or `local-outbox`, default `local-outbox`), `SPRING_ARTEMIS_*` with `jms`, `LOCAL_EMAIL_OUTBOX_ACCESS_KEY` (optional), `WEBHOOKS_SECRET_ENCRYPTION_PASSWORD`/`_SALT` (servers) |
 | Optional tuning | `NOTIFICATION_EVENTS_ENABLED` (`true`), `NOTIFICATION_EVENTS_POLL_INTERVAL` (`PT5S`), every `WEBHOOKS_*` variable the backend accepted (limits, retry policy, `WEBHOOKS_ALLOWED_PORTS`), `SECURITY_RATE_LIMIT_ENABLED` |
 | Requires | backend 3.21.0 or later (`NOTIFICATION` service caller, `notification.requested`, webhook export) |
-| Metrics | `/actuator/prometheus`, scraped as `spring_notification_micrometer`; gauge `notification_outbox_pending` (pending webhook deliveries plus queued emails) |
+| Metrics | `/actuator/prometheus` (internal; not scraped in production); gauge `notification_outbox_pending` (pending webhook deliveries plus queued emails) |
 | Tracing | `TRACING_ENABLED`, `TRACING_OTLP_ENDPOINT`, `TRACING_SAMPLING_PROBABILITY` (off by default; `docker-compose.tracing.yml` turns it on) |
 
 ### Email transport per profile
@@ -124,9 +124,9 @@ backend's own `/api/v1/local/email/outbox` keeps the account emails.
 
 - **Compose.** `notification-service` in `lightweight-docker-compose.yml`
   (160 MiB) and `docker-compose.yml`; `notification-service` and
-  `aitesters-notification-service` in `docker-compose.server.yml`, both
-  `-Xmx64m` in 160 MiB with the bash `/dev/tcp` healthcheck on
-  `/actuator/health`. They start after a healthy backend and the one-shot
+  `aitesters-notification-service` in `docker-compose.server.yml`, both in
+  160 MiB; the image has no shell, so the healthcheck runs the binary
+  (`/notification-service-rs healthcheck`). They start after a healthy backend and the one-shot
   `postgres-roles` (`aitesters-postgres-roles`); the stable one also after a
   healthy `activemq`.
 - **Backend settings.** Every backend next to a notification-service gets

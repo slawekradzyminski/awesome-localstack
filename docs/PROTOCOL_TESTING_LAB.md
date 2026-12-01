@@ -30,7 +30,7 @@ For shell examples, set local values without committing credentials:
 ```bash
 export BASE_URL=http://localhost:4001
 export GRPC_ADDRESS=127.0.0.1:9091
-export PROTO_ROOT=../test-secure-backend/src/main/proto
+export PROTO_ROOT=../backend-rs/proto
 export PRODUCT_ID=1                  # replace with your fixture ID
 export REQUEST_ID=$(uuidgen | tr '[:upper:]' '[:lower:]')
 read -rs ADMIN_JWT; export ADMIN_JWT

@@ -9,11 +9,12 @@ on `awesome.byst.re` and `aitesters.byst.re` (current images:
    user with `ROLE_WAREHOUSE`.
 2. **Warehouse fulfilment, returns and purchasing in `warehouse-service`.**
    Shipments and the pick/pack/ship/deliver workflow, returns (RMA), suppliers,
-   purchase orders and reorder suggestions, served by a separate GraalVM native
+   purchase orders and reorder suggestions, served by a separate Rust
    service (see [below](#warehouse-service)).
 
-The backend design and every business rule are documented in
-[`test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md`](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/COMMERCE_AND_FULFILMENT.md).
+The business rules were written down for the original Java backend in
+[`test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md`](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/COMMERCE_AND_FULFILMENT.md)
+(archived); `backend-rs` implements them unchanged.
 
 ## What students can test
 
@@ -98,8 +99,8 @@ gateway returns 502) or when the backend is down (warehouse-service returns 503
     the backend (`?currentSchema=warehouse`);
   - full: `docker` profile, PostgreSQL `testdb` with
     `?currentSchema=warehouse`;
-  - server: `docker` profile, same database and schema, `-Xmx64m` in
-    `mem_limit: 160m` (GraalVM native image, about 40–60 MiB measured);
+  - server: `docker` profile, same database and schema, `mem_limit: 160m`
+    (Rust binary, about 7–10 MiB measured);
   - server sandbox: `aitesters-warehouse-service`, paired with
     `aitesters-backend` and using the `warehouse` schema of `aitesters-postgres`.
 - **Secrets and database role.** The backend signs access tokens with RS256

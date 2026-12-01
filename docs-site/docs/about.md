@@ -21,9 +21,9 @@ source disagree, the source wins:
 | Compose services, ports, memory limits | `lightweight-docker-compose.yml`, `docker-compose.yml`, `docker-compose.server.yml` in `awesome-localstack` |
 | Gateway routes | `nginx/conf.d/lightweight-app-gateway.conf` (local) and `nginx/conf.d/app-gateway.conf` (server) |
 | Deployment | `ansible/` and [Ansible](reference/ANSIBLE.md) |
-| Backend rules | `test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md`, `WEBHOOKS.md`, `PRODUCT_SEARCH.md` and the OpenAPI document |
-| warehouse-service rules | `warehouse-service/README.md` and [the contract](reference/WAREHOUSE_SERVICE_CONTRACT.md) |
-| payment-service rules | `payment-service/README.md` and [the contract](reference/PAYMENT_SERVICE_CONTRACT.md) |
+| Backend rules | `backend-rs/docs/contract/` (REST, protocols, data and config), the original Java backend's `test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md` (archived) and the OpenAPI document |
+| warehouse-service rules | `warehouse-service-rs/README.md` and [the contract](reference/WAREHOUSE_SERVICE_CONTRACT.md) |
+| payment-service rules | `payment-service-rs/README.md` and [the contract](reference/PAYMENT_SERVICE_CONTRACT.md) |
 | Live API shape | The OpenAPI documents in [Swagger UI](operations/api-explorers.md) |
 
 ## Conventions

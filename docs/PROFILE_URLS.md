@@ -624,7 +624,7 @@ route covers this URL. Enter a bearer access token in the editor's Headers tab f
 exploration and queries. Swagger remains the REST API explorer.
 
 See the backend's GraphiQL
-[usage](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRAPHQL.md#use-graphiql).
+[usage](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRAPHQL.md#use-graphiql) (written for the original Java backend, archived; backend-rs keeps the behaviour).
 
 ## Native gRPC
 

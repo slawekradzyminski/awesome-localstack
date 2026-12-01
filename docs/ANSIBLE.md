@@ -327,7 +327,7 @@ The role checks:
 
 ### Readiness retries
 
-The backends start in about a second as native images, but they wait for PostgreSQL and Flyway, and the gateway may briefly answer `502` while containers are recreated.
+The backends start in well under a second, but they wait for PostgreSQL and Flyway, and the gateway may briefly answer `502` while containers are recreated.
 
 For that reason, HTTP verification uses retries and delay rather than failing immediately on a temporary `502`.
 
@@ -491,13 +491,12 @@ with `aitesters_postgres_password`; `.env.aitesters-warehouse` /
 and the sandbox superuser password. The nightly reset recreates the database,
 `aitesters-postgres-roles`, the backend and warehouse-service with
 `--renew-anon-volumes`, so the sandbox database starts empty and reseeds. Deployment fails unless both warehouse
-services use a published `tag@sha256` (the VPS cannot build the native image);
+services use a published `tag@sha256` (the VPS builds no service images);
 set `warehouse_service_allow_unpinned_image=true` only for a deliberately
 pre-loaded image. Verification checks the direct `warehouse-service:4003` and
 `aitesters-warehouse-service:4003` health and OpenAPI routes, the aitesters
-host's `/warehouse/v3/api-docs` and `/internal/` routes, the `-Xmx64m` argument
-of every native image, the proxied `/warehouse/v3/api-docs` route, the `/internal/`
-404 guard, and the `spring_warehouse_micrometer` scrape job.
+host's `/warehouse/v3/api-docs` and `/internal/` routes, the proxied
+`/warehouse/v3/api-docs` route and the `/internal/` 404 guard.
 
 ## payment-service secrets and image gate
 
@@ -530,14 +529,9 @@ also recreate `aitesters-payment-service`, and the coordinated backend upgrade
 stops both payment-services with the backends.
 
 Deployment fails unless `payment-service` and `aitesters-payment-service` use
-a published `tag@sha256`. Until payment-service 1.0.0 is published the server
-Compose file carries the placeholder
-`slawekradzyminski/payment-service:1.0.0@sha256:PENDING_PAYMENT_SERVICE_DIGEST`,
-so the gate fails on purpose; set `payment_service_allow_unpinned_image=true`
-only for a deliberately pre-loaded image. Verification adds the
-`spring_payment_micrometer` scrape job, the public probe of
-`https://awesome.byst.re/payment/v3/api-docs` and the `-Xmx64m` heap of both
-payment-services.
+a published `tag@sha256`; set `payment_service_allow_unpinned_image=true`
+only for a deliberately pre-loaded image. Verification adds the public route
+`https://awesome.byst.re/payment/v3/api-docs`.
 
 ## notification-service secrets and image gate
 
@@ -581,10 +575,9 @@ both notification-services with the backends. Verification checks the role
 isolation of `notification` (and that `warehouse` and `payment` cannot use its
 schema), the direct routes `http://notification-service:4005` and
 `http://aitesters-notification-service:4005`, `/notification/v3/api-docs`
-through both gateway hosts, the `spring_notification_micrometer` scrape job,
-the public probe of `https://awesome.byst.re/notification/v3/api-docs` (seven
-public probes in total) and the `-Xmx64m` heap of both notification-services.
-`CriticalContainerMissing` covers `notification-service`.
+through both gateway hosts and the public route
+`https://awesome.byst.re/notification/v3/api-docs` (seven public routes in
+total). The host watchdog covers a missing `notification-service`.
 
 Deployment fails unless `notification-service` and
 `aitesters-notification-service` use a published `tag@sha256`. Until

@@ -6,11 +6,11 @@
 | --- | --- | --- |
 | `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | Unit tests, production build, browser tests, Docker smoke |
-| `warehouse-service` | `slawekradzyminski/warehouse-service` | Maven tests, GraalVM native build, container smoke |
-| `payment-service` | `slawekradzyminski/payment-service` | Maven tests, GraalVM native build, container smoke |
-| `notification-service` | `slawekradzyminski/notification-service` (first release 1.0.0 pending) | Maven tests, GraalVM native build, native smoke |
+| `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy, container smoke |
+| `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy, container smoke |
+| `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy, container smoke |
 | `jms-email-consumer` | `slawekradzyminski/consumer` | Maven tests, Artemis → Mailpit integration smoke |
-| `ollama-mock` | `slawekradzyminski/ollama-mock` | API contract tests, container smoke |
+| `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy, container contract script |
 
 Images are also published to GHCR under the repository name; Compose deploys
 from Docker Hub. A semantic-version tag `vX.Y.Z` runs the release gates and
@@ -69,7 +69,7 @@ Vault keys go in before the deploy; backend migrations use
 | --- | --- |
 | `scripts/verify-image-pins.py` | Every remotely pulled image in every profile, CI workflow, the root `Dockerfile`, `docs-site/Dockerfile` and the restore tooling is pinned by digest; locally built `:local` images are exempt |
 | `scripts/verify-release-images.py` | The seven first-party images (with notification-service) form one compatibility set across profiles; a `PENDING_*_DIGEST` placeholder always fails; the sandbox reuses the same images; env-file isolation; no backend sets `PAYMENT_BASE_URL` (removed in backend 3.16.0); gateway upstreams per host; required gateway locations in every server block (payments, tracking, `/internal/`, `/docs/`); the docs service is built locally with a bounded memory limit. `--remote` also checks both architectures exist |
-| `scripts/verify-java-security.py` | The frozen Java certificate blocklist is mounted in every JVM container |
+| `scripts/verify-java-security.py` | The frozen Java certificate blocklist is mounted in every JVM container (Artemis and the optional Jenkins) |
 | `scripts/verify-deployment-silence.py`, `verify-backend-upgrade.py`, `verify-postgres-restore.py` | Ansible ordering and safety properties: preparation (docs build, pulls, Compose validation) before the quiesce, rescue restart of the stopped backends |
 | `scripts/verify-asset-mirror.py` | Runs the deploy's asset mirror against a fixture git repository: files the repository tracked and deleted are pruned; untracked manual files, rendered secrets and `app_dir` runtime files are kept (CI job `verifyContracts`, with `ansible-playbook --syntax-check` of every playbook) |
 | `scripts/verify-edge-proxy.sh` | The edge only trusts forwarded headers from the provider range |

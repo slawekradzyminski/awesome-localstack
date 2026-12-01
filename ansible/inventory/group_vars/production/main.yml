@@ -202,9 +202,8 @@ verify_oneshot_services:
   - postgres-roles
   - aitesters-postgres-roles
 
-# The server cannot build the GraalVM native image (memory, missing sibling
-# checkout). Deployments stop until docker-compose.server.yml pins a published
-# warehouse-service digest; override only for a deliberate pre-built local image.
+# The server builds no service images. Deployments stop until
+# docker-compose.server.yml pins a published warehouse-service digest; override only for a deliberate pre-built local image.
 warehouse_service_allow_unpinned_image: false
 # The same gate for payment-service (and aitesters-payment-service).
 payment_service_allow_unpinned_image: false

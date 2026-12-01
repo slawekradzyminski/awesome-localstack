@@ -23,14 +23,14 @@ is occupied. Inside the backend container, gRPC listens
 on 9091. The host mapping is loopback-only, including when this override is merged
 with the server file. There is no public gRPC route through nginx.
 
-Server reflection is disabled (the native image fixes it at build time), so use
+Server reflection is disabled, so use
 the checked-in `.proto` with grpcurl or Postman; health requires an admin JWT.
 Without this override the listener runs only inside the container and is not
 reachable from the host. The server profile publishes it as described below.
 GraphQL and GraphiQL are always available over the HTTP gateway.
 
 For examples, status codes, presence semantics, deadlines, and idempotent retry
-rules, see [backend gRPC documentation](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRPC.md).
+rules, see [backend gRPC documentation](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRPC.md) (written for the original Java backend, archived; backend-rs keeps the behaviour).
 
 ## Server deployment and SSH access
 

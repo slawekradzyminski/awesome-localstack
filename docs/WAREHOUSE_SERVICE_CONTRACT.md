@@ -1,28 +1,25 @@
 # Warehouse service contract
 
 `warehouse-service` owns warehouse fulfilment: shipments, returns (RMA),
-suppliers and purchase orders. The backend (`test-secure-backend`) keeps users,
+suppliers and purchase orders. The backend (`backend-rs`) keeps users,
 JWT issuance, products, stock, cart, coupons, reviews, wishlist and orders.
 This document is the boundary both sides implement. Business rules are the ones
-already specified in `test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md`
-(Tier 2 section); only their location changes.
+already specified for the original Java backend in
+`test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md` (Tier 2 section,
+archived); only their location changes.
 
 ## Runtime
 
 | Item | Value |
 | --- | --- |
-| Repository | [slawekradzyminski/warehouse-service](https://github.com/slawekradzyminski/warehouse-service) |
-| Stack | Spring Boot 4 / Java 25, same conventions as the backend (Lombok, springdoc, `CustomException`-style errors with `ErrorDto {message}`) |
+| Repository | [slawekradzyminski/warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs) (Rust port of the archived Java `warehouse-service`) |
+| Stack | Rust (axum, sqlx); errors keep the `ErrorDto {message}` shape |
 | Image | `slawekradzyminski/warehouse-service-rs` (Rust; [source](https://github.com/slawekradzyminski/warehouse-service-rs)), about 7–10 MiB RSS measured |
 | Port | 4003 |
-| Database | Postgres schema `warehouse` in the existing database (`spring.flyway.schemas=warehouse`, `currentSchema=warehouse`); H2 only in the JVM unit tests |
+| Database | Postgres schema `warehouse` in the existing database (Flyway-compatible history in schema `warehouse`, `currentSchema=warehouse`) |
 | Profiles | `local` (Postgres `localhost:5432/testdb`, backend at `http://localhost:4001`, demo suppliers), `docker` (Postgres, backend at `http://backend:4001`), `demo` (seeds demo suppliers) |
 | Deployed in | lightweight, full and server Compose profiles |
 | Requires | backend 3.16.0 or later from warehouse-service 1.3.0 (event feed; see the addendum below) |
-
-Native-image rules: no runtime classpath scanning tricks, no CGLIB-only
-features, no reflection without hints, no Testcontainers in the default test
-run. Prefer constructor injection, records for DTOs, `RestClient` for HTTP.
 
 ## Public API (unchanged paths)
 
