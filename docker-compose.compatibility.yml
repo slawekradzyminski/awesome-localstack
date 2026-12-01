@@ -2,7 +2,7 @@
 name: awesome-compatibility
 
 x-backend: &backend
-  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.0.2@sha256:1bb0cb6060598d5beb8d0013d3553adbf20ef6334eaaad7b79f461f7ad376029}
+  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.1.0@sha256:fd82bb2ac464ae544a96233bc9c8f12a581c0ef537ec20b6c113bf7f2b6cf759}
   environment: &backend-environment
     SPRING_PROFILES_ACTIVE: local,server
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb
@@ -122,7 +122,7 @@ x-postgres: &postgres
 
 x-llm: &llm
   # The Ollama API next to each backend, with that backend's settings.
-  image: ${COMPAT_LLM_IMAGE:-slawekradzyminski/llm-service-rs:1.0.0}
+  image: ${COMPAT_LLM_IMAGE:-slawekradzyminski/llm-service-rs:1.0.0@sha256:79398a1b75e84e3c52a2b13d6b2d8bc897c9b3bdb2a9be978f56594862a5a5d3}
   environment: &llm-environment
     SPRING_PROFILES_ACTIVE: local,server
     OLLAMA_BASE_URL: http://ollama-mock:11434

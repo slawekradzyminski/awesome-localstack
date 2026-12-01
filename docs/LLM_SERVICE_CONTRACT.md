@@ -10,7 +10,7 @@ llm-service, and the backend keeps answering everything else.
 | Item | Value |
 | --- | --- |
 | Repository | [slawekradzyminski/llm-service-rs](https://github.com/slawekradzyminski/llm-service-rs), default branch `master` |
-| Image | `slawekradzyminski/llm-service-rs` (Rust, distroless), a few MiB in a 64 MiB container |
+| Image | `slawekradzyminski/llm-service-rs` (Rust, distroless), 62 MB image, a few MiB of memory in a 64 MiB container |
 | Port | 4007 (internal only, behind the gateway) |
 | Database | None. Users, system prompts, products and the traffic log stay in the backend |
 | Authentication | The bearer token is checked by the backend (`POST /internal/v1/llm/introspect`), so revocation and the deleted-user 500 stay exactly as before |
