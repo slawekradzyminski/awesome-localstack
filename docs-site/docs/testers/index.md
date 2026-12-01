@@ -58,7 +58,7 @@ the host for the environment you test.
 | Backend (YAML) | [/v3/api-docs.yaml](https://awesome.byst.re/v3/api-docs.yaml) |
 | warehouse-service | [/warehouse/v3/api-docs](https://awesome.byst.re/warehouse/v3/api-docs) |
 | payment-service | [/payment/v3/api-docs](https://awesome.byst.re/payment/v3/api-docs) |
-| Inventory gRPC contract | [inventory.proto](https://github.com/slawekradzyminski/test-secure-backend/blob/master/src/main/proto/awesome/inventory/v1/inventory.proto) |
+| Inventory gRPC contract | [inventory.proto](https://github.com/slawekradzyminski/backend-rs/blob/master/proto/awesome/inventory/v1/inventory.proto) |
 
 How to sign in inside Swagger UI, GraphiQL and gRPC: [API explorers](../operations/api-explorers.md).
 
@@ -84,12 +84,13 @@ you: the rule is usually one class away.
 | Repository | What it is | Image |
 | --- | --- | --- |
 | [awesome-localstack](https://github.com/slawekradzyminski/awesome-localstack) | Compose profiles, gateway, deployment, this wiki | — |
-| [test-secure-backend](https://github.com/slawekradzyminski/test-secure-backend) | Spring Boot backend: users, catalog, cart, orders, emails, webhooks | [backend](https://hub.docker.com/r/slawekradzyminski/backend) |
+| [backend-rs](https://github.com/slawekradzyminski/backend-rs) | Backend: users, catalog, cart, orders, emails, GraphQL, gRPC, traffic monitor | [backend-rs](https://hub.docker.com/r/slawekradzyminski/backend-rs) |
 | [vite-react-frontend](https://github.com/slawekradzyminski/vite-react-frontend) | React shop and admin UI | [frontend](https://hub.docker.com/r/slawekradzyminski/frontend) |
-| [warehouse-service](https://github.com/slawekradzyminski/warehouse-service) | Picking, packing, shipping, returns, purchasing | [warehouse-service](https://hub.docker.com/r/slawekradzyminski/warehouse-service) |
-| [payment-service](https://github.com/slawekradzyminski/payment-service) | Card payments with a fake provider | [payment-service](https://hub.docker.com/r/slawekradzyminski/payment-service) |
+| [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs) | Picking, packing, shipping, returns, purchasing, the stock ledger | [warehouse-service-rs](https://hub.docker.com/r/slawekradzyminski/warehouse-service-rs) |
+| [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs) | Card payments with a fake provider | [payment-service-rs](https://hub.docker.com/r/slawekradzyminski/payment-service-rs) |
+| [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs) | User webhooks and commerce emails | [notification-service-rs](https://hub.docker.com/r/slawekradzyminski/notification-service-rs) |
 | [jms-email-consumer](https://github.com/slawekradzyminski/jms-email-consumer) | Reads email messages from ActiveMQ and sends them to Mailpit | [consumer](https://hub.docker.com/r/slawekradzyminski/consumer) |
-| [ollama-mock](https://github.com/slawekradzyminski/ollama-mock) | Predictable LLM for AI-feature tests | [ollama-mock](https://hub.docker.com/r/slawekradzyminski/ollama-mock) |
+| [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs) | Predictable LLM for AI-feature tests | [ollama-mock-rs](https://hub.docker.com/r/slawekradzyminski/ollama-mock-rs) |
 
 ## Accounts and security
 

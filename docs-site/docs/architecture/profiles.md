@@ -14,7 +14,7 @@ the other.
 | grpc | base file + `docker-compose.grpc.yml` | base project | Publishes the backend's native gRPC listener on `127.0.0.1:9091` |
 | broker | `lightweight-docker-compose.yml` + `docker-compose.broker.yml` | `awesome-light` | Adds Artemis and switches the services to the [broker transport](../operations/event-broker.md) (the full profile has it already) |
 | chaos | base file + `docker-compose.chaos.yml` | base project | [Fault-injection lab](../operations/fault-injection.md): Toxiproxy between the services, the backend and PostgreSQL (`scripts/chaos`) |
-| tracing | base file + `docker-compose.tracing.yml` | base project | Jaeger with OTLP export from the Spring services ([Tracing a request](../operations/tracing.md#jaeger-traces)) |
+| tracing | base file + `docker-compose.tracing.yml` | base project | Jaeger with OTLP export from the services ([Tracing a request](../operations/tracing.md#jaeger-traces)) |
 | compatibility | `docker-compose.compatibility.yml` | its own | Runs the `ai-testers-api` course suite against two disposable backends on `127.0.0.1:14001` / `14002` |
 
 ## What differs between the main profiles

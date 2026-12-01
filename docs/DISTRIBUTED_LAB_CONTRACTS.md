@@ -50,7 +50,7 @@ cancelled order with "Reservation expired". `data-testid`s:
 | Profiles | `docker,demo` locally, `docker` on the server |
 | Authentication | Backend RS256 tokens via `GET /internal/v1/jwks.json`, like warehouse and payment |
 | Environment | `SPRING_DATASOURCE_*`, `BACKEND_BASE_URL`, `NOTIFICATION_SERVICE_TOKEN`, `NOTIFICATION_EMAIL_TRANSPORT` (`jms` or `local-outbox`, default `local-outbox`), `SPRING_ARTEMIS_*` when `jms`, `LOCAL_EMAIL_OUTBOX_ACCESS_KEY` (optional), `NOTIFICATION_EVENTS_ENABLED` (true), `NOTIFICATION_EVENTS_POLL_INTERVAL` (`PT5S`), all `WEBHOOKS_*` variables the backend accepts today |
-| Metrics | `/actuator/prometheus`, job `spring_notification_micrometer`; gauge `notification.outbox.pending` (pending webhook deliveries + pending emails) |
+| Metrics | `/actuator/prometheus` (not scraped in production); gauge `notification.outbox.pending` (pending webhook deliveries + pending emails) |
 
 ### Backend side (3.21.0)
 
@@ -137,14 +137,14 @@ Frontend: order details shows each parcel (location, lines, tracking) with
 `data-testid` `parcel-<index>`; admin warehouse pages show the location, a
 locations page with the active toggle, and reallocate / short-pick actions.
 
-## 4. Tracing (all Spring services)
+## 4. Tracing (backend, warehouse-, payment- and notification-service)
 
 | Item | Contract |
 | --- | --- |
-| Libraries | Micrometer Tracing with the OpenTelemetry bridge and the OTLP HTTP exporter, compiled into the native image |
+| Libraries | OpenTelemetry with the OTLP HTTP exporter (the Java services used Micrometer Tracing) |
 | Default | Off: no export and no sampling unless `TRACING_ENABLED=true` |
-| Environment | `TRACING_ENABLED` (false), `TRACING_OTLP_ENDPOINT` (`http://jaeger:4318/v1/traces`), `TRACING_SAMPLING_PROBABILITY` (`1.0`, used only when enabled). Each service maps these to Spring Boot's own properties |
-| Service names | `backend`, `warehouse-service`, `payment-service`, `notification-service` (`spring.application.name`) |
+| Environment | `TRACING_ENABLED` (false), `TRACING_OTLP_ENDPOINT` (`http://jaeger:4318/v1/traces`), `TRACING_SAMPLING_PROBABILITY` (`1.0`, used only when enabled). Each service reads them at start-up |
+| Service names | `backend`, `warehouse-service`, `payment-service`, `notification-service` |
 | Propagation | W3C `traceparent`. An incoming valid `traceparent` (the gateway always sends one) is the parent of the server span, so the trace id equals the one in logs and in `domain_events.trace_id`. `X-Request-Id` and MDC keys stay as today |
 | Outgoing calls | With tracing on, the instrumented HTTP client propagates the current span; the hand-written child `traceparent` is only added when tracing is off |
 | Feed | Backend Flyway **V24**: `domain_events.span_id`; feed events gain `spanId` (additive, after `traceId`). Consumers start a `CONSUMER` span `process <type>` whose parent is `traceId`/`spanId` of the event, so a cancellation and the refund it triggers are one trace |

@@ -540,14 +540,14 @@ Production hardening in this profile:
 - consumer metrics are internal-only
 - warehouse-service (`4003`) is internal-only behind the gateway, receives only
   its JWT key, service token and database password through `.env.warehouse`,
-  and runs as a GraalVM native image within a 160 MiB container limit
+  and runs as a Rust binary within a 160 MiB container limit
 - payment-service (`4004`) is internal-only behind the gateway, receives only
   its service token, webhook secret and database password through
-  `.env.payment`, and runs as a GraalVM native image within a 160 MiB limit
+  `.env.payment`, and runs as a Rust binary within a 160 MiB limit
 - notification-service (`4005`) is internal-only behind the gateway, receives
   only its service token, database password, broker credentials and webhook
-  secret encryption key through `.env.notification`, and runs as a GraalVM
-  native image within a 160 MiB limit; the backends run with
+  secret encryption key through `.env.notification`, and runs as a Rust
+  binary within a 160 MiB limit; the backends run with
   `NOTIFICATIONS_DELIVERY=feed` and `WEBHOOKS_ENABLED=false`
 - the gateway answers `/internal/` with `404`; the backend internal API is
   reachable only from warehouse-, payment- and notification-service on the

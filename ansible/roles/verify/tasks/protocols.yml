@@ -31,7 +31,7 @@
       - "{{ app_compose_file }}"
       - exec
       - -T
-      # The GraalVM native backends ship without curl; call them directly from the gateway.
+      # The backend images ship without curl; call them directly from the gateway.
       - gateway
       - curl
       - --fail-with-body

@@ -2,7 +2,7 @@
 
 The platform is a set of containers orchestrated by Docker Compose. One nginx
 **gateway** is the only entry point for browsers and test tools; behind it, a
-Spring Boot **backend** owns users, the catalog, carts and orders, while three
+**backend** owns users, the catalog, carts and orders, while three
 smaller services own **warehouse fulfilment**, **card payments** and
 **notifications** (user webhooks and commerce emails).
 
@@ -96,8 +96,9 @@ contract is in [Event feed](../reference/EVENT_FEED.md).
   business change and delivered afterwards with retries; domain events (card
   refunds and cancellations among them) are written to the event feed in the
   same transaction and pulled by the services.
-- **Small footprint.** The JVM services are GraalVM native images with explicit
-  heap caps, so the whole production stack fits a 1-vCPU, ~4 GiB VPS.
+- **Small footprint.** The application services are Rust binaries using a few
+  MiB each, so both sites fit a 1-vCPU, ~4 GiB VPS with most of its memory
+  free.
 
 ## Pages in this section
 

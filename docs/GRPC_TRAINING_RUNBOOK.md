@@ -46,7 +46,7 @@ existing REST sign-in. These commands are for the disposable local demo account:
 ```bash
 mkdir -p /tmp/awesome-grpc
 curl -fsSLo /tmp/awesome-grpc/inventory.proto \
-  https://raw.githubusercontent.com/slawekradzyminski/test-secure-backend/master/src/main/proto/awesome/inventory/v1/inventory.proto
+  https://raw.githubusercontent.com/slawekradzyminski/backend-rs/master/proto/awesome/inventory/v1/inventory.proto
 export ACCESS_TOKEN="$(curl -fsS http://localhost:8081/api/v1/users/signin \
   -H 'Content-Type: application/json' \
   -d '{"username":"admin","password":"LocalDemoAdmin123!"}' | jq -r .token)"
@@ -108,7 +108,7 @@ demonstrating event capture. Keep any write exercise on a unique disposable
 product and remove it afterwards. Stable credentials and sandbox credentials
 cannot be interchanged.
 
-The [backend gRPC guide](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRPC.md)
+The [backend gRPC guide](https://github.com/slawekradzyminski/test-secure-backend/blob/master/docs/GRPC.md) (written for the original Java backend, archived; backend-rs keeps the behaviour)
 describes every RPC, status mapping, pagination default, deadline, and retry
-rule. The [Protobuf contract](https://github.com/slawekradzyminski/test-secure-backend/blob/master/src/main/proto/awesome/inventory/v1/inventory.proto)
+rule. The [Protobuf contract](https://github.com/slawekradzyminski/backend-rs/blob/master/proto/awesome/inventory/v1/inventory.proto)
 is the schema students can import into Postman instead of using grpcurl.

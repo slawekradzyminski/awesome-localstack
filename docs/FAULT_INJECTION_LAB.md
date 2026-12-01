@@ -201,7 +201,7 @@ that break the storefront.
 | A service's own log | `docker compose -p awesome-light logs -f warehouse-service` (full profile: `-p awesome-full-native`) |
 | Is a service healthy? | `docker compose -p awesome-light ps`, or `docker compose -p awesome-light exec gateway curl -s http://warehouse-service:4003/actuator/health` |
 | Database rows | `docker compose -p awesome-light exec postgres psql -U postgres -d testdb` (schemas `public` = backend, `warehouse`, `payment`, `notification`) |
-| Metrics | `docker compose -p awesome-light exec gateway curl -s http://payment-service:4004/actuator/prometheus \| grep outbox`, or Grafana/Prometheus with `scripts/chaos up monitoring` |
+| Metrics | `docker compose -p awesome-light exec gateway curl -s http://payment-service:4004/actuator/prometheus \| grep outbox` |
 | Traces | `scripts/chaos up tracing`, then Jaeger on `http://127.0.0.1:16686` ([Tracing a request](../docs-site/docs/operations/tracing.md)) |
 
 The examples below use the lightweight profile (`-p awesome-light`), the demo

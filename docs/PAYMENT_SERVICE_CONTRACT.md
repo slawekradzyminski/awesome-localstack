@@ -1,7 +1,7 @@
 # Payment service contract
 
 `payment-service` takes card payments for orders with a simulated card
-provider. The backend (`test-secure-backend`) keeps orders and their status; a
+provider. The backend (`backend-rs`) keeps orders and their status; a
 payment only changes an order through the backend's internal API. This
 document is the boundary both sides implement and how this repository deploys
 it. The backend side of the result notification is also summarised in
@@ -11,7 +11,7 @@ it. The backend side of the result notification is also summarised in
 
 | Item | Value |
 | --- | --- |
-| Repository | `payment-service` ([slawekradzyminski/payment-service](https://github.com/slawekradzyminski/payment-service)) |
+| Repository | [slawekradzyminski/payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs) (Rust port of the archived Java `payment-service`) |
 | Image | `slawekradzyminski/payment-service-rs` (Rust; [source](https://github.com/slawekradzyminski/payment-service-rs)), a few MiB in a 160 MiB container |
 | Port | 4004 (internal only, behind the gateway) |
 | Database | PostgreSQL schema `payment` of the backend database, owned by the `payment` role (`currentSchema=payment`); Flyway V1 baseline, V2 order payment locks, V3 event feed cursor (`event_cursors`, `processed_events`, 1.1.0) |
@@ -20,7 +20,7 @@ it. The backend side of the result notification is also summarised in
 | Environment | `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` (role `payment`), `BACKEND_BASE_URL`, `PAYMENT_SERVICE_TOKEN`, `PAYMENT_WEBHOOK_SECRET` |
 | Optional tuning | `PAYMENT_SETTLEMENT_DELAY` (default `PT10S`) for the delayed test cards; `PAYMENT_EVENTS_ENABLED` (default `true`) and `PAYMENT_EVENTS_POLL_INTERVAL` (default `PT5S`) for the event feed poller (1.1.0) |
 | Requires | backend 3.16.0 or later from payment-service 1.1.0 (event feed); 1.0.0 works with backend 3.15.0 |
-| Metrics | `/actuator/prometheus`, scraped as `spring_payment_micrometer` |
+| Metrics | `/actuator/prometheus` (internal; not scraped in production) |
 
 Only the card brand and the last four digits are stored. Card numbers and CVCs
 are never logged.
@@ -193,8 +193,8 @@ The backend's Swagger UI lists `/payment/v3/api-docs` as "Payment service".
 
 - **Compose.** `payment-service` in `lightweight-docker-compose.yml` and
   `docker-compose.yml`; `payment-service` and `aitesters-payment-service` in
-  `docker-compose.server.yml`, both `-Xmx64m` in 160 MiB with the bash
-  `/dev/tcp` healthcheck on `/actuator/health`. They start after a healthy
+  `docker-compose.server.yml`, both in 160 MiB; the image has no shell, so
+  the healthcheck runs the binary (`/app/payment-service-rs health`). They start after a healthy
   backend and after the one-shot `postgres-roles` (`aitesters-postgres-roles`).
 - **Database role.** `postgres/service-roles.sh` runs
   `postgres/service-role.sh` for `warehouse` and `payment`: each role owns only
@@ -208,8 +208,6 @@ The backend's Swagger UI lists `/payment/v3/api-docs` as "Payment service".
 - **Secrets.** Ansible renders `.env.payment` and `.env.aitesters-payment`
   (token, webhook secret, role password) from Vault; see
   [ANSIBLE.md](ANSIBLE.md#payment-service-secrets-and-image-gate).
-- **Image pin.** Until the first release is published the server profile
-  carries `slawekradzyminski/payment-service:1.0.0@sha256:PENDING_PAYMENT_SERVICE_DIGEST`
-  and the local profiles use the bare `1.0.0` tag. `scripts/verify-release-images.py`,
-  `scripts/verify-image-pins.py` and the Ansible image gate fail until the
-  digest is filled in (see [CONTAINER_RELEASES.md](CONTAINER_RELEASES.md)).
+- **Image pin.** Every profile pins `slawekradzyminski/payment-service-rs` by
+  digest; `scripts/release-train.py pin` updates it (see
+  [CONTAINER_RELEASES.md](CONTAINER_RELEASES.md)).

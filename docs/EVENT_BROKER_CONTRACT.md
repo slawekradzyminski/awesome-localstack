@@ -173,9 +173,9 @@ handled most of that hour through the feed and skip it by event id.
 
 ## Consumers
 
-Each consumer runs one Spring `DefaultMessageListenerContainer` on its queue.
-It always exists (the native image fixes the bean graph at build time) and
-starts only when `EVENTS_TRANSPORT=broker`. warehouse-service starts it only
+Each consumer runs one AMQP 1.0 listener on its queue (the Rust services talk
+to Artemis's default acceptor over AMQP; the Java services used the core
+protocol). It starts only when `EVENTS_TRANSPORT=broker`. warehouse-service starts it only
 after its stock ledger is initialised.
 
 | Setting | Default |
@@ -207,14 +207,11 @@ keeps it in the dead-letter queue, where it can be inspected and sent back
 A crash after the database commit and before the acknowledgement delivers the
 message again; step 3 makes that harmless.
 
-**Netty allocator.** Every service sets `io.netty.allocator.type=pooled` at
-start-up unless the property is given. Spring Boot 4.1 brings Netty 4.2, whose
-default adaptive allocator made the Artemis client (built for Netty 4.1) lose
-listener sessions in the native images right after start-up (`Session is
-closed`, `IllegalReferenceCountException` in `ActiveMQFrameDecoder2`); each lost
-session rolled the delivery back, so an event could end in the dead-letter queue
-without ever failing in its handler. `scripts/verify-event-broker.sh` checks that
-no consumer logs `Session is closed`.
+**Lost sessions.** The Java services once lost listener sessions right after
+start-up (Netty 4.2's adaptive allocator with the Artemis core client), and
+each lost session rolled the delivery back into the dead-letter queue.
+`scripts/verify-event-broker.sh` still checks that no consumer logs
+`Session is closed`.
 
 In `broker` mode the consumers do not move their feed cursor. Switching a
 consumer back to `feed` re-reads the feed from where it stopped, and

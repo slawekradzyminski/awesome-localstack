@@ -83,8 +83,9 @@
 :   A prepaid code `GC-XXXX-XXXX-XXXX` that pays part of an order.
 
 **GraalVM native image**
-:   An ahead-of-time compiled Java binary: fast start and small memory, heap
-    set with `-Xmx` at runtime.
+:   An ahead-of-time compiled Java binary. The consumer still runs as one; the
+    other services were Java native images until they were ported to Rust
+    (November and December 2026).
 
 **HMAC signature**
 :   `t=<epoch>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`, used by payment
