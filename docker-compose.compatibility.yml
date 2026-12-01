@@ -2,7 +2,7 @@
 name: awesome-compatibility
 
 x-backend: &backend
-  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58}
+  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.0.1@sha256:4485d6fa3e04821b8a9b7250901cc56e9a5ce1e2808e1ba86682bd24681dbbdb}
   environment: &backend-environment
     SPRING_PROFILES_ACTIVE: local,server
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb
