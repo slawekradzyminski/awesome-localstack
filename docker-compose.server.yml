@@ -841,11 +841,19 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6
+    image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
     restart: unless-stopped
     logging: *default-logging
     expose:
       - "11434"
+    # Distroless: the binary is its own healthcheck probe (GET /api/version).
+    healthcheck:
+      test: ["CMD", "/ollama-mock-rs", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+      start_interval: 2s
     mem_limit: 64m
     networks:
       - my-private-ntwk
