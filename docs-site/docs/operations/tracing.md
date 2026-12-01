@@ -43,15 +43,16 @@ flowchart TB
 ## How the ids flow
 
 1. **Gateway.** Validates or generates both ids, passes them to every upstream
-   (backend, warehouse-service, payment-service, frontend, docs), adds
+   (backend, warehouse-, payment-, notification-, delivery- and llm-service,
+   frontend, docs), adds
    `X-Request-Id` to the response (replacing an upstream copy, so the client
    sees it once) and writes one JSON access-log line with both ids.
-2. **Spring services** (backend 3.17.0, warehouse-service 1.4.0,
-   payment-service 1.2.0). A `CorrelationFilter` validates the ids again, puts
-   `requestId`, `traceId` and a new `spanId` into the logging context (MDC)
-   and echoes `X-Request-Id`. On the server, logs are ECS JSON
-   (`LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`), so these are JSON fields; locally
-   they appear as `[traceId,requestId]` in the readable log line.
+2. **Application services** (the Rust backend, warehouse-, payment-,
+   notification- and llm-service). Each validates the ids again, puts
+   `requestId`, `traceId` and a new `spanId` into its log context and echoes
+   `X-Request-Id`. On the server, logs are ECS JSON
+   (`LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`; delivery-service: `LOG_FORMAT=json`),
+   so these are JSON fields; locally they appear in the readable log line.
 3. **Service calls.** warehouse-service and payment-service send the same
    `X-Request-Id` and a child `traceparent` (same trace id, new parent id)
    when they call the backend's internal API.
@@ -128,19 +129,19 @@ curl -si http://localhost:8081/api/v1/products -H 'X-Request-Id: local-check-1' 
 docker compose -p awesome-light logs --no-color | grep -F local-check-1
 ```
 
-Local Spring logs stay human-readable, so the `jq` filter shows only the
+Local service logs stay human-readable, so the `jq` filter shows only the
 gateway's JSON lines; the `grep` finds everything.
 
 ## Jaeger traces
 
 Logs answer "what happened"; a trace also answers "where did the time go". The
 tracing overlay adds [Jaeger](https://www.jaegertracing.io/) (all-in-one v2,
-in-memory storage) and turns OpenTelemetry export on in the Spring services.
+in-memory storage) and turns OpenTelemetry export on in the backend and in
+warehouse-, payment-, notification- and llm-service.
 
-!!! warning "Image versions"
-    Spans are exported from **backend 3.21.0, warehouse-service 1.5.0,
-    payment-service 1.3.0 and notification-service 1.0.0** on. Older images
-    ignore the `TRACING_*` variables: Jaeger starts, but stays empty.
+!!! note "delivery-service"
+    delivery-service exports no spans and the overlay does not configure it;
+    it still logs the correlation ids it receives.
 
 | Variable (set by the overlay) | Value |
 | --- | --- |
@@ -258,7 +259,7 @@ the same ids. The gateway does not log `/images/` and `/branding/`.
 `scripts/verify-correlation-ids.py` (CI job `verifyContracts`) checks
 that every server block of every gateway configuration logs JSON, returns
 `X-Request-Id` and passes both headers from every proxied location, and that
-the server's Spring services enable ECS logging. With `--routing` it starts
+the server's application services enable ECS logging. With `--routing` it starts
 the pinned nginx with stub upstreams and proves that ids are generated,
 preserved when valid, replaced when invalid, passed to every upstream and
 echoed back once, through the edge as well.

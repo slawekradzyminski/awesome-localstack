@@ -47,32 +47,40 @@ flowchart LR
     G --> B[backend]
     G --> P[payment-service]
     G --> N[notification-service]
+    G --> D[delivery-service]
+    G --> L[llm-service]
     subgraph PG[PostgreSQL]
         PUB[(schema public)]
         WH[(schema warehouse)]
         PAY[(schema payment)]
         NOT[(schema notification)]
+        DEL[(schema delivery)]
     end
     B --> PUB
     B -->|stock commands| W
     W --> WH
     P --> PAY
     N --> NOT
+    D --> DEL
+    L -->|internal API| B
 ```
 
 The **gateway** sends each path to the right service. The **backend** owns
 users, products, carts and orders; **warehouse-service** ships parcels and
 handles returns; **payment-service** charges test cards;
-**notification-service** sends webhooks and commerce emails. The small services
-ask the backend for order data, report back to it and read its event feed. Emails, the LLM and
-monitoring sit behind the backend; see [Architecture](architecture/index.md).
+**notification-service** sends webhooks and commerce emails;
+**delivery-service** runs the last-mile courier and serves the delivery
+tracking micro-frontend; **llm-service** answers the LLM chat and generate API.
+The small services ask the backend for order data, report back to it and read
+its commerce events. Emails sit behind ActiveMQ, the model behind llm-service;
+see [Architecture](architecture/index.md).
 
 ## Where it runs
 
 | Environment | URL | Notes |
 | --- | --- | --- |
 | Lightweight profile (local) | `http://localhost:8081/` | Everyday local stack; data resets on recreate |
-| Full profile (local) | `http://localhost:8081/` | Adds ActiveMQ, email consumer, Mailpit, a real local LLM; monitoring is an opt-in overlay for either profile |
+| Full profile (local) | `http://localhost:8081/` | Adds ActiveMQ, email consumer, Mailpit, a real local LLM |
 | Stable public playground | `https://awesome.byst.re/` | Production; no demo users, bootstrap catalog only |
 | Disposable sandbox | `https://aitesters.byst.re/` | Separate database, reset every night |
 | This wiki | `/docs/` on every gateway above | Built from `docs-site/` in `awesome-localstack` |
@@ -83,8 +91,10 @@ monitoring sit behind the backend; see [Architecture](architecture/index.md).
 
 ## Versions documented
 
-This wiki describes the **commerce wave 3** release set: backend 3.15.0,
-warehouse-service 1.2.0, payment-service 1.0.0, frontend 3.12.0 and consumer
-3.6.0. The Compose files pin the exact images; see
+This wiki describes the all-Rust release set deployed on 1 December 2026:
+backend-rs 1.2.0, warehouse-service-rs, payment-service-rs and
+notification-service-rs 1.1.0, delivery-service-rs 1.0.0, llm-service-rs
+1.0.0, consumer-rs 1.0.0, ollama-mock-rs 1.2.0 and frontend 3.16.0, on
+PostgreSQL 19 and ActiveMQ Artemis 2.55. The Compose files pin the exact images; see
 [Releases and image pinning](operations/releases.md) for the current state of
 the pins.

@@ -33,14 +33,21 @@
     number through realistic scans.
 
 **Compatibility set**
-:   The six first-party images (backend, frontend, consumer, ollama-mock,
-    warehouse-service, payment-service) released and pinned together.
+:   The nine first-party images (backend, frontend, consumer, ollama-mock,
+    warehouse-service, payment-service, notification-service,
+    delivery-service, llm-service) released and pinned together.
 
 **Consumer**
 :   `consumer-rs` (Rust port of `jms-email-consumer`): reads rendered emails from Artemis and sends them over SMTP.
 
 **Coupon**
 :   A discount code (`PERCENTAGE` or `FIXED_AMOUNT`) that lowers `totalAmount`.
+
+**Delivery (courier)**
+:   delivery-service's record of the last mile of a paid order: booked on
+    `order.paid`, moved by a simulated courier until `DELIVERED` or
+    `RETURNED`. Separate from warehouse-service's shipment. See
+    [Courier deliveries](flows/deliveries.md).
 
 **Digest pin**
 :   An image reference of the form `name:tag@sha256:<digest>`, which cannot
@@ -99,8 +106,9 @@
     inspection.
 
 **Internal API**
-:   The backend's `/internal/v1` endpoints for warehouse-service and
-    payment-service, authenticated by `X-Service-Token`, never public.
+:   The backend's `/internal/v1` endpoints for warehouse-, payment-,
+    notification-, delivery- and llm-service, authenticated by a per-caller
+    `X-Service-Token`, never public.
 
 **JWKS**
 :   JSON Web Key Set: the public keys that verify the backend's RS256 tokens,
@@ -123,6 +131,12 @@
 **Luhn check**
 :   The checksum every card number must pass.
 
+**llm-service**
+:   The Rust service behind the four `/api/v1/ollama/...` endpoints, split out
+    of the backend. It talks to the model (or ollama-mock) and reads users,
+    prompts and products through the internal API. See
+    [LLM integration](architecture/llm.md).
+
 **Mailpit**
 :   Fake SMTP server and web inbox.
 
@@ -131,12 +145,18 @@
 
 **NDJSON**
 :   Newline-delimited JSON: one JSON object per line. The format the model
-    or mock streams to the backend. See [Streaming and WebSockets](architecture/realtime.md).
+    or mock streams to llm-service. See [Streaming and WebSockets](architecture/realtime.md).
 
 **ollama-mock**
 :   Scripted, deterministic stand-in for an LLM that speaks the Ollama API.
     Answers only known prompts. Used everywhere except the full profile. See
     [LLM integration](architecture/llm.md#the-mock-ollama-mock).
+
+**Micro-frontend**
+:   UI that another service builds and serves, loaded by the shop at run time.
+    delivery-service serves its tracking web components at
+    `/mfe/delivery/remote.js`; the frontend mounts them on
+    `/orders/:id/delivery` and `/deliveries`.
 
 **Outbox (transactional)**
 :   A table written in the same transaction as a business change and
@@ -184,7 +204,7 @@
 :   A way to pay part of an order other than the card: gift card or loyalty points.
 
 **Tool calling**
-:   The model answers with a request to run a named function; the backend
+:   The model answers with a request to run a named function; llm-service
     runs it on the real catalog and sends the result back. See
     [LLM integration](architecture/llm.md#tool-calling-chat-tools).
 

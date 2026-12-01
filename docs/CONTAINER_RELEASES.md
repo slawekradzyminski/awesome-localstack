@@ -6,7 +6,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 
 | Source repository | Docker Hub image | Release gate owned by the repository |
 | --- | --- | --- |
-| `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
+| `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy and container smoke (the golden replay of the Java answers was dropped in 1.0.2) |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
 | `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
 | `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy and the container smoke script |
@@ -14,6 +14,12 @@ Awesome LocalStack consumes application images but does not build another reposi
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres and Artemis, micro-frontend tests, clippy and container smoke |
+| `llm-service-rs` | `slawekradzyminski/llm-service-rs` | Rust tests, clippy and container smoke |
+
+Every first-party image except the frontend is a Rust binary. The Java
+repositories they replaced (`test-secure-backend`, `warehouse-service`,
+`payment-service`, `notification-service`, `ollama-mock`,
+`jms-email-consumer`) are retired; their releases below are history.
 
 The same build is also published under the source repository name in GitHub Container Registry. Docker Hub remains the deployment registry during the migration because existing Compose releases already use those names. Do not assume two registries have the same manifest digest; record and pin the digest resolved from the registry used by Compose.
 
@@ -21,7 +27,7 @@ The same build is also published under the source repository name in GitHub Cont
 
 Normal pushes and pull requests run verification without publishing. A semantic version Git tag, or an explicit manual candidate invocation, runs the same release gates before building `linux/amd64` and `linux/arm64`. A release workflow must:
 
-1. validate the requested image version against the Maven or npm project version;
+1. validate the requested image version against the Cargo or npm project version;
 2. test the exact tagged source;
 3. authenticate to GHCR with `GITHUB_TOKEN`;
 4. authenticate to Docker Hub with `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` repository secrets;
@@ -38,7 +44,7 @@ The workflows use action generations whose JavaScript entrypoints target Node.js
 - `actions/checkout@v7.0.1`
 - `actions/cache@v6.1.0` (LocalStack CI: the ansible-core virtual environment)
 - `actions/setup-node@v7.0.0`
-- `actions/setup-java@v5.6.0`
+- `actions/setup-java@v5.6.0` (only the retired Java repositories used it)
 - `docker/setup-qemu-action@v4.2.0`
 - `docker/setup-buildx-action@v4.2.0`
 - `docker/login-action@v4.6.0`
@@ -48,6 +54,10 @@ The workflows use action generations whose JavaScript entrypoints target Node.js
 Dependabot monitors the `github-actions` ecosystem in every source repository. Review updates as ordinary supply-chain changes; do not suppress runner deprecation warnings by relying on GitHub's temporary forced runtime migration.
 
 ## October 2026 JVM and Node security maintenance
+
+This section records the state in October 2026, when the application services
+were still JVMs. Today the only JVMs are Artemis and the optional Jenkins, and
+`scripts/verify-java-security.py` checks their mounts only.
 
 [CVE-2026-91403](https://openjdk.org/groups/vulnerability/advisories/2026-10-21)
 concerns compromised intermediate CA certificates. The reviewed mitigation is a
@@ -252,8 +262,26 @@ Published by `scripts/release-train.py`.
 
 ## Release train: backend 1.1.0, llm-service 1.0.0 — 1 December 2026
 
-Published by `scripts/release-train.py`. TODO: what changes, LocalStack
-changes, upgrade order and rollback.
+Published by `scripts/release-train.py`.
+
+- **llm-service-rs 1.0.0** (first release): the four Ollama endpoints
+  (`/api/v1/ollama/generate`, `/chat`, `/chat/tools`,
+  `/chat/tools/definitions`), split out of the backend with no visible change
+  ([LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md)).
+- **backend-rs 1.1.0** adds the LLM internal API (token introspection, system
+  prompts, product reads, traffic records) for the caller with
+  `LLM_SERVICE_TOKEN`. Its own Ollama handlers stay, so other
+  `/api/v1/ollama/...` paths answer as before.
+- **LocalStack changes:** `llm-service` in the lightweight, full and
+  model-mock profiles, `llm-service` and `aitesters-llm-service` on the server
+  (64 MiB each); exact gateway locations for the four paths; a pass-through
+  router on 14001/14002 for the course stack; new Vault values
+  `llm_service_token` and `aitesters_llm_service_token` (`.env.llm`,
+  `.env.aitesters-llm`).
+- **Upgrade order:** Vault keys first, then one deploy with
+  `make ansible-deploy-backend-upgrade`.
+- **Rollback:** revert the four gateway locations (the backend still serves
+  the Ollama API), then re-pin backend-rs 1.0.2 and remove both llm-services.
 
 | Image | Source | Release workflow |
 | --- | --- | --- |
@@ -1898,8 +1926,9 @@ PostgreSQL restore tool. Locally built `:local` images are the only exception.
 ## Release sequence
 
 `scripts/release-train.py` automates the sequence below for backend
-(`test-secure-backend`), warehouse-service, payment-service and frontend
-(`vite-react-frontend`); `--with-consumer` adds `jms-email-consumer`, and
+(`backend-rs`), warehouse-service, payment-service, notification-service,
+llm-service and delivery-service (their `-rs` repositories) and frontend
+(`vite-react-frontend`); `--with-consumer` adds `jms-email-consumer-rs`, and
 `--only backend,payment-service` narrows the set. Every subcommand recomputes
 the release set from GitHub and `docker-compose.server.yml`, so a failed step
 can be fixed and rerun. The global `--dry-run` performs only reads (GitHub
@@ -1920,8 +1949,8 @@ python3 scripts/release-train.py deploy --yes
 
 | Step | What it does | Refuses when |
 | --- | --- | --- |
-| `plan` | Per repository: default-branch head, version from `pom.xml` / `package.json` (through `gh api`), latest `v*` tag, currently pinned version, and the action: `tag, publish, pin`, `pin` (tag exists), `up to date`, or `skip` (SNAPSHOT, older than the latest tag or the pin). Also prints the deploy target. | — |
-| `tag` | Creates an annotated `v<version>` tag on the default-branch head of every repository whose version is untagged. | The head's CI workflow (`verify.yml` for the backend, `ci.yml` elsewhere) is not `success`; nothing is tagged then. |
+| `plan` | Per repository: default-branch head, version from `Cargo.toml` / `package.json` (through `gh api`), latest `v*` tag, currently pinned version, and the action: `tag, publish, pin`, `pin` (tag exists), `up to date`, or `skip` (SNAPSHOT, older than the latest tag or the pin). Also prints the deploy target. | — |
+| `tag` | Creates an annotated `v<version>` tag on the default-branch head of every repository whose version is untagged. | The head's CI workflow (`ci.yml`) is not `success`; nothing is tagged then. |
 | `wait` | Polls each repository's `publish-image.yml` run for the tag (`--timeout`, `--interval`). | A job fails or the run concludes with anything but `success`: exits at once with the run URL. |
 | `pin` | Resolves the Docker Hub digest (`docker buildx imagetools inspect`), replaces the **current** pin of each image in every Compose file (other versions, e.g. rollback references in documents, are left alone), updates the image rows of [Current compatibility set](#current-compatibility-set) and inserts a release-section stub (PR, commit, run links; text marked TODO) above the newest dated section. | The publish run is not `success`. |
 | `verify` | `docker compose config --quiet` for every profile (overlays on their base), every contract script, the release-train unit tests and `verify-release-images.py --remote` (`--offline` skips it). `--compat` first checks that Docker's clock is within 5 s of the host's (JWT issued-at checks fail otherwise), then runs `verify-course-compatibility.py`. | Any check fails. |
@@ -1939,7 +1968,7 @@ deploy preflight) are unit-tested in `scripts/test_release_train.py` (CI job
 The manual sequence the script follows:
 
 1. Merge a green source change to that repository's default branch.
-2. Set the Maven or npm version intended for release and merge its verification change.
+2. Set the Cargo or npm version intended for release and merge its verification change.
 3. Create the matching signed or annotated `vX.Y.Z` tag, or run an explicit candidate from the intended commit.
 4. Wait for both registry publications and copy the Docker Hub manifest digest from the workflow summary or `docker buildx imagetools inspect`.
 5. Update the relevant `tag@sha256` references in the LocalStack profiles and the compatibility table.

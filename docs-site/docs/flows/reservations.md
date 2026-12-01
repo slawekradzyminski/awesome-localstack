@@ -1,6 +1,6 @@
 # Stock reservations
 
-From backend 3.21.0 the stock an order takes is a **hold with a time limit**.
+The stock an order takes is a **hold with a time limit**.
 Stock is still deducted when the order is created (`ORDER_DEDUCTED`), exactly
 as the l20 course expects; what is new is that an unpaid order gives it back.
 

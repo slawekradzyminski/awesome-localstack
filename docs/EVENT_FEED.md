@@ -1,10 +1,13 @@
 # Event feed
 
-From backend 3.16.0 the backend never calls warehouse-service or
-payment-service, and from 3.21.0 it never calls notification-service either.
+The backend never calls payment-, notification- or delivery-service, and calls
+warehouse-service only for stock commands
+([ADR 6](ARCHITECTURE_DECISIONS.md#adr-6-warehouse-service-owns-the-stock-ledger)).
 The services learn about commerce events by polling a durable **pull feed** on
-the backend's internal API. Dependencies point one way only: warehouse-service
-→ backend, payment-service → backend and notification-service → backend. The
+the backend's internal API (or, with the broker transport, from their own
+Artemis queue). Dependencies point one way: warehouse-service → backend,
+payment-service → backend, notification-service → backend and
+delivery-service → backend. The
 decision is recorded in
 [ARCHITECTURE_DECISIONS.md](ARCHITECTURE_DECISIONS.md#adr-1-internal-integration-via-a-pull-event-feed).
 
@@ -16,6 +19,8 @@ decision is recorded in
 | backend 3.21.0 | Adds `order.reservation-expired` and the internal `notification.requested`, accepts the `NOTIFICATION` service token, and stores `span_id` (Flyway V24) so every event carries `spanId` |
 | notification-service 1.0.0 | Consumes every webhook-eligible type and `notification.requested` |
 | backend 3.23.0 and the 1.7.0 / 1.4.0 / 1.1.0 services | Optional broker transport: the same events through ActiveMQ Artemis ([EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md)); the feed keeps being served and stays the default |
+| backend-rs 1.0.0 and the `-rs` services | The Rust ports keep the feed, its tables and the broker queues unchanged |
+| backend-rs 1.2.0, delivery-service 1.0.0 | Accepts the `Delivery` service token; delivery-service consumes `order.paid`, `shipment.shipped`, `order.cancelled` and `shipment.delivered` |
 
 ## Producer: the backend
 

@@ -19,8 +19,9 @@
 #   payment-service ── toxiproxy:24001 ──┼─ backend   warehouse ─ toxiproxy:25432 ┼─ postgres
 #   notification ───── toxiproxy:34001 ──┘            payment ─── toxiproxy:35432 ┤
 #                                                     notification ─ toxiproxy:45432 ┘
-#   backend ────────── toxiproxy:14005 ─── warehouse-service:4003  (stock commands,
-#                                          backend 3.22.0+; older backends ignore it)
+#   backend ────────── toxiproxy:14005 ─── warehouse-service:4003  (stock commands)
+#
+# delivery-service and llm-service are not proxied: their links stay direct.
 #   backend ────────── toxiproxy:16161 ─┐
 #   warehouse ──────── toxiproxy:26161 ─┼─ activemq:61616  (broker transport and the
 #   payment ────────── toxiproxy:36161 ─┤                   full profile's emails; no
@@ -52,10 +53,10 @@ services:
   backend:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:15432/testdb
-      # Reservation expiry (backend 3.21.0+): shorten it for the expiry exercises,
+      # Reservation expiry: shorten it for the expiry exercises,
       # e.g. ORDERS_RESERVATION_TTL=PT2M scripts/chaos up lightweight.
       ORDERS_RESERVATION_TTL: ${ORDERS_RESERVATION_TTL:-PT30M}
-      # Stock commands to warehouse-service (backend 3.22.0+): warehouse-down and
+      # Stock commands to warehouse-service: warehouse-down and
       # warehouse-slow break this link.
       WAREHOUSE_URL: http://toxiproxy:14005
       SPRING_ARTEMIS_BROKER_URL: tcp://toxiproxy:16161
@@ -67,7 +68,7 @@ services:
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://toxiproxy:25432/testdb?currentSchema=warehouse
       BACKEND_BASE_URL: http://toxiproxy:14001
-      # Reservation reaper (warehouse-service 1.6.0+): shorten it for Exercises 7
+      # Reservation reaper: shorten it for Exercises 7
       # and 9, e.g. WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT=PT20S scripts/chaos up.
       WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT: ${WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT:-PT2M}
       WAREHOUSE_RESERVATION_REAPER_INTERVAL: ${WAREHOUSE_RESERVATION_REAPER_INTERVAL:-PT30S}

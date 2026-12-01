@@ -24,6 +24,9 @@ source disagree, the source wins:
 | Backend rules | `backend-rs/docs/contract/` (REST, protocols, data and config), the original Java backend's `test-secure-backend/docs/COMMERCE_AND_FULFILMENT.md` (archived) and the OpenAPI document |
 | warehouse-service rules | `warehouse-service-rs/README.md` and [the contract](reference/WAREHOUSE_SERVICE_CONTRACT.md) |
 | payment-service rules | `payment-service-rs/README.md` and [the contract](reference/PAYMENT_SERVICE_CONTRACT.md) |
+| notification-service rules | `notification-service-rs/README.md` and [the contract](reference/NOTIFICATION_SERVICE_CONTRACT.md) |
+| delivery-service rules | `delivery-service-rs/README.md` and [the contract](reference/DELIVERY_SERVICE_CONTRACT.md) |
+| llm-service rules | `llm-service-rs/README.md` and [the contract](reference/LLM_SERVICE_CONTRACT.md) |
 | Live API shape | The OpenAPI documents in [Swagger UI](operations/api-explorers.md) |
 
 ## Conventions

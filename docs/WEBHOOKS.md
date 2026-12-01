@@ -27,7 +27,7 @@ Deployment: both backends and both payment-services receive their site's
 characters and distinct from every service token). The lightweight and full
 profiles use a fixed local default.
 
-## User webhooks (notification-service 1.0.0; backend 3.15.0 to 3.20.x)
+## User webhooks (notification-service)
 
 User webhooks moved from the backend to **notification-service** with backend
 3.21.0 and notification-service 1.0.0

@@ -28,13 +28,19 @@ an HTTP API changes that connection while traffic flows:
   (data stops; the connection hangs or closes after a delay) or `reset_peer`
   (TCP reset). A toxic can hit only a share of the connections (`toxicity`).
 
-The services do not know about it. The overlay only changes three settings:
+The services do not know about it. The overlay only changes a few settings:
 `BACKEND_BASE_URL` (how warehouse-, payment- and notification-service reach the
 backend), `WAREHOUSE_URL` (how the backend reaches warehouse-service for stock
-commands, backend 3.22.0+) and `SPRING_DATASOURCE_URL` (how each service reaches
-PostgreSQL). The gateway keeps talking to every service directly, so your
-browser, Swagger and curl always reach the services; only the links *between*
-them break.
+commands), `SPRING_DATASOURCE_URL` (how each service reaches PostgreSQL) and,
+with a broker, `SPRING_ARTEMIS_BROKER_URL`. The gateway keeps talking to every
+service directly, so your browser, Swagger and curl always reach the services;
+only the links *between* them break. delivery-service and llm-service are not
+proxied: their links stay direct.
+
+**Version notes.** "Needs backend 3.22.0" and similar notes below name the
+original Java releases that introduced a behaviour. The pinned Rust images
+(backend-rs 1.x and the `-rs` services) keep all of it, so every exercise runs
+on the current stack.
 
 ## Topology
 
@@ -75,7 +81,7 @@ flowchart LR
 | `warehouse-to-backend` | `toxiproxy:14001` | `backend:4001` | warehouse-service `BACKEND_BASE_URL` |
 | `payment-to-backend` | `toxiproxy:24001` | `backend:4001` | payment-service `BACKEND_BASE_URL` |
 | `notification-to-backend` | `toxiproxy:34001` | `backend:4001` | notification-service `BACKEND_BASE_URL` |
-| `backend-to-warehouse` | `toxiproxy:14005` | `warehouse-service:4003` | backend `WAREHOUSE_URL` (stock commands; backend 3.22.0+, older backends never call warehouse) |
+| `backend-to-warehouse` | `toxiproxy:14005` | `warehouse-service:4003` | backend `WAREHOUSE_URL` (stock commands) |
 | `backend-to-postgres` | `toxiproxy:15432` | `postgres:5432` | backend `SPRING_DATASOURCE_URL` |
 | `warehouse-to-postgres` | `toxiproxy:25432` | `postgres:5432` | warehouse-service `SPRING_DATASOURCE_URL` |
 | `payment-to-postgres` | `toxiproxy:35432` | `postgres:5432` | payment-service `SPRING_DATASOURCE_URL` |

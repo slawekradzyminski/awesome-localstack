@@ -3,13 +3,14 @@
 [awesome-localstack-e2e-tests](https://github.com/slawekradzyminski/awesome-localstack-e2e-tests)
 is the reference Playwright implementation for this stack. It tests payments,
 gift cards and loyalty points, VAT and currencies, product search, carrier
-tracking and user webhooks, through the API, the browser and journeys that
+tracking, courier deliveries (delivery-service and its micro-frontend) and
+user webhooks, through the API, the browser and journeys that
 cross every service. The repository is public:
 [awesome-localstack-e2e-tests](https://github.com/slawekradzyminski/awesome-localstack-e2e-tests).
 
 ## What it covers
 
-822 tests: 597 API, 219 UI and 6 journeys, run in about four minutes with 4 workers on a laptop.
+855 tests across the API, UI and journey projects (the delivery tests among them), run in about four minutes with 4 workers on a laptop.
 On its first full run the suite found 11 bugs in four services. Among them were
 connection-pool deadlocks in payment-service and warehouse-service under concurrent
 requests, and an event retention job that never deleted anything. All 11 were fixed in

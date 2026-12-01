@@ -26,9 +26,9 @@ x-backend: &backend
     SECURITY_RATE_LIMIT_QR_USER_CAPACITY: "12000"
     SECURITY_RATE_LIMIT_OLLAMA_USER_CAPACITY: "4000"
     SECURITY_RATE_LIMIT_OLLAMA_IP_CAPACITY: "4000"
-    # warehouse-service owns the stock ledger (backend 3.22.0+): each backend calls
-    # its own warehouse with the backend token and accepts its calls with the
-    # warehouse token. Older backends ignore WAREHOUSE_URL and BACKEND_SERVICE_TOKEN.
+    # warehouse-service owns the stock ledger: each backend calls its own
+    # warehouse with the backend token and accepts its calls with the
+    # warehouse token.
     WAREHOUSE_URL: http://warehouse-service:4003
     WAREHOUSE_SERVICE_TOKEN: compat-warehouse-service-token
     BACKEND_SERVICE_TOKEN: compat-backend-service-token

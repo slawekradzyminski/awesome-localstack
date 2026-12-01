@@ -1,9 +1,11 @@
 # Notifications
 
-**notification-service** (port 4005, from backend 3.21.0) reacts to commerce
-events: it sends user webhooks and the customer's commerce emails. It never
-receives a call from the backend; it reads the backend's
-[event feed](../reference/EVENT_FEED.md) every 5 seconds.
+**notification-service** (port 4005) reacts to commerce events: it sends user
+webhooks and the customer's commerce emails. It never receives a call from the
+backend; it reads the backend's [event feed](../reference/EVENT_FEED.md) every
+5 seconds, or its own Artemis queue with the
+[broker transport](../operations/event-broker.md) (full profile and
+production).
 
 ```mermaid
 flowchart LR
@@ -17,7 +19,7 @@ flowchart LR
 
 | What | Endpoint | Notes |
 | --- | --- | --- |
-| Webhooks and inboxes | `/api/v1/webhooks`, `/api/v1/webhook-inboxes`, `GET /api/v1/admin/webhooks` | Same API as backend 3.20.1; see [User webhooks](webhooks.md) |
+| Webhooks and inboxes | `/api/v1/webhooks`, `/api/v1/webhook-inboxes`, `GET /api/v1/admin/webhooks` | Same API the backend served before the split; see [User webhooks](webhooks.md) |
 | My commerce emails | `GET /api/v1/notifications/emails?page&size` | Newest first, recipient masked; admins may pass `username` |
 | Local outbox | `GET /api/v1/local/notifications/outbox` | Lightweight profile and the aitesters sandbox (key-protected there) |
 | OpenAPI | `/notification/v3/api-docs` | |

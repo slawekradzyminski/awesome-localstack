@@ -5,6 +5,10 @@ stock reservations with a time limit, the notification-service, multiple
 warehouses, the fault-injection lab and distributed tracing. Every repository
 implements its side of this file; a change to a contract is made here first.
 
+The versions below are the original Java releases that introduced each part;
+the Rust ports that run today (backend-rs and the `-rs` services) keep these
+contracts unchanged.
+
 | Release | Adds |
 | --- | --- |
 | backend 3.21.0 | Reservation expiry, `notification.requested` feed events, `NOTIFICATION` service caller, webhook export, `webhooks.enabled` flag, OpenTelemetry tracing (off by default), `spanId` on feed events |

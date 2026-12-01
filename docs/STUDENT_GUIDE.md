@@ -11,11 +11,16 @@ Its goal is to give you a fast local environment with:
 - warehouse-service (shipments, tracking, returns, suppliers and purchase orders)
 - payment-service (card payments with test cards)
 - notification-service (user webhooks and the customer's commerce emails)
-- PostgreSQL shared by the backend, warehouse-service, payment-service and
-  notification-service
-- a gateway that serves the frontend, the four APIs and the static product images
+- delivery-service (last-mile courier deliveries and the delivery tracking
+  micro-frontend)
+- llm-service (the LLM generate and chat API, in front of the mocked model)
+- PostgreSQL shared by the backend, warehouse-service, payment-service,
+  notification-service and delivery-service
+- a gateway that serves the frontend, the APIs and the static product images
 - the documentation wiki (`/docs/`)
 - a mocked LLM
+
+Every application service except the frontend is a small Rust binary.
 
 The lightweight profile uses `ollama-mock` and expects the `qwen3.5:2b` request model.
 
@@ -33,11 +38,17 @@ Use that URL for:
 - payment API (`/api/v1/payments`), routed by the gateway
 - notification API (`/api/v1/webhooks`, `/api/v1/webhook-inboxes`,
   `/api/v1/notifications/emails`), routed by the gateway
+- deliveries API (courier, order delivery tracking: `/api/v1/deliveries`,
+  `/api/v1/orders/{id}/delivery`), routed by the gateway to delivery-service;
+  in the frontend these are the `/deliveries` and `/orders/:id/delivery` pages
+- LLM generation and chat (`/api/v1/ollama/generate`, `/api/v1/ollama/chat`,
+  `/api/v1/ollama/chat/tools...`), routed by the gateway to llm-service; other
+  `/api/v1/ollama/...` paths are still served by the backend
 - Swagger UI and the OpenAPI documents
 - the documentation wiki (`/docs/`)
 - product images
 
-Do not think in terms of “frontend on one port and backend on another port” for normal usage. The gateway on `8081` is the intended entrypoint; the backend, warehouse-service, payment-service and notification-service are not published on host ports.
+Do not think in terms of “frontend on one port and backend on another port” for normal usage. The gateway on `8081` is the intended entrypoint; the backend, warehouse-service, payment-service, notification-service, delivery-service and llm-service are not published on host ports.
 
 Only one other host port is published:
 
@@ -56,15 +67,20 @@ flowchart TB
     G --> W[warehouse-service]
     G --> PS[payment-service]
     G --> NS[notification-service]
+    G --> DS[delivery-service]
+    G -- "Ollama paths" --> L[llm-service]
     B -- "stock commands" --> W
     W -. "events + stock pushes" .-> B
     PS -. "events" .-> B
     NS -. "events" .-> B
+    DS -. "events" .-> B
+    L -- "users, prompts, products" --> B
     B --> P[(PostgreSQL)]
     W --> P
     PS --> P
     NS --> P
-    B --> O[Ollama Mock<br/>localhost:11434]
+    DS --> P
+    L --> O[Ollama Mock<br/>localhost:11434]
 ```
 
 The gateway sends fulfilment paths (`/api/v1/warehouse/...`, returns, suppliers,
@@ -72,19 +88,21 @@ purchase orders, order shipments and tracking) to warehouse-service, payment
 paths (`/api/v1/payments`, `/api/v1/admin/payments`,
 `/api/v1/orders/{id}/payments`) to payment-service, webhook and notification
 paths (`/api/v1/webhooks`, `/api/v1/webhook-inboxes`, `/api/v1/notifications/`,
-`/api/v1/local/notifications/`) to notification-service and everything else
-under `/api/v1/` to the backend. All four services accept the same JWT from
-`POST /api/v1/users/signin`.
+`/api/v1/local/notifications/`) to notification-service, delivery paths
+(`/api/v1/deliveries`, `/api/v1/orders/{id}/delivery`) and the tracking
+micro-frontend (`/mfe/delivery/remote.js`) to delivery-service, the four Ollama
+endpoints to llm-service and everything else under `/api/v1/` to the backend.
+Every service accepts the same JWT from `POST /api/v1/users/signin`.
 
 Behind the gateway the services also talk to each other:
 
-- **warehouse-service owns the stock** (backend 3.22.0 and later). The backend
+- **warehouse-service owns the stock.** The backend
   keeps a read copy of each product's quantity for product pages, search and
   the cart, but checkout, admin stock adjustments and new products go to
   warehouse-service synchronously. Without warehouse-service, checkout answers
   `503`.
-- **Events flow from the backend.** warehouse-, payment- and
-  notification-service read the backend's commerce events (order paid,
+- **Events flow from the backend.** warehouse-, payment-, notification- and
+  delivery-service read the backend's commerce events (order paid,
   cancelled, shipped...) by polling its event feed every 5 seconds. That is
   why refunds, shipment cancellations, webhooks and restored stock appear a
   few seconds after the change, not at once. The
@@ -121,15 +139,19 @@ Long-running services, expected state `Up`:
 - `frontend`
 - `gateway`
 - `ollama-mock`
-- `postgres` (`healthy`, shared by the backend and the three services)
+- `postgres` (`healthy`, shared by the backend and four services)
 - `warehouse-service` (`healthy`, fulfilment, tracking, returns and purchasing)
 - `payment-service` (`healthy`, card payments)
 - `notification-service` (`healthy`, webhooks and commerce emails)
+- `delivery-service` (`healthy`, courier deliveries and the tracking micro-frontend)
+- `llm-service` (`healthy`, the LLM generate and chat API)
 - `docs` (`healthy` after about 30 seconds, the documentation wiki)
 
 One-shot setup container, expected state `Exited (0)`:
 
-- `postgres-roles` creates the warehouse, payment and notification database roles
+- `postgres-roles` creates the warehouse, payment, notification and delivery database roles
+
+That is 11 services `Up` and one `Exited (0)`.
 
 `Exited (0)` is correct for it. Without `-a`, `docker compose ps` hides it.
 
@@ -152,11 +174,13 @@ Useful lightweight URLs:
 
 - frontend login: `http://localhost:8081/login`
 - documentation wiki (how every service and flow works): `http://localhost:8081/docs/`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - backend OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
 - notification OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
+- delivery OpenAPI JSON: `http://localhost:8081/delivery/v3/api-docs`
+- courier delivery of an order (signed in): `http://localhost:8081/orders/{id}/delivery`
 - your commerce emails (signed in): `http://localhost:8081/api/v1/notifications/emails`
 - commerce emails of everyone, as sent (lightweight only): `http://localhost:8081/api/v1/local/notifications/outbox`
 - GraphiQL: `http://localhost:8081/api/v1/graphiql`
@@ -210,10 +234,10 @@ Expected:
 Important:
 
 - Swagger requests should go to `http://localhost:8081/...`
-- The "Select a definition" dropdown (top right) switches between the backend
-  API, "Warehouse service" (shipments, tracking, returns, suppliers, purchase
-  orders) and "Payment service" (card payments). The notification-service
-  document is at `/notification/v3/api-docs`.
+- The "Select a definition" dropdown (top right) switches between "Backend",
+  "Payment service" (card payments), "Warehouse service" (shipments, tracking,
+  returns, suppliers, purchase orders), "Notification service" (webhooks and
+  commerce emails) and "Delivery service" (courier deliveries).
   All use the same bearer token from `POST /api/v1/users/signin`; authorize
   again after switching definitions. The warehouse endpoints need the
   `warehouse` or `admin` user, or a client token for your own returns.
@@ -227,11 +251,12 @@ curl -i http://localhost:8081/v3/api-docs
 curl -i http://localhost:8081/warehouse/v3/api-docs
 curl -i http://localhost:8081/payment/v3/api-docs
 curl -i http://localhost:8081/notification/v3/api-docs
+curl -i http://localhost:8081/delivery/v3/api-docs
 ```
 
 Expected:
 
-- HTTP `200` for all four
+- HTTP `200` for all five
 
 ### 4. API Sign-In Works
 
@@ -303,15 +328,15 @@ These `curl` requests verify container and gateway availability only.
 
 Usually means:
 
-- backend, warehouse-service, payment-service or notification-service is still
-  starting
+- backend, warehouse-service, payment-service, notification-service,
+  delivery-service or llm-service is still starting
 - they are ready within seconds once PostgreSQL is up
 
 What to do:
 
 ```bash
 docker compose -f lightweight-docker-compose.yml ps -a
-docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service gateway
+docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service delivery-service llm-service gateway
 ```
 
 ### Checkout Answers `503 Inventory service unavailable`
@@ -336,7 +361,7 @@ Desktop at least 4 GB, then run:
 
 ```bash
 docker compose -f lightweight-docker-compose.yml up -d
-docker compose -f lightweight-docker-compose.yml logs -f postgres-roles warehouse-service payment-service notification-service
+docker compose -f lightweight-docker-compose.yml logs -f postgres-roles warehouse-service payment-service notification-service delivery-service
 ```
 
 ### `port is already allocated`
@@ -380,8 +405,7 @@ curl -i http://localhost:8081/warehouse/v3/api-docs
 ```
 
 Both documents' `servers[0].url` should be `http://localhost:8081`, not
-`http://localhost:4001` and not `http://localhost` (backend 3.14.1 and
-warehouse-service 1.1.1 or later). A 404 for the "Warehouse service" or "Payment service" definition
+`http://localhost:4001` and not `http://localhost`. A 404 for the "Warehouse service" or "Payment service" definition
 means Swagger UI was opened on the backend port directly instead of through the
 gateway on 8081.
 
@@ -394,8 +418,12 @@ docker compose -f lightweight-docker-compose.yml ps -a
 curl -i -X POST http://localhost:11434/api/generate \
   -H 'Content-Type: application/json' \
   -d '{"model":"qwen3.5:2b","prompt":"hello"}'
-docker compose -f lightweight-docker-compose.yml logs -f ollama-mock
+docker compose -f lightweight-docker-compose.yml logs -f ollama-mock llm-service
 ```
+
+The mock on `11434` answers the raw Ollama API. The app's own LLM pages call
+`/api/v1/ollama/...` on 8081, which the gateway sends to llm-service; when the
+mock answers but the app does not, check `llm-service`.
 
 ### You Switched Profiles And Docker Still Looks Confused
 
@@ -415,7 +443,7 @@ docker compose -f lightweight-docker-compose.yml up -d
 Backend, warehouse-service, payment-service and gateway:
 
 ```bash
-docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service gateway
+docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service delivery-service llm-service gateway
 ```
 
 All lightweight services:
@@ -462,39 +490,40 @@ currencies and webhooks.
   `GET /api/v1/currencies` and `GET /api/v1/currencies/convert` (admins change
   rates under `/api/v1/admin/vat-rates` and `/api/v1/admin/currencies`).
 - **Webhooks and the inbox:** subscribe to order and shipment events under
-  `/api/v1/webhooks` (served by notification-service from backend 3.21.0).
+  `/api/v1/webhooks` (served by notification-service).
   Without a public receiver, create a built-in inbox, subscribe with its
   `inbox://<token>` URL, send `POST /api/v1/webhooks/{id}/test` and read the
   signed request back through the API. Deliveries arrive up to 5 seconds after the
   change (they come from the event feed; about one second with the
   [broker option](#optional-event-broker)). Details: [WEBHOOKS.md](WEBHOOKS.md).
-- **Stock reservations with a time limit (backend 3.21.0):** a new order holds
+- **Stock reservations with a time limit:** a new order holds
   its stock until `reservationExpiresAt` (30 minutes); unpaid orders are then
   cancelled with reason `RESERVATION_EXPIRED` and the stock returns. Admins can
   expire a hold at once with
   `POST /api/v1/admin/orders/{id}/expire-reservation`.
-- **Stock owned by warehouse-service (backend 3.22.0, warehouse-service
-  1.6.0):** checkout reserves stock in warehouse-service; a cancelled or
+- **Stock owned by warehouse-service:** checkout reserves stock in warehouse-service; a cancelled or
   expired order gets its stock back a few seconds later, once warehouse-service
   has processed the cancellation and pushed the new quantity to the backend.
   Tests that check the stock right after a cancel should poll for it. The stock
   history (`GET /api/v1/admin/inventory/{productId}/movements`) is read from
   warehouse-service.
-- **Split shipments (warehouse-service 1.5.0):** an order whose products are
+- **Split shipments:** an order whose products are
   stocked in different warehouses ships as several parcels;
   `GET /api/v1/orders/{id}/shipments` lists them with `locationCode` and
   `parcelIndex`.
-- **Commerce emails (notification-service 1.0.0):**
+- **Commerce emails:**
   `GET /api/v1/notifications/emails` lists your payment, shipping, loyalty and
   gift card emails; account emails (password reset) stay in the backend.
+- **Courier deliveries:** every paid order gets a delivery in delivery-service
+  (`GET /api/v1/orders/{id}/delivery`); a simulated courier moves it every 15
+  seconds after the warehouse ships. The order page links to **Courier delivery
+  status**, a micro-frontend that delivery-service serves itself. Test controls
+  (`POST /api/v1/deliveries/{id}/courier/advance`, a scripted outcome, pause)
+  make it deterministic. Details:
+  [DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md).
 
-These features need backend 3.15.0, warehouse-service 1.2.0, payment-service
-1.0.0 and frontend 3.12.0; the reservation, parcel and notification items need
-backend 3.21.0, warehouse-service 1.5.0, notification-service 1.0.0 and
-frontend 3.15.0; warehouse-owned stock needs backend 3.22.0 and
-warehouse-service 1.6.0; the broker option needs backend 3.23.0,
-warehouse-service 1.7.0, payment-service 1.4.0 and notification-service 1.1.0
-(see [CONTAINER_RELEASES.md](CONTAINER_RELEASES.md)).
+The pinned images of every profile have all these features (see
+[CONTAINER_RELEASES.md](CONTAINER_RELEASES.md)).
 
 ## Optional: Event Broker
 

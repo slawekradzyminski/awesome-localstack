@@ -32,20 +32,27 @@ That gateway is the intended public surface for:
 - notification-service API (user webhooks, webhook inboxes, commerce email log,
   local notification outbox; see
   [Notification-service routes](#notification-service-routes))
-- Swagger UI under `/swagger-ui/...`, with a definition dropdown for the backend
-  (JSON and YAML), "Warehouse service", "Payment service" and "Notification service"
+- delivery-service API and its tracking micro-frontend (see
+  [Delivery-service routes](#delivery-service-routes))
+- the four Ollama endpoints, served by llm-service (see
+  [LLM-service routes](#llm-service-routes))
+- Swagger UI under `/swagger-ui/...`, with a definition dropdown: "Backend",
+  "Payment service", "Warehouse service", "Notification service" and
+  "Delivery service" (the backend's `/v3/api-docs.yaml` is still served, but
+  not listed)
 - OpenAPI under `/v3/api-docs` (backend), `/warehouse/v3/api-docs`
-  (warehouse-service), `/payment/v3/api-docs` (payment-service) and
-  `/notification/v3/api-docs` (notification-service)
+  (warehouse-service), `/payment/v3/api-docs` (payment-service),
+  `/notification/v3/api-docs` (notification-service) and
+  `/delivery/v3/api-docs` (delivery-service)
 - actuator under `/actuator/...`
 - traffic WebSocket under `/api/v1/ws-traffic`
 - static images under `/images/...`
 
 ## Mermaid Diagrams
 
-In every profile warehouse-, payment- and notification-service also call the
-backend's `/internal/v1` API; those calls are left out of the diagrams to keep
-them readable.
+In every profile warehouse-, payment-, notification-, delivery- and
+llm-service also call the backend's `/internal/v1` API; those calls are left
+out of the diagrams to keep them readable.
 
 ### Lightweight
 
@@ -57,11 +64,14 @@ flowchart TB
     G -->|warehouse + tracking paths| W[Warehouse Service<br/>internal 4003]
     G -->|payment paths| PS[Payment Service<br/>internal 4004]
     G -->|webhook + notification paths| NS[Notification Service<br/>internal 4005<br/>local outbox]
-    B --> O[Ollama Mock 11434]
+    G -->|delivery paths + /mfe/delivery/| DS[Delivery Service<br/>internal 4006]
+    G -->|four Ollama paths| L[LLM Service<br/>internal 4007]
+    L --> O[Ollama Mock 11434]
     B --> DB[(PostgreSQL, tmpfs)]
     W --> DB
     PS --> DB
     NS --> DB
+    DS --> DB
 ```
 
 ### Full
@@ -74,13 +84,17 @@ flowchart TB
     G -->|warehouse + tracking paths| W[Warehouse Service<br/>internal 4003]
     G -->|payment paths| PS[Payment Service<br/>internal 4004]
     G -->|webhook + notification paths| NS[Notification Service<br/>internal 4005]
+    G -->|delivery paths + /mfe/delivery/| DS[Delivery Service<br/>internal 4006]
+    G -->|four Ollama paths| L[LLM Service<br/>internal 4007]
     B --> DB[(Postgres 5432)]
     W --> DB
     PS --> DB
     NS --> DB
+    DS --> DB
     B --> MQ[ActiveMQ 8161/61616/5672] --> C[Consumer 4002] --> M[Mailpit 8025/1025]
     NS --> MQ
-    B --> O[Ollama 11434]
+    MQ -->|commerce events| DS
+    L --> O[Ollama/DMR adapter 11434]
 ```
 
 Opt-in fault-injection lab (`-f docker-compose.chaos.yml` or `scripts/chaos up`,
@@ -95,7 +109,7 @@ flowchart LR
     T --> B[backend]
     T --> DB[(postgres)]
     B --> T
-    S[backend, warehouse,<br/>payment, notification] -->|OTLP 4318| J[Jaeger<br/>UI 127.0.0.1:16686]
+    S[backend, warehouse,<br/>payment, notification, llm] -->|OTLP 4318| J[Jaeger<br/>UI 127.0.0.1:16686]
 ```
 
 ### Server
@@ -110,13 +124,17 @@ flowchart TB
     G -->|warehouse paths| W[Warehouse Service<br/>internal, 160 MiB]
     G -->|payment paths| PS[Payment Service<br/>internal, 160 MiB]
     G -->|webhook + notification paths| NS[Notification Service<br/>internal, 160 MiB]
+    G -->|delivery paths| DS[Delivery Service<br/>internal, 64 MiB]
+    G -->|Ollama paths| L[LLM Service<br/>internal, 64 MiB]
     B --> DB[(Postgres internal)]
     W -->|schema warehouse| DB
     PS -->|schema payment| DB
     NS -->|schema notification| DB
+    DS -->|schema delivery| DB
     B --> MQ[ActiveMQ internal] --> C[Consumer internal] --> MH[Mailpit private]
     NS --> MQ
-    B --> O[Ollama Mock internal]
+    MQ -->|commerce events| DS
+    L --> O[Ollama Mock internal]
 ```
 
 `aitesters.byst.re` (same gateway, separate sandbox services):
@@ -129,12 +147,15 @@ flowchart TB
     G -->|warehouse paths| AW[Aitesters Warehouse Service]
     G -->|payment paths| APS[Aitesters Payment Service]
     G -->|webhook + notification paths| ANS[Aitesters Notification Service<br/>local outbox]
+    G -->|delivery paths| ADS[Aitesters Delivery Service]
+    G -->|Ollama paths| AL[Aitesters LLM Service]
     AB --> LO[Local email outbox]
-    AB --> O[Ollama Mock, shared]
+    AL --> O[Ollama Mock, shared]
     AB --> APG[(aitesters-postgres)]
     AW -->|schema warehouse| APG
     APS -->|schema payment| APG
     ANS -->|schema notification| APG
+    ADS -->|schema delivery| APG
 ```
 
 ## Full Profile
@@ -160,11 +181,12 @@ docker compose -f docker-compose.yml down
 Recommended app URLs:
 
 - frontend: `http://localhost:8081/login`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `http://localhost:8081/delivery/v3/api-docs`
 - public parcel tracking: `http://localhost:8081/api/v1/tracking/{trackingNumber}`
 - sign in API: `http://localhost:8081/api/v1/users/signin`
 - Toxiproxy API (with the [fault-injection lab](FAULT_INJECTION_LAB.md), `scripts/chaos up`): `http://127.0.0.1:8474`
@@ -184,13 +206,16 @@ Published host ports:
 | Mailpit UI | `http://localhost:8025/` | Dev inbox UI |
 | Mailpit SMTP | `localhost:1025` | SMTP sink |
 | Consumer metrics | `http://localhost:4002/actuator/prometheus` | Direct metrics |
-| Ollama | `http://localhost:11434/api/tags` | Raw model API |
+| Ollama | `http://localhost:11434/api/tags` | Raw model API (Docker Model Runner adapter) |
+
 What is internal only:
 
 - backend raw port `4001`
 - warehouse-service raw port `4003`
 - payment-service raw port `4004`
 - notification-service raw port `4005`
+- delivery-service raw port `4006`
+- llm-service raw port `4007`
 - frontend raw port `80`
 
 ## Lightweight Profile
@@ -214,11 +239,12 @@ docker compose -f lightweight-docker-compose.yml down
 Recommended app URLs:
 
 - frontend: `http://localhost:8081/login`
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `http://localhost:8081/delivery/v3/api-docs`
 - public parcel tracking: `http://localhost:8081/api/v1/tracking/{trackingNumber}`
 - sign in API: `http://localhost:8081/api/v1/users/signin`
 - Toxiproxy API (with the [fault-injection lab](FAULT_INJECTION_LAB.md), `scripts/chaos up`): `http://127.0.0.1:8474`
@@ -232,6 +258,7 @@ Published host ports:
 | --- | --- | --- |
 | Gateway | `http://localhost:8081` | Main app entrypoint |
 | Ollama mock | `http://localhost:11434` | Mocked LLM API |
+
 What is not included:
 
 - Postgres
@@ -249,6 +276,7 @@ Application password-login users:
 | Client | `client` | `client` |
 | Client | `client2` | `client2` |
 | Client | `client3` | `client3` |
+| Warehouse | `warehouse` | `warehouse` |
 
 SSO, the mocked Google/GitHub social login and Keycloak (port `8082`) were
 removed from every profile on 2026-11-12 (backend 3.18.0 and frontend 3.13.0 have
@@ -260,6 +288,8 @@ What is internal only:
 - warehouse-service raw port `4003`
 - payment-service raw port `4004`
 - notification-service raw port `4005`
+- delivery-service raw port `4006`
+- llm-service raw port `4007`
 - frontend raw port `80`
 
 ## Server Profile
@@ -285,12 +315,14 @@ Recommended public URLs:
 Stable public playground:
 
 - frontend: `https://awesome.byst.re/login`
-- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `https://awesome.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://awesome.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://awesome.byst.re/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `https://awesome.byst.re/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `https://awesome.byst.re/delivery/v3/api-docs`
 - public parcel tracking: `https://awesome.byst.re/api/v1/tracking/{trackingNumber}`
+- public courier tracking: `https://awesome.byst.re/api/v1/deliveries/track/{trackingCode}`
 - sign in API: `https://awesome.byst.re/api/v1/users/signin`
 - authenticated email events: `https://awesome.byst.re/api/v1/users/me/email-events`
 - images through gateway: `https://awesome.byst.re/images/iphone.png`
@@ -298,11 +330,12 @@ Stable public playground:
 Disposable API/UI testing sandbox:
 
 - frontend: `https://aitesters.byst.re/login`
-- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `https://aitesters.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://aitesters.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://aitesters.byst.re/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `https://aitesters.byst.re/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `https://aitesters.byst.re/delivery/v3/api-docs`
 - sign in API: `https://aitesters.byst.re/api/v1/users/signin`
 - local email outbox: `https://aitesters.byst.re/api/v1/local/email/outbox`
 - images through gateway: `https://aitesters.byst.re/images/iphone.png`
@@ -356,12 +389,16 @@ Not published on the host:
 - warehouse-service `4003`
 - payment-service `4004`
 - notification-service `4005`
+- delivery-service `4006`
+- llm-service `4007`
 - frontend `80`
 - aitesters-backend `4001`
 - aitesters-frontend `80`
 - aitesters-warehouse-service `4003`
 - aitesters-payment-service `4004`
 - aitesters-notification-service `4005`
+- aitesters-delivery-service `4006`
+- aitesters-llm-service `4007`
 - ollama-mock `11434`
 
 Special behavior:
@@ -370,7 +407,7 @@ Special behavior:
 - `https://awesome.byst.re/mailpit/api/v1/messages` is blocked with `404`
 - `https://awesome.byst.re/mailpit/` is blocked with `404`
 - Mailpit remains available only through SSH tunnelling to remote `127.0.0.1:8025`
-- `aitesters.byst.re` runs the current backend image with the Spring `aitesters` profile
+- `aitesters.byst.re` runs the current backend image with the `aitesters` profile (`SPRING_PROFILES_ACTIVE`, a name kept for compatibility)
 - its frontend is the same current frontend image used by `awesome.byst.re`
 - `aitesters.byst.re` uses its own `aitesters-postgres` (Flyway migrations, like production) and seeded local demo users, including the demo admin; the daily reset starts it from a fresh volume
 - `aitesters.byst.re` exposes local/test helpers such as `/api/v1/local/email/outbox` by design
@@ -379,13 +416,15 @@ Special behavior:
   both sites from outside; the deploy's verify role requests the public login
   and OpenAPI routes of both sites
 - `aitesters.byst.re` has its own `aitesters-warehouse-service`,
-  `aitesters-payment-service` and `aitesters-notification-service` on
-  `aitesters-postgres`, with their own tokens, webhook secret and encryption
+  `aitesters-payment-service`, `aitesters-notification-service`,
+  `aitesters-delivery-service` (on `aitesters-postgres`) and
+  `aitesters-llm-service`, with their own tokens, webhook secret and encryption
   key, so sandbox tokens and data never reach the stable site; its commerce
   emails stay in `/api/v1/local/notifications/outbox` (same key as the
   backend's local outbox)
 - `/internal/` returns `404` on every host; the backend internal API is reachable
-  only from warehouse-, payment- and notification-service on the Compose network
+  only from warehouse-, payment-, notification-, delivery- and llm-service on
+  the Compose network
 - there is no metrics stack in production (lean monitoring phase C); the host
   watchdog (`awesome-watchdog.timer`) reports unhealthy, exited or missing
   containers, OOM kills, disk, memory and backup problems to a Vault-configured
@@ -402,6 +441,8 @@ profiles) handles:
 - [warehouse-service routes](#warehouse-service-routes) -> warehouse-service
 - [payment-service routes](#payment-service-routes) -> payment-service
 - [notification-service routes](#notification-service-routes) -> notification-service
+- [delivery-service routes](#delivery-service-routes) -> delivery-service
+- [LLM-service routes](#llm-service-routes) -> llm-service
 - `/internal/` -> `404`
 - `/api/v1/` -> backend
 - any other `/api` path (`= /api`, `/api/`) -> `404` JSON `{"message":"Not found"}`
@@ -421,6 +462,8 @@ For `awesome.byst.re`:
 - [warehouse-service routes](#warehouse-service-routes) -> warehouse-service
 - [payment-service routes](#payment-service-routes) -> payment-service
 - [notification-service routes](#notification-service-routes) -> notification-service
+- [delivery-service routes](#delivery-service-routes) -> delivery-service
+- [LLM-service routes](#llm-service-routes) -> llm-service
 - `/internal/` -> `404`
 - `/api/v1/` -> backend
 - any other `/api` path (`= /api`, `/api/`) -> `404` JSON `{"message":"Not found"}`
@@ -437,6 +480,8 @@ For `aitesters.byst.re`:
 - [warehouse-service routes](#warehouse-service-routes) -> aitesters-warehouse-service
 - [payment-service routes](#payment-service-routes) -> aitesters-payment-service
 - [notification-service routes](#notification-service-routes) -> aitesters-notification-service
+- [delivery-service routes](#delivery-service-routes) -> aitesters-delivery-service
+- [LLM-service routes](#llm-service-routes) -> aitesters-llm-service
 - `/internal/` -> `404`
 - `/api/v1/` -> aitesters-backend
 - any other `/api` path (`= /api`, `/api/`) -> `404` JSON `{"message":"Not found"}`
@@ -509,6 +554,45 @@ The backend keeps account emails, including `/api/v1/local/email/outbox` and
 return `502` and everything else keeps working. See
 [NOTIFICATION_SERVICE_CONTRACT.md](NOTIFICATION_SERVICE_CONTRACT.md).
 
+### Delivery-service routes
+
+Both application gateways send these paths to `delivery-service:4006`
+(`aitesters-delivery-service:4006` for `aitesters.byst.re`), through the
+request-time `$delivery_upstream` variable, ahead of the generic `/api/v1/`
+backend route:
+
+| Gateway location | Example |
+| --- | --- |
+| `= /api/v1/deliveries`, `/api/v1/deliveries/` | `GET /api/v1/deliveries/7`, `GET /api/v1/deliveries/track/{code}` (public) |
+| `/api/v1/admin/deliveries/` | `GET /api/v1/admin/deliveries/courier` |
+| `~ ^/api/v1/orders/\d+/delivery$` | `GET /api/v1/orders/42/delivery` |
+| `^~ /delivery/v3/api-docs` | rewritten to delivery-service `/v3/api-docs` |
+| `^~ /mfe/delivery/` | `/mfe/delivery/remote.js`, the tracking micro-frontend the frontend loads at run time |
+
+The frontend pages `/orders/:id/delivery` and `/deliveries` stay frontend
+routes. Without delivery-service these paths return `502`, the pages show
+"Delivery tracking is unavailable" and everything else keeps working. See
+[DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md).
+
+### LLM-service routes
+
+Both application gateways send exactly four paths to `llm-service:4007`
+(`aitesters-llm-service:4007` for `aitesters.byst.re`), with the backend
+location's proxy settings:
+
+| Gateway location | Example |
+| --- | --- |
+| `= /api/v1/ollama/generate` | `POST`, SSE stream |
+| `= /api/v1/ollama/chat` | `POST`, SSE stream |
+| `= /api/v1/ollama/chat/tools` | `POST`, SSE stream of the tool loop |
+| `= /api/v1/ollama/chat/tools/definitions` | `GET` |
+
+Any other `/api/v1/ollama/...` path stays on the backend. The course
+compatibility stack has no gateway in front of its backends; a pass-through
+router on `127.0.0.1:14001` and `:14002` sends the same four paths to
+`llm-service` and `admin-llm-service`. See
+[LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md).
+
 ## Verification Commands
 
 Full local:
@@ -519,12 +603,17 @@ curl -i http://localhost:8081/v3/api-docs
 curl -i http://localhost:8081/warehouse/v3/api-docs
 curl -i http://localhost:8081/payment/v3/api-docs
 curl -i http://localhost:8081/notification/v3/api-docs
+curl -i http://localhost:8081/delivery/v3/api-docs
+curl -i http://localhost:8081/mfe/delivery/remote.js
 curl -i http://localhost:8081/internal/v1/orders/1
 curl -i http://localhost:8081/images/iphone.png
 curl -i http://localhost:8025/
-docker compose exec warehouse-service bash -c 'exec 3<>/dev/tcp/127.0.0.1/4003; printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3; cat <&3'
-docker compose exec payment-service bash -c 'exec 3<>/dev/tcp/127.0.0.1/4004; printf "GET /actuator/health HTTP/1.0\r\n\r\n" >&3; cat <&3'
+docker compose ps warehouse-service payment-service notification-service delivery-service llm-service
 ```
+
+Most of the Rust service images are distroless (no shell; they run their own
+binary as the healthcheck), so check their health through `docker compose ps`
+or from the gateway container, as in the server checks below.
 
 The internal URL must return `404`; the other gateway URLs return `200`.
 
@@ -533,6 +622,7 @@ Lightweight local:
 ```bash
 curl -i http://localhost:8081/login
 curl -i http://localhost:8081/v3/api-docs
+curl -i http://localhost:8081/delivery/v3/api-docs
 curl -i http://localhost:8081/images/iphone.png
 curl -i -X POST http://localhost:11434/api/generate \
   -H 'Content-Type: application/json' \
@@ -554,7 +644,8 @@ curl -i -X POST http://localhost:11434/api/generate \
 
 Expected:
 
-- all services are `Up`
+- 11 services are `Up` and the one-shot `postgres-roles` is `Exited (0)`
+  (`docker compose ps -a` shows it)
 - `login` returns `200`
 - `v3/api-docs` returns `200`
 - image request returns `200`
@@ -568,6 +659,7 @@ curl -i https://awesome.byst.re/v3/api-docs
 curl -i https://awesome.byst.re/warehouse/v3/api-docs
 curl -i https://awesome.byst.re/payment/v3/api-docs
 curl -i https://awesome.byst.re/notification/v3/api-docs
+curl -i https://awesome.byst.re/delivery/v3/api-docs
 curl -i https://awesome.byst.re/api/v1/tracking/UNKNOWN
 curl -i https://awesome.byst.re/internal/v1/orders/1
 curl -i https://awesome.byst.re/images/iphone.png
@@ -577,6 +669,7 @@ curl -i https://aitesters.byst.re/v3/api-docs
 curl -i https://aitesters.byst.re/warehouse/v3/api-docs
 curl -i https://aitesters.byst.re/payment/v3/api-docs
 curl -i https://aitesters.byst.re/notification/v3/api-docs
+curl -i https://aitesters.byst.re/delivery/v3/api-docs
 curl -i https://aitesters.byst.re/images/iphone.png
 curl -i https://aitesters.byst.re/api/v1/local/email/outbox
 ```
@@ -588,6 +681,7 @@ Expected:
 - `awesome.byst.re/warehouse/v3/api-docs` returns `200`
 - `awesome.byst.re/payment/v3/api-docs` returns `200`
 - `awesome.byst.re/notification/v3/api-docs` returns `200`
+- `awesome.byst.re/delivery/v3/api-docs` returns `200`
 - `awesome.byst.re/api/v1/tracking/UNKNOWN` returns `404` from warehouse-service (no token needed)
 - `awesome.byst.re/internal/v1/orders/1` returns `404`
 - `awesome.byst.re/images/iphone.png` returns `200`
@@ -598,6 +692,7 @@ Expected:
 - `aitesters.byst.re/warehouse/v3/api-docs` returns `200`
 - `aitesters.byst.re/payment/v3/api-docs` returns `200`
 - `aitesters.byst.re/notification/v3/api-docs` returns `200`
+- `aitesters.byst.re/delivery/v3/api-docs` returns `200`
 - `aitesters.byst.re/api/v1/local/email/outbox` returns `401` without a token (an admin JWT and the `X-Local-Outbox-Key` header are required)
 
 Internal-only checks on the VPS:
@@ -612,6 +707,8 @@ docker compose -f docker-compose.server.yml exec gateway curl -i http://payment-
 docker compose -f docker-compose.server.yml exec gateway curl -i http://payment-service:4004/v3/api-docs
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/actuator/health
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/v3/api-docs
+docker compose -f docker-compose.server.yml exec gateway curl -i http://delivery-service:4006/actuator/health
+docker compose -f docker-compose.server.yml exec gateway curl -i http://llm-service:4007/actuator/health
 docker compose -f docker-compose.server.yml exec gateway curl -i http://localhost/images/iphone.png
 docker compose -f docker-compose.server.yml exec gateway curl -i http://activemq:8161
 ```

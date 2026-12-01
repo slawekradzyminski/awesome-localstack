@@ -20,16 +20,18 @@ and is gone after the stack is recreated.
 | --- | --- |
 | `http://localhost:8081/login` | The shop |
 | `http://localhost:8081/docs/` | This wiki |
-| `http://localhost:8081/swagger-ui/index.html` | Swagger UI (backend, warehouse and payment definitions) |
+| `http://localhost:8081/swagger-ui/index.html` | Swagger UI (backend, payment, warehouse, notification and delivery definitions) |
 | `http://localhost:8081/v3/api-docs` | Backend OpenAPI |
 | `http://localhost:8081/warehouse/v3/api-docs` | warehouse-service OpenAPI |
 | `http://localhost:8081/payment/v3/api-docs` | payment-service OpenAPI |
 | `http://localhost:8081/notification/v3/api-docs` | notification-service OpenAPI |
+| `http://localhost:8081/delivery/v3/api-docs` | delivery-service OpenAPI |
+| `http://localhost:8081/orders/{id}/delivery` | Courier delivery of an order (micro-frontend from delivery-service) |
 | `http://localhost:8081/api/v1/local/notifications/outbox` | Commerce emails (lightweight profile) |
 | `http://localhost:8081/api/v1/graphiql` | GraphiQL |
 | `http://localhost:8081/api/v1/tracking/{number}` | Public parcel tracking |
 | `http://localhost:8081/api/v1/local/email/outbox` | Emails (local outbox, Bearer token required) |
-| `http://localhost:11434/api/generate` | LLM mock |
+| `http://localhost:11434/api/generate` | LLM mock (raw Ollama API; the app calls it through llm-service) |
 
 ## Full
 
@@ -56,9 +58,9 @@ on machines without Docker Model Runner.
 | Command | What | URL |
 | --- | --- | --- |
 | `scripts/chaos up` (`make chaos-up`) | [Fault-injection lab](fault-injection.md): Toxiproxy between the services, `scripts/chaos <scenario>` | Toxiproxy API `http://127.0.0.1:8474` |
-| `make tracing-up` | [Jaeger](tracing.md#jaeger-traces) with OTLP export from the Spring services | `http://127.0.0.1:16686` |
+| `make tracing-up` | [Jaeger](tracing.md#jaeger-traces) with OTLP export from the backend, warehouse-, payment-, notification- and llm-service | `http://127.0.0.1:16686` |
 
-`scripts/chaos up lightweight tracing monitoring` starts all three overlays.
+`scripts/chaos up lightweight broker tracing` starts the chaos, broker and tracing overlays together.
 
 ## Demo users
 
@@ -95,9 +97,9 @@ Continue with the [order journey](../flows/index.md#the-order-journey).
 
 ## Running services from source
 
-Each application repository can run next to a local PostgreSQL on
-`localhost:5432` with its `local` Spring profile (`./mvnw spring-boot:run
--Dspring-boot.run.profiles=local`): backend on 4001, warehouse-service on 4003
-(token `local-warehouse-token`), payment-service on 4004 (token
-`local-payment-token`, secret `local-payment-webhook-secret`), notification-service
-on 4005 (token `local-notification-token`, needs backend 3.21.0).
+Each application repository is a Rust (Cargo) project, except the frontend
+(npm), and runs with `cargo run` next to a local PostgreSQL on
+`localhost:5432`: backend on 4001, warehouse-service on 4003, payment-service
+on 4004, notification-service on 4005, delivery-service on 4006 and
+llm-service on 4007. Each repository's README lists its environment variables
+and local tokens.

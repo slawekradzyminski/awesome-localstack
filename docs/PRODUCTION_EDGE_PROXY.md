@@ -7,7 +7,7 @@ Production uses two nginx layers with different responsibilities:
    proxy range, and overwrites `X-Forwarded-For` with the sanitized client
    address.
 2. `gateway` is bound only to `127.0.0.1:8080`. It performs hostname and path
-   routing and passes the already-sanitized address to the Spring backends.
+   routing and passes the already-sanitized address to the application services.
 
 Both layers validate or generate the correlation headers `X-Request-Id` and
 `traceparent` with the same rules; the edge's ids are valid, so the gateway

@@ -67,13 +67,18 @@ If the backend cannot be reached while authenticating, llm-service answers
   `.env.aitesters`, and renders `.env.llm` and `.env.aitesters-llm` from Vault
   (`llm_service_token`, `aitesters_llm_service_token`). Both are at least 32
   characters and distinct from every other token.
-- **Image pin.** The first release goes out with a
-  `PENDING_LLM_SERVICE_DIGEST` placeholder on the server profile and a bare tag
-  locally. `scripts/verify-release-images.py`, `scripts/verify-image-pins.py`
-  and the Ansible image gate refuse both until `scripts/release-train.py pin`
-  writes the published digest.
+- **Image pin.** Every profile pins
+  `slawekradzyminski/llm-service-rs:1.0.0@sha256:…` (see the
+  [current compatibility set](CONTAINER_RELEASES.md#current-compatibility-set)).
+  The first release went out with a `PENDING_LLM_SERVICE_DIGEST` placeholder,
+  which `scripts/verify-release-images.py`, `scripts/verify-image-pins.py` and
+  the Ansible image gate refused until `scripts/release-train.py pin` wrote the
+  published digest. llm-service is part of the release train.
 
 ## Rollout
+
+Steps 1 to 3 are done: backend-rs 1.1.0 and llm-service-rs 1.0.0 run in every
+profile and in production since 1 December 2026. Step 4 is open.
 
 1. Release backend-rs with the internal API, and set `LLM_SERVICE_TOKEN` on the
    backends. This is additive: the backend still serves the Ollama API.

@@ -154,8 +154,8 @@ It performs these steps in order:
    memory and backup checks remain active.
 6. With `backend_upgrade_quiesce=true` (`make ansible-deploy-backend-upgrade`),
    runs the `backend_upgrade` role: pulls the reviewed backend, records the
-   running backend, warehouse-service and payment-service containers, stops
-   them and takes the quiesced encrypted backup (no writes after it).
+   running backend, warehouse-, payment-, notification- and delivery-service
+   containers of both sites, stops them and takes the quiesced encrypted backup (no writes after it).
 7. Converges the containers (`app` role, `converge.yml`): reconciles the
    PostgreSQL role password with Vault, runs `docker compose up` (no build:
    the docs image is already built), removes the retired monitoring volumes
@@ -191,7 +191,7 @@ The play ends with a message naming the failed task and what it did:
 
 | Step 6, PostgreSQL major upgrade, after the old server stopped | The old backends are **not** restarted. The old volume `postgres-data` is untouched; the roles and testdb dumps are in `/var/backups/awesome-localstack/postgres/major-upgrade`. | Fix the cause and rerun `make ansible-postgres-major-upgrade` (the target server starts on its empty volume again only if it holds no tables; otherwise remove `awesome-server_postgres19-data` first), or roll back as described in [PostgreSQL major upgrade](#postgresql-major-upgrade). |
 
-Silences and the watchdog pause expire after 15 minutes on their own; after
+The watchdog pause expires after 15 minutes on its own; after
 that a still-broken stack alerts normally. Check the state with
 `make ansible-verify` or `docker compose -f docker-compose.server.yml ps` over
 `make ansible-ssh`. Do not delete deployed files by hand in
@@ -319,7 +319,9 @@ edited for it).
 - warehouse-, payment- and notification-service of both sites and
   `aitesters-backend` get `SPRING_ARTEMIS_USER` / `SPRING_ARTEMIS_PASSWORD`
   (`artemis_username` / `artemis_password`, the account the backend already
-  used for the `email` queue) through their env files. No new Vault variable.
+  used for the `email` queue) through their env files; delivery-service of
+  both sites gets the same account as `BROKER_USER` / `BROKER_PASSWORD`. No
+  new Vault variable.
 - The first deployment recreates `activemq` (its `command` changes) and starts
   publishing: migration V27 marks events older than one hour as published, so
   the relay sends at most the last hour once, and the consumers skip what they
@@ -357,19 +359,22 @@ The role checks:
 - `http://127.0.0.1/images/iphone.png`
 - `http://127.0.0.1/mailpit/api/v1/messages` returns `404`
 - `http://127.0.0.1/mailpit/` returns `404`
-- the seven public routes answer `200` over HTTPS: login and the backend,
-  warehouse, payment and notification OpenAPI documents on `awesome.byst.re`,
+- the nine public routes answer `200` over HTTPS: login, the backend,
+  warehouse, payment, notification and delivery OpenAPI documents and the
+  delivery micro-frontend (`/mfe/delivery/remote.js`) on `awesome.byst.re`,
   login and OpenAPI on `aitesters.byst.re`
 - the emergency swap file and swappiness when `swap_enabled` is true
 - every application service is a Rust binary, so there is no JVM heap to
   check
-- the `warehouse`, `payment` and `notification` database roles of both
-  databases own their schema, cannot read `public.orders` or `public.app_user`,
+- the `warehouse`, `payment`, `notification` and `delivery` database roles of
+  both databases own their schema, cannot read `public.orders` or `public.app_user`,
   cannot create in `public` and cannot use each other's schemas
-- the direct warehouse-, payment- and notification-service health and OpenAPI
-  routes, `/warehouse/v3/api-docs`, `/payment/v3/api-docs` and
-  `/notification/v3/api-docs` through the gateway (both hosts), and `/api/v1/tracking/<unknown>` answering `404` from
-  warehouse-service
+- the direct warehouse-, payment-, notification- and delivery-service health
+  and OpenAPI routes, `/warehouse/v3/api-docs`, `/payment/v3/api-docs`,
+  `/notification/v3/api-docs` and `/delivery/v3/api-docs` through the gateway
+  (both hosts), `/api/v1/tracking/<unknown>` answering `404` from
+  warehouse-service and `/api/v1/deliveries/track/<unknown>` from
+  delivery-service
 - `awesome-watchdog.timer` is active and `awesome-watchdog run --dry-run`
   exits 0; the dry run and `awesome-watchdog diagnose` (readable OOM sources)
   are printed
@@ -392,9 +397,9 @@ For that reason, HTTP verification uses retries and delay rather than failing im
   Telegram delivery and an optional dead-man ping
 - `postgres_backup`: encrypted backups, restore checks, and the pre-deploy
   backup; both units notify Telegram through the watchdog on failure
-- `deployment_silence`: bounded suppression of planned warning-level public
-  endpoint and backend/consumer scrape alerts plus the bounded watchdog pause;
-  critical alerts are never silenced
+- `deployment_silence`: the bounded pause of the host watchdog's container
+  checks during a deploy (disk, memory, OOM and backup checks keep running;
+  until December 2026 it also silenced Alertmanager warnings)
 - `backend_upgrade`: opt-in quiesce (stop both backends and their services,
   quiesced backup) and the rescue restart of the stopped containers
 - `app`: `prepare.yml` (gates, asset mirror, env rendering, Compose
@@ -627,20 +632,62 @@ isolation of `notification` (and that `warehouse` and `payment` cannot use its
 schema), the direct routes `http://notification-service:4005` and
 `http://aitesters-notification-service:4005`, `/notification/v3/api-docs`
 through both gateway hosts and the public route
-`https://awesome.byst.re/notification/v3/api-docs` (seven public routes in
-total). The host watchdog covers a missing `notification-service`.
+`https://awesome.byst.re/notification/v3/api-docs`. The host watchdog covers a
+missing `notification-service`.
 
 Deployment fails unless `notification-service` and
-`aitesters-notification-service` use a published `tag@sha256`. Until
-notification-service 1.0.0 is published the server Compose file carries
-`slawekradzyminski/notification-service:1.0.0@sha256:PENDING_NOTIFICATION_SERVICE_DIGEST`,
-so the gate fails on purpose; set `notification_service_allow_unpinned_image=true`
-only for a deliberately pre-loaded image.
+`aitesters-notification-service` use a published `tag@sha256` (today
+`notification-service-rs:1.1.0`). Before its first release the server Compose
+file carried a `PENDING_NOTIFICATION_SERVICE_DIGEST` placeholder, so the gate
+failed on purpose; set `notification_service_allow_unpinned_image=true` only
+for a deliberately pre-loaded image.
+
+## delivery-service secrets and image gate
+
+delivery-service ([DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md))
+needs four Vault values (see `vault.yml.example`):
+
+| Key | Rule | Reaches |
+| --- | --- | --- |
+| `delivery_service_token` | at least 32 characters, different from every other service token | `.env.runtime` (backend) and `.env.delivery` |
+| `aitesters_delivery_service_token` | at least 32 characters, different from the stable one | `.env.aitesters` and `.env.aitesters-delivery` |
+| `delivery_postgres_password` | at least 16 characters | `.env.delivery`, `.env.postgres-roles` |
+| `aitesters_delivery_postgres_password` | at least 16 characters, different from the stable one | `.env.aitesters-delivery`, `.env.aitesters-postgres-roles` |
+
+`.env.delivery` (root-owned, mode 0600) contains only
+`DELIVERY_SERVICE_TOKEN`, `DATABASE_PASSWORD` and the broker credentials
+(`BROKER_USER` / `BROKER_PASSWORD`). The `postgres-roles` one-shots prepare
+the `delivery` role and schema. The nightly aitesters reset and
+`make ansible-reset-aitesters-state` recreate `aitesters-delivery-service`, and
+the coordinated backend upgrade stops both delivery-services with the
+backends (they write to the database the backup copies). Verification checks
+the `delivery` role isolation, the direct routes on port 4006, the OpenAPI
+document and the micro-frontend through both hosts, and an unknown tracking
+code answering `404`. Deployment fails unless both delivery-services use a
+published `tag@sha256` (`delivery_service_allow_unpinned_image=true` only for
+a deliberately pre-loaded image).
+
+## llm-service token and image gate
+
+llm-service ([LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md)) has no
+database and needs two Vault values:
+
+| Key | Rule | Reaches |
+| --- | --- | --- |
+| `llm_service_token` | at least 32 characters | `.env.runtime` (backend) and `.env.llm` |
+| `aitesters_llm_service_token` | at least 32 characters | `.env.aitesters` and `.env.aitesters-llm` |
+
+The `app` role refuses to deploy unless the two llm tokens differ from each
+other and from every notification, payment and warehouse token and payment
+webhook secret. `.env.llm` contains only `LLM_SERVICE_TOKEN`. Deployment fails
+unless `llm-service` and `aitesters-llm-service` use a published `tag@sha256`
+(`llm_service_allow_unpinned_image=true` only for a deliberately pre-loaded
+image). llm-service is stateless, so neither the aitesters reset nor the
+backend upgrade stops it.
 
 ## Backend service token (stock commands)
 
-From backend 3.22.0 and warehouse-service 1.6.0 warehouse-service owns the stock
-ledger and the backend calls it synchronously for every stock command
+warehouse-service owns the stock ledger and the backend calls it synchronously for every stock command
 ([ADR 6](ARCHITECTURE_DECISIONS.md#adr-6-warehouse-service-owns-the-stock-ledger)).
 The backend authenticates with its own service token; add two values to
 Ansible Vault (see `vault.yml.example`):
@@ -652,8 +699,8 @@ Ansible Vault (see `vault.yml.example`):
 
 The `app` role refuses to deploy unless both are set and the ten service tokens
 and webhook secrets (backend, warehouse, payment and notification tokens and the
-payment webhook secrets of both sites) are all distinct. Older images ignore
-the variable, so the values can be added before the release that needs them.
+payment webhook secrets of both sites) are all distinct; the llm and delivery
+tokens have their own distinctness checks (above).
 Compose sets `WAREHOUSE_URL` on each backend to its own site's warehouse-service
 (`http://warehouse-service:4003`, `http://aitesters-warehouse-service:4003`);
 `scripts/verify-release-images.py` checks that pairing, that the token comes only
@@ -679,7 +726,10 @@ after that deploy.
 Since 29 November 2026 the warehouse-, payment- and notification-services and
 the Ollama mock run their Rust ports: together they use about 20–40 MiB under
 load instead of about 430 MiB, and the mock's limit dropped from 512 MiB to
-64 MiB. The history below describes the Java images they replaced.
+64 MiB. On 1 December 2026 the consumer (64 MiB limit) followed, and
+`llm-service`, `aitesters-llm-service`, `delivery-service` and
+`aitesters-delivery-service` joined with 64 MiB limits each (a few MiB to about
+10 MiB used). The history below describes the Java images they replaced.
 
 This release adds two more 160 MiB containers, `payment-service` and
 `aitesters-payment-service` (GraalVM native images with `-Xmx64m`, like the

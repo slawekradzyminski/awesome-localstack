@@ -186,10 +186,13 @@ after its stock ledger is initialised.
 | `EVENTS_TRANSPORT` | `feed` |
 | `EVENTS_BROKER_ADDRESS` | `awesome.commerce.events` |
 | `EVENTS_BROKER_CONCURRENCY` | `1` (consumers per service) |
-| `SPRING_ARTEMIS_BROKER_URL` | `tcp://activemq:61616` |
+| `SPRING_ARTEMIS_BROKER_URL` | `tcp://activemq:61616` (names kept from the services' first versions) |
 | `SPRING_ARTEMIS_USER` / `_PASSWORD` | `admin` / `admin` locally, Vault in production |
 
-Each message is handled in one **transacted JMS session** and one database
+delivery-service reads `BROKER_URL` (`amqp://activemq:61616`), `BROKER_USER`
+and `BROKER_PASSWORD` instead.
+
+Each message is handled in one **broker transaction** and one database
 transaction:
 
 1. Parse the body as a feed event. A body that does not parse fails the
@@ -238,8 +241,9 @@ exercise for each row.
 ## Security
 
 Production Artemis requires a login (`ANONYMOUS_LOGIN=false`). Every service
-that talks to it gets `SPRING_ARTEMIS_USER` and `SPRING_ARTEMIS_PASSWORD` from
-its runtime env file (`artemis_username`/`artemis_password` in Vault, the same
+that talks to it gets `SPRING_ARTEMIS_USER` and `SPRING_ARTEMIS_PASSWORD`
+(delivery-service: `BROKER_USER` and `BROKER_PASSWORD`) from its runtime env
+file (`artemis_username`/`artemis_password` in Vault, the same
 account the backend and notification-service already use for the `email`
 queue). The broker publishes no port on the server; the console stays behind
 its own realm and is not routed by the gateway.

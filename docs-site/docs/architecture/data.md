@@ -1,6 +1,7 @@
 # Data and databases
 
-All four services use **one PostgreSQL 19 server** and one database,
+The backend, warehouse-, payment-, notification- and delivery-service use
+**one PostgreSQL 19 server** and one database,
 but each owns a separate **schema** and connects as its own **role** (why:
 [ADR 4](../reference/ARCHITECTURE_DECISIONS.md#adr-4-database-per-service-on-one-postgresql-server)).
 
@@ -10,17 +11,23 @@ flowchart TB
     W[warehouse-service] --> WH[(schema warehouse)]
     P[payment-service] --> PAY[(schema payment)]
     N[notification-service] --> NOT[(schema notification)]
+    D[delivery-service] --> DEL[(schema delivery)]
 ```
+
+llm-service has no database: it reads what it needs through the backend's
+internal API.
 
 ## Roles and isolation
 
 The one-shot `postgres-roles` container runs `postgres/service-roles.sh`
-before every warehouse-, payment- and notification-service start. For each of
-`warehouse`, `payment` and `notification` it:
+before every warehouse-, payment-, notification- and delivery-service start. For each of
+`warehouse`, `payment`, `notification` and `delivery` it (`delivery` only when
+`DELIVERY_DB_PASSWORD` is set, as in every profile except the course
+compatibility stack):
 
 1. creates the role if missing, sets `LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION`
    and the password from `WAREHOUSE_DB_PASSWORD` / `PAYMENT_DB_PASSWORD` /
-   `NOTIFICATION_DB_PASSWORD`;
+   `NOTIFICATION_DB_PASSWORD` / `DELIVERY_DB_PASSWORD`;
 2. grants `CONNECT` on the database;
 3. creates the schema with that role as owner, and transfers ownership of any
    tables, views and sequences left in it by an earlier superuser-owned
@@ -28,7 +35,10 @@ before every warehouse-, payment- and notification-service start. For each of
 
 The roles cannot read the backend's `public` tables; the production `verify`
 role checks exactly that after every deploy. The services connect with
-`?currentSchema=<schema>` and run their own Flyway migrations inside it.
+`?currentSchema=<schema>` (delivery-service: `DATABASE_SCHEMA`) and run their
+own migrations inside it. The Rust services keep the Flyway history tables and
+file names of the services they replaced, so they took over the existing
+databases unchanged.
 
 ## Migrations
 
@@ -38,11 +48,13 @@ role checks exactly that after every deploy. The services connect with
 | warehouse-service | `warehouse` | `V1` schema, `V2` notification outbox and order locks, `V3` shipment tracking (`shipments.simulated`, `tracking_events`), `V4` event feed consumer (`event_cursors`, `processed_events`) |
 | payment-service | `payment` | `V1` baseline, `V2` order payment locks, `V3` event feed consumer (`event_cursors`, `processed_events`) |
 | notification-service | `notification` | webhook subscriptions, deliveries and inboxes (imported once from the backend), `notification_emails`, event feed consumer (`event_cursors`, `processed_events`) |
+| delivery-service | `delivery` | `0001` (`deliveries`, `delivery_events`, `processed_events`, `event_cursors`) |
 
-Backend 3.21.0 adds `V23` (`orders.reservation_expires_at`), `V24`
-(`domain_events.span_id`) and possibly `V25` (notification split);
-warehouse-service 1.5.0 adds `V6` (warehouse locations, `location_products`,
-one shipment per order and location, `shipment_lines`).
+The table shows the early migrations. Later ones include backend `V23`
+(`orders.reservation_expires_at`) and `V24` (`domain_events.span_id`) up to
+`V29` (event feed position), and warehouse-service `V6` (warehouse locations,
+`location_products`, one shipment per order and location, `shipment_lines`)
+and `V7` (stock ledger). The services' repositories hold the full lists.
 
 ## Main tables
 
@@ -84,8 +96,8 @@ one shipment per order and location, `shipment_lines`).
 
 ## Connection pools
 
-warehouse-, payment- and notification-service use Hikari with `maximum-pool-size: 3`,
-`minimum-idle: 1` and a 2-minute idle timeout. The lightweight PostgreSQL runs
+warehouse-, payment- and notification-service keep small connection pools of
+3 connections (delivery-service: 4). The lightweight PostgreSQL runs
 with `max_connections=40` and `shared_buffers=32MB` inside a 256 MiB limit.
 
 ## Data lifetime per environment

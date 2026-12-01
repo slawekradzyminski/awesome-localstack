@@ -1,10 +1,11 @@
 # User webhooks
 
 !!! info "Served by notification-service"
-    From backend 3.21.0 user webhooks live in **notification-service**
+    User webhooks live in **notification-service**
     (port 4005, OpenAPI `/notification/v3/api-docs`). The endpoints, bodies,
-    signature and limits below did not change; deliveries are built from the
-    backend's event feed, so they leave up to 5 s after the change. See
+    signature and limits below are the ones the backend served before; deliveries are built from the
+    backend's commerce events, so they leave up to 5 s after the change (about
+    1 s with the broker transport). See
     [Notifications](notifications.md).
 
 Any signed-in user can subscribe an HTTP URL to **their own order events**.
@@ -39,7 +40,7 @@ or redeliver (20 per 15 min) calls when rate limiting is on.
 ## Events and payload
 
 Event names: `order.created`, `order.paid`, `order.cancelled`,
-`order.reservation-expired` (backend 3.21.0, see
+`order.reservation-expired` (see
 [Stock reservations](reservations.md)), `shipment.shipped`,
 `shipment.delivered`, `refund.booked`, `payment.failed`, plus `webhook.ping`. Each committed event creates one delivery per **active**
 subscription of the order's owner that lists the event. The internal

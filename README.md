@@ -1,8 +1,11 @@
 # Awesome LocalStack
 
 Docker orchestration for the training stack built from separate backend,
-frontend, warehouse-service, payment-service, notification-service, JMS consumer, and
-model-mock repositories.
+frontend, warehouse-service, payment-service, notification-service,
+delivery-service, llm-service, JMS consumer and model-mock repositories. Every
+application service except the frontend is a Rust binary; only the
+infrastructure (PostgreSQL, ActiveMQ Artemis, Mailpit, nginx) comes from
+upstream images.
 
 This README is organized by the three main profiles:
 
@@ -23,12 +26,10 @@ For classroom or workshop use focused on the lightweight stack, see [docs/STUDEN
 SSO, the mocked Google/GitHub social login and Keycloak (port `8082`) were removed from every profile on 2026-11-12 (backend 3.18.0 and frontend 3.13.0 have no SSO code). Sign in with the application password users below.
 
 For repository-owned image publishing and the first-party compatibility set
-(six published images; notification-service 1.0.0 joins once its digest is pinned),
-see [docs/CONTAINER_RELEASES.md](docs/CONTAINER_RELEASES.md).
+(nine published images), see [docs/CONTAINER_RELEASES.md](docs/CONTAINER_RELEASES.md).
 
 For the coupon, review, wishlist, CSV, idempotent checkout and conditional
-update training features (pending release; warehouse fulfilment, returns and
-purchasing follow in a later release), see
+update training features, see
 [docs/COMMERCE_FULFILMENT.md](docs/COMMERCE_FULFILMENT.md). Warehouse
 fulfilment, returns and purchasing are served by `warehouse-service`; its API
 boundary (including shipment tracking) is documented in
@@ -37,11 +38,16 @@ payments with simulated test cards are served by `payment-service`; see
 [docs/PAYMENT_SERVICE_CONTRACT.md](docs/PAYMENT_SERVICE_CONTRACT.md) and, for the
 signed payment notifications and user webhooks, [docs/WEBHOOKS.md](docs/WEBHOOKS.md).
 User webhooks and the customer's commerce emails are served by
-`notification-service` (backend 3.21.0 and later); see
+`notification-service`; see
 [docs/NOTIFICATION_SERVICE_CONTRACT.md](docs/NOTIFICATION_SERVICE_CONTRACT.md).
 The Ollama chat, generate and tool-calling API (`/api/v1/ollama/*`) is served by
 `llm-service`, split out of the backend with no visible change; see
 [docs/LLM_SERVICE_CONTRACT.md](docs/LLM_SERVICE_CONTRACT.md).
+Last-mile courier deliveries (`/api/v1/deliveries*`) and the delivery tracking
+micro-frontend (web components at `/mfe/delivery/remote.js`, mounted by the
+frontend on `/orders/:id/delivery` and `/deliveries`) are served by
+`delivery-service`; see
+[docs/DELIVERY_SERVICE_CONTRACT.md](docs/DELIVERY_SERVICE_CONTRACT.md).
 The distributed-systems lab (stock reservations with a time limit, split
 shipments from several warehouses, fault injection and tracing) is described in
 [docs/DISTRIBUTED_LAB_CONTRACTS.md](docs/DISTRIBUTED_LAB_CONTRACTS.md).
@@ -56,13 +62,13 @@ Use this most of the time for local work.
 
 It uses the same immutable backend, frontend, and model-mock releases as the
 reviewed server compatibility set. The backend, `warehouse-service`,
-`payment-service`, `notification-service` and the Ollama mock are Rust
-services (ports of the original Java services with the same APIs and database
-schemas). The
-backend (`local` profile), warehouse-service, payment-service and
-notification-service (`docker,demo`) share one small tmpfs PostgreSQL (schemas
-`warehouse`, `payment` and `notification`, each with its own role), so data
-resets whenever the stack is recreated. Commerce emails stay in
+`payment-service`, `notification-service`, `delivery-service`, `llm-service`
+and the Ollama mock are Rust services. The
+backend (`local` profile), warehouse-service, payment-service,
+notification-service (`docker,demo`) and delivery-service share one small tmpfs
+PostgreSQL (schemas `warehouse`, `payment`, `notification` and `delivery`, each
+with its own role), so data resets whenever the stack is recreated.
+llm-service has no database; it reaches the backend's internal API. Commerce emails stay in
 notification-service's local outbox (`/api/v1/local/notifications/outbox`).
 The services exchange commerce events through the backend's HTTP feed; add
 `-f docker-compose.broker.yml` to carry them through ActiveMQ Artemis instead
@@ -80,13 +86,15 @@ Main app URL:
 
 Other useful lightweight URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `http://localhost:8081/delivery/v3/api-docs`
 - commerce email log of the signed-in user: `http://localhost:8081/api/v1/notifications/emails`
 - public parcel tracking: `http://localhost:8081/api/v1/tracking/{trackingNumber}`
+- courier delivery of an order: `http://localhost:8081/orders/{id}/delivery` (page), `http://localhost:8081/api/v1/orders/{id}/delivery` (API)
 - image through gateway: `http://localhost:8081/images/iphone.png`
 - mocked LLM generate endpoint: `http://localhost:11434/api/generate`
 
@@ -109,6 +117,8 @@ flowchart LR
     W[Warehouse Service<br/>internal 4003, PostgreSQL]
     PS[Payment Service<br/>internal 4004, PostgreSQL]
     NS[Notification Service<br/>internal 4005, PostgreSQL]
+    DS[Delivery Service<br/>internal 4006, PostgreSQL]
+    L[LLM Service<br/>internal 4007]
     O[Ollama Mock<br/>localhost:11434]
 
     U --> G
@@ -117,10 +127,14 @@ flowchart LR
     G -->|warehouse + tracking paths| W
     G -->|payment paths| PS
     G -->|webhook + notification paths| NS
+    G -->|delivery paths + /mfe/delivery/| DS
+    G -->|four Ollama paths| L
     W -->|/internal/v1| B
     PS -->|/internal/v1 + event feed| B
     NS -->|event feed| B
-    B --> O
+    DS -->|event feed| B
+    L -->|/internal/v1| B
+    L --> O
 ```
 
 What students should verify:
@@ -132,6 +146,7 @@ curl -i http://localhost:8081/v3/api-docs
 curl -i http://localhost:8081/warehouse/v3/api-docs
 curl -i http://localhost:8081/payment/v3/api-docs
 curl -i http://localhost:8081/notification/v3/api-docs
+curl -i http://localhost:8081/delivery/v3/api-docs
 curl -i http://localhost:8081/images/iphone.png
 curl -i -X POST http://localhost:11434/api/generate \
   -H 'Content-Type: application/json' \
@@ -142,7 +157,7 @@ Expected:
 
 - long-running containers are `Up`; the one-shot `postgres-roles` shows `Exited (0)`
 - login page loads
-- Swagger and the four OpenAPI documents (backend, warehouse, payment and notification) respond with `200`
+- Swagger and the five OpenAPI documents (backend, warehouse, payment, notification and delivery) respond with `200`
 - product image responds with `200`
 - the mocked model path responds with the same `qwen3.5:2b` default used across the migration
 - mocked LLM generate endpoint responds with `200`
@@ -150,7 +165,7 @@ Expected:
 Useful logs:
 
 ```bash
-docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service gateway
+docker compose -f lightweight-docker-compose.yml logs -f backend warehouse-service payment-service notification-service delivery-service llm-service gateway
 docker compose -f lightweight-docker-compose.yml logs -f ollama-mock
 ```
 
@@ -193,9 +208,10 @@ messages before the first broker upgrade.
 
 This local full stack intentionally starts the backend with `docker,demo`, so PostgreSQL-backed demo users, products, and sample orders are available with the same seeded admin credentials as the lightweight profile.
 
-`warehouse-service`, `payment-service` and `notification-service` run against
-the same PostgreSQL database in the `warehouse`, `payment` and `notification`
-schemas (each with its own role, prepared by the one-shot `postgres-roles`).
+`warehouse-service`, `payment-service`, `notification-service` and
+`delivery-service` run against the same PostgreSQL database in the
+`warehouse`, `payment`, `notification` and `delivery` schemas (each with its
+own role, prepared by the one-shot `postgres-roles`).
 notification-service sends commerce emails
 through ActiveMQ and the consumer to Mailpit, like the backend's own emails.
 
@@ -205,11 +221,12 @@ Main app URL:
 
 Other useful full-profile URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `http://localhost:8081/delivery/v3/api-docs`
 - commerce email log of the signed-in user: `http://localhost:8081/api/v1/notifications/emails`
 - public parcel tracking: `http://localhost:8081/api/v1/tracking/{trackingNumber}`
 - Toxiproxy API (fault-injection lab): `http://127.0.0.1:8474`
@@ -267,10 +284,10 @@ OLLAMA_MODEL=hf.co/unsloth/Qwen3.5-2B-GGUF:Q4_K_M docker compose up -d
 The model name sent from the frontend must match the selected artifact. The
 frontend model field remains user-editable, so it can be changed at runtime.
 
-Verify the actual Compose path (backend -> adapter -> Docker Model Runner):
+Verify the actual Compose path (llm-service -> adapter -> Docker Model Runner):
 
 ```bash
-docker compose exec -T backend printenv OLLAMA_BASE_URL
+docker compose exec -T llm-service printenv OLLAMA_BASE_URL
 docker run --rm --network awesome-full-native_my-private-ntwk \
   curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13 \
   http://ollama-dmr-adapter:11434/api/tags
@@ -292,6 +309,8 @@ flowchart LR
     W[Warehouse Service<br/>internal 4003]
     PS[Payment Service<br/>internal 4004]
     NS[Notification Service<br/>internal 4005]
+    DS[Delivery Service<br/>internal 4006]
+    L[LLM Service<br/>internal 4007]
     DB[(Postgres<br/>localhost:5432)]
     MQ[ActiveMQ<br/>localhost:8161 and 61616]
     C[Consumer<br/>localhost:4002]
@@ -305,18 +324,25 @@ flowchart LR
     G -->|warehouse + tracking paths| W
     G -->|payment paths| PS
     G -->|webhook + notification paths| NS
+    G -->|delivery paths + /mfe/delivery/| DS
+    G -->|four Ollama paths| L
     W -->|/internal/v1| B
     PS -->|/internal/v1| B
-    NS -->|event feed| B
+    L -->|/internal/v1| B
     W -->|schema warehouse| DB
     PS -->|schema payment| DB
     NS -->|schema notification| DB
+    DS -->|schema delivery| DB
     NS -->|commerce emails| MQ
     B --> DB
-    B --> MQ
+    B -->|commerce events| MQ
+    MQ -->|commerce events| W
+    MQ -->|commerce events| PS
+    MQ -->|commerce events| NS
+    MQ -->|commerce events| DS
     MQ --> C
     C --> M
-    B --> A
+    L --> A
     A --> O
 ```
 
@@ -414,10 +440,9 @@ the transports; `scripts/verify-event-broker.sh` checks them against the
 published images.
 
 `docker-compose.tracing.yml` adds Jaeger (UI `http://127.0.0.1:16686`) and
-turns OTLP export on in the Spring services: `make tracing-up` /
-`make tracing-down`, or `scripts/chaos up lightweight tracing`. Spans come from
-backend 3.21.0, warehouse-service 1.5.0, payment-service 1.3.0 and
-notification-service 1.0.0 on; see
+turns OTLP export on in the backend, warehouse-, payment-, notification- and
+llm-service: `make tracing-up` / `make tracing-down`, or
+`scripts/chaos up lightweight tracing` (delivery-service exports no spans); see
 [Tracing a request](docs-site/docs/operations/tracing.md#jaeger-traces).
 
 ## Docs assistant (opt-in, local only)
@@ -439,7 +464,9 @@ Guide: [docs/DOCS_RAG.md](docs/DOCS_RAG.md).
 
 ## Server Profile
 
-Use this for the deployed production-like environment.
+Use this for the deployed production-like environment: 23 long-running
+containers (plus two one-shot `*-postgres-roles` services) serving
+`awesome.byst.re` and `aitesters.byst.re`.
 
 Server operations:
 
@@ -458,7 +485,7 @@ make ansible-reset-aitesters-state
 - `make ansible-verify`: run health checks without changing deployment state
 - `make ansible-cleanup`: run the checksum- and retention-guarded container cleanup
 - `make ansible-reset-demo-state`: destructively reset Postgres and Mailpit-backed demo state, then redeploy
-- `make ansible-reset-aitesters-state`: recreate the aitesters database (fresh volume), backend, warehouse-, payment- and notification-service and reseed local demo data
+- `make ansible-reset-aitesters-state`: recreate the aitesters database (fresh volume), backend, warehouse-, payment-, notification- and delivery-service and reseed local demo data
 
 Main public URLs:
 
@@ -467,18 +494,20 @@ Main public URLs:
 
 Other stable playground URLs:
 
-- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `https://awesome.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://awesome.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://awesome.byst.re/payment/v3/api-docs`
 - notification-service OpenAPI JSON: `https://awesome.byst.re/notification/v3/api-docs`
+- delivery-service OpenAPI JSON: `https://awesome.byst.re/delivery/v3/api-docs`
 - public parcel tracking: `https://awesome.byst.re/api/v1/tracking/{trackingNumber}`
+- public courier tracking: `https://awesome.byst.re/api/v1/deliveries/track/{trackingCode}`
 - sign in API: `https://awesome.byst.re/api/v1/users/signin`
 - image through gateway: `https://awesome.byst.re/images/iphone.png`
 
 Other aitesters sandbox URLs:
 
-- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
+- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service", "Notification service" and "Delivery service")
 - OpenAPI JSON: `https://aitesters.byst.re/v3/api-docs`
 - sign in API: `https://aitesters.byst.re/api/v1/users/signin`
 - local email outbox: `https://aitesters.byst.re/api/v1/local/email/outbox`
@@ -497,11 +526,15 @@ flowchart LR
     W[Warehouse Service<br/>internal, 160 MiB]
     PS[Payment Service<br/>internal, 160 MiB]
     NS[Notification Service<br/>internal, 160 MiB]
+    DS[Delivery Service<br/>internal, 64 MiB]
+    L[LLM Service<br/>internal, 64 MiB]
     AF[Aitesters Frontend]
     AB[Aitesters Backend<br/>aitesters profile]
     AW[Aitesters Warehouse Service<br/>internal]
     APS[Aitesters Payment Service<br/>internal]
     ANS[Aitesters Notification Service<br/>internal, local outbox]
+    ADS[Aitesters Delivery Service<br/>internal]
+    AL[Aitesters LLM Service<br/>internal]
     ADB[(aitesters-postgres<br/>internal only)]
     DB[(Postgres<br/>internal only)]
     MQ[ActiveMQ<br/>internal only]
@@ -517,31 +550,41 @@ flowchart LR
     G -->|awesome.byst.re warehouse paths| W
     G -->|awesome.byst.re payment paths| PS
     G -->|awesome.byst.re webhook + notification paths| NS
+    G -->|awesome.byst.re delivery paths| DS
+    G -->|awesome.byst.re Ollama paths| L
     W -->|/internal/v1| B
     PS -->|/internal/v1| B
-    NS -->|event feed| B
+    NS -->|/internal/v1| B
+    L -->|/internal/v1| B
     W -->|schema warehouse| DB
     PS -->|schema payment| DB
     NS -->|schema notification| DB
+    DS -->|schema delivery| DB
+    MQ -->|commerce events| DS
     NS -->|commerce emails| MQ
     G -->|aitesters.byst.re| AF
     G -->|aitesters.byst.re /api| AB
     G -->|aitesters.byst.re warehouse paths| AW
     G -->|aitesters.byst.re payment paths| APS
     G -->|aitesters.byst.re webhook + notification paths| ANS
+    G -->|aitesters.byst.re delivery paths| ADS
+    G -->|aitesters.byst.re Ollama paths| AL
     AW -->|/internal/v1| AB
     APS -->|/internal/v1| AB
-    ANS -->|event feed| AB
+    ANS -->|/internal/v1| AB
+    AL -->|/internal/v1| AB
     AB --> ADB
     AW -->|schema warehouse| ADB
     APS -->|schema payment| ADB
     ANS -->|schema notification| ADB
+    ADS -->|schema delivery| ADB
     B --> DB
-    B --> MQ
+    B -->|commerce events| MQ
+    AB -->|commerce events| MQ
     MQ --> C
     C --> M
-    B --> O
-    AB --> O
+    L --> O
+    AL --> O
     WC -->|home, health, TLS| G
     WD[Host watchdog<br/>systemd timer] -->|containers, OOM,<br/>disk, backups| T
     WD -->|heartbeat| WC
@@ -569,9 +612,16 @@ Production hardening in this profile:
   secret encryption key through `.env.notification`, and runs as a Rust
   binary within a 160 MiB limit; the backends run with
   `NOTIFICATIONS_DELIVERY=feed` and `WEBHOOKS_ENABLED=false`
+- delivery-service (`4006`) is internal-only behind the gateway, receives its
+  service token and database password through `.env.delivery`, consumes the
+  commerce events from its own Artemis queue and runs as a Rust binary within
+  a 64 MiB limit
+- llm-service (`4007`) is internal-only behind the gateway (only the four
+  Ollama paths reach it), has no database, calls the backend's internal API
+  with its own token from `.env.llm` and runs within a 64 MiB limit
 - the gateway answers `/internal/` with `404`; the backend internal API is
-  reachable only from warehouse-, payment- and notification-service on the
-  Compose network
+  reachable only from warehouse-, payment-, notification-, delivery- and
+  llm-service on the Compose network
 - no metrics stack runs in production (lean monitoring phase C, December
   2026): Waitcher checks the home page, `/actuator/health` and the TLS
   certificate of both sites from outside
@@ -584,11 +634,11 @@ Production hardening in this profile:
   images run their binary as the probe)
 - the deployment contains a guarded 1 GiB swap role, but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
-- the backends, warehouse-, payment- and notification-service, the consumer
-  and the Ollama mock are Rust binaries using a few MiB each; every container
-  has a memory limit
-- aitesters backend, frontend, warehouse-, payment- and notification-service are
-  internal-only behind the same gateway; the sandbox has its own
+- the backends, warehouse-, payment-, notification-, delivery- and
+  llm-service, the consumer and the Ollama mock are Rust binaries using a few
+  MiB each; every container has a memory limit
+- aitesters backend, frontend, warehouse-, payment-, notification-, delivery-
+  and llm-service are internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume
 - both public training backends use explicitly increased IP-keyed rate-limit
   capacities for repeated parallel API regression suites while retaining the
@@ -615,6 +665,7 @@ curl -i https://awesome.byst.re/v3/api-docs
 curl -i https://awesome.byst.re/warehouse/v3/api-docs
 curl -i https://awesome.byst.re/payment/v3/api-docs
 curl -i https://awesome.byst.re/notification/v3/api-docs
+curl -i https://awesome.byst.re/delivery/v3/api-docs
 curl -i https://awesome.byst.re/images/iphone.png
 curl -i https://awesome.byst.re/mailpit/api/v1/messages
 curl -i https://aitesters.byst.re/login
@@ -622,6 +673,7 @@ curl -i https://aitesters.byst.re/v3/api-docs
 curl -i https://aitesters.byst.re/warehouse/v3/api-docs
 curl -i https://aitesters.byst.re/payment/v3/api-docs
 curl -i https://aitesters.byst.re/notification/v3/api-docs
+curl -i https://aitesters.byst.re/delivery/v3/api-docs
 curl -i https://aitesters.byst.re/images/iphone.png
 curl -i https://aitesters.byst.re/api/v1/local/email/outbox
 ```
@@ -634,6 +686,7 @@ Expected:
 - `awesome.byst.re/warehouse/v3/api-docs` returns `200`
 - `awesome.byst.re/payment/v3/api-docs` returns `200`
 - `awesome.byst.re/notification/v3/api-docs` returns `200`
+- `awesome.byst.re/delivery/v3/api-docs` returns `200`
 - `awesome.byst.re/images/iphone.png` returns `200`
 - `awesome.byst.re/mailpit/api/v1/messages` returns `404`
 - `aitesters.byst.re/login` returns `200`
@@ -641,6 +694,7 @@ Expected:
 - `aitesters.byst.re/warehouse/v3/api-docs` returns `200`
 - `aitesters.byst.re/payment/v3/api-docs` returns `200`
 - `aitesters.byst.re/notification/v3/api-docs` returns `200`
+- `aitesters.byst.re/delivery/v3/api-docs` returns `200`
 - `aitesters.byst.re/images/iphone.png` returns `200`
 - `aitesters.byst.re/api/v1/local/email/outbox` returns `401` without a token
 
@@ -686,12 +740,22 @@ Across the main profiles, the gateway serves:
   `/api/v1/admin/webhooks`), the commerce email log
   (`/api/v1/notifications/...`) and the local notification outbox
   (`/api/v1/local/notifications/...`) routed to notification-service
+- courier deliveries (`/api/v1/deliveries`, `/api/v1/deliveries/...`,
+  `/api/v1/admin/deliveries/...`, `/api/v1/orders/{id}/delivery`) and the
+  tracking micro-frontend (`/mfe/delivery/...`) routed to delivery-service
+- exactly the four Ollama endpoints (`/api/v1/ollama/generate`,
+  `/api/v1/ollama/chat`, `/api/v1/ollama/chat/tools`,
+  `/api/v1/ollama/chat/tools/definitions`) routed to llm-service; any other
+  `/api/v1/ollama/...` path stays on the backend
 - Swagger UI under `/swagger-ui/...`, with a definition dropdown: "Backend",
-  "Payment service", "Warehouse service" and "Notification service"
+  "Payment service", "Warehouse service", "Notification service" and
+  "Delivery service"
 - OpenAPI under `/v3/api-docs`, warehouse-service OpenAPI under
   `/warehouse/v3/api-docs`, payment-service OpenAPI under
-  `/payment/v3/api-docs` and notification-service OpenAPI under
-  `/notification/v3/api-docs`
+  `/payment/v3/api-docs`, notification-service OpenAPI under
+  `/notification/v3/api-docs` and delivery-service OpenAPI under
+  `/delivery/v3/api-docs` (the backend's `/v3/api-docs.yaml` is still served
+  but not listed)
 - `/internal/` always returns `404`
 - any other `/api` path outside the routed `/api/v1/...` APIs (for example
   `/api/v2/users`) returns `404` JSON `{"message":"Not found"}` instead of the SPA
@@ -709,6 +773,8 @@ Across the main profiles, the gateway serves:
 - [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs)
 - [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs)
 - [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs)
+- [delivery-service-rs](https://github.com/slawekradzyminski/delivery-service-rs)
+- [llm-service-rs](https://github.com/slawekradzyminski/llm-service-rs)
 - [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs)
 
 ## Troubleshooting
