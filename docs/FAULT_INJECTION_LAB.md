@@ -29,13 +29,15 @@ an HTTP API changes that connection while traffic flows:
   (TCP reset). A toxic can hit only a share of the connections (`toxicity`).
 
 The services do not know about it. The overlay only changes a few settings:
-`BACKEND_BASE_URL` (how warehouse-, payment- and notification-service reach the
-backend), `WAREHOUSE_URL` (how the backend reaches warehouse-service for stock
-commands), `SPRING_DATASOURCE_URL` (how each service reaches PostgreSQL) and,
-with a broker, `SPRING_ARTEMIS_BROKER_URL`. The gateway keeps talking to every
-service directly, so your browser, Swagger and curl always reach the services;
-only the links *between* them break. delivery-service and llm-service are not
-proxied: their links stay direct.
+`BACKEND_BASE_URL` (how warehouse-, payment-, notification-, delivery- and
+llm-service reach the backend), `WAREHOUSE_URL` (how the backend reaches
+warehouse-service for stock commands), `SPRING_DATASOURCE_URL` (how each
+service reaches PostgreSQL; delivery-service: `DATABASE_URL`) and, with a
+broker, `SPRING_ARTEMIS_BROKER_URL` (delivery-service: `BROKER_URL`). The
+gateway keeps talking to every service directly, so your browser, Swagger and
+curl always reach the services; only the links *between* them break.
+llm-service's link to the model (ollama-mock, or the full profile's
+ollama-dmr-adapter) stays direct: its upstream differs per profile.
 
 **Version notes.** "Needs backend 3.22.0" and similar notes below name the
 original Java releases that introduced a behaviour. The pinned Rust images
@@ -55,24 +57,32 @@ flowchart LR
     G --> W[warehouse-service]
     G --> P[payment-service]
     G --> N[notification-service]
+    G --> D[delivery-service]
+    G --> L[llm-service]
     subgraph T[toxiproxy]
         WB[warehouse-to-backend<br/>:14001]
         PB[payment-to-backend<br/>:24001]
         NB[notification-to-backend<br/>:34001]
+        DB2[delivery-to-backend<br/>:44001]
+        LB[llm-to-backend<br/>:54001]
         BW[backend-to-warehouse<br/>:14005]
         BD[backend-to-postgres<br/>:15432]
         WD[warehouse-to-postgres<br/>:25432]
         PD[payment-to-postgres<br/>:35432]
         ND[notification-to-postgres<br/>:45432]
+        DD[delivery-to-postgres<br/>:55432]
     end
     W --> WB --> B
     P --> PB --> B
     N --> NB --> B
+    D --> DB2 --> B
+    L --> LB --> B
     B --> BW --> W
     B --> BD --> DB[(postgres:5432)]
     W --> WD --> DB
     P --> PD --> DB
     N --> ND --> DB
+    D --> DD --> DB
     API([scripts/chaos]) -. "127.0.0.1:8474" .-> T
 ```
 
@@ -81,17 +91,21 @@ flowchart LR
 | `warehouse-to-backend` | `toxiproxy:14001` | `backend:4001` | warehouse-service `BACKEND_BASE_URL` |
 | `payment-to-backend` | `toxiproxy:24001` | `backend:4001` | payment-service `BACKEND_BASE_URL` |
 | `notification-to-backend` | `toxiproxy:34001` | `backend:4001` | notification-service `BACKEND_BASE_URL` |
+| `delivery-to-backend` | `toxiproxy:44001` | `backend:4001` | delivery-service `BACKEND_BASE_URL` (event feed, JWKS) |
+| `llm-to-backend` | `toxiproxy:54001` | `backend:4001` | llm-service `BACKEND_BASE_URL` (users, prompts, products, traffic log) |
 | `backend-to-warehouse` | `toxiproxy:14005` | `warehouse-service:4003` | backend `WAREHOUSE_URL` (stock commands) |
 | `backend-to-postgres` | `toxiproxy:15432` | `postgres:5432` | backend `SPRING_DATASOURCE_URL` |
 | `warehouse-to-postgres` | `toxiproxy:25432` | `postgres:5432` | warehouse-service `SPRING_DATASOURCE_URL` |
 | `payment-to-postgres` | `toxiproxy:35432` | `postgres:5432` | payment-service `SPRING_DATASOURCE_URL` |
 | `notification-to-postgres` | `toxiproxy:45432` | `postgres:5432` | notification-service `SPRING_DATASOURCE_URL` |
+| `delivery-to-postgres` | `toxiproxy:55432` | `postgres:5432` | delivery-service `DATABASE_URL` |
 | `backend-to-activemq` | `toxiproxy:16161` | `activemq:61616` | backend `SPRING_ARTEMIS_BROKER_URL` (event relay; full profile emails) |
 | `warehouse-to-activemq` | `toxiproxy:26161` | `activemq:61616` | warehouse-service `SPRING_ARTEMIS_BROKER_URL` |
 | `payment-to-activemq` | `toxiproxy:36161` | `activemq:61616` | payment-service `SPRING_ARTEMIS_BROKER_URL` |
 | `notification-to-activemq` | `toxiproxy:46161` | `activemq:61616` | notification-service `SPRING_ARTEMIS_BROKER_URL` (broker transport and emails) |
+| `delivery-to-activemq` | `toxiproxy:56161` | `activemq:61616` | delivery-service `BROKER_URL` (broker transport) |
 
-The four `*-to-activemq` proxies matter only where a broker runs: the full
+The five `*-to-activemq` proxies matter only where a broker runs: the full
 profile, or lightweight with the broker transport (`scripts/chaos up
 lightweight broker`, see [Broker transport](#broker-transport)). Without a
 broker they have no upstream and nobody uses them.
@@ -111,8 +125,8 @@ scripts/chaos heal                   # 3. everything back to normal
 `scripts/chaos up` starts the profile that already runs (otherwise the
 lightweight one) with the overlay, waits until the services are healthy and
 prints the proxy table. A running stack is not lost: Compose restarts only the
-services whose settings change (backend, warehouse-service, payment-service),
-and PostgreSQL is not one of them, so even the lightweight profile's in-memory
+services whose settings change (the backend and the warehouse-, payment-,
+notification-, delivery- and llm-service), and PostgreSQL is not one of them, so even the lightweight profile's in-memory
 data survives. The backend restart gives it a new signing key: sign in again
 (the frontend does it by itself with its refresh token).
 
@@ -124,6 +138,9 @@ Toxiproxy 2.13.0 on http://127.0.0.1:8474
 PROXY                      LISTEN            UPSTREAM               STATE     FAULTS
 backend-to-postgres        toxiproxy:15432   postgres:5432          up        -
 backend-to-warehouse       toxiproxy:14005   warehouse-service:4003 up        -
+delivery-to-backend        toxiproxy:44001   backend:4001           up        -
+delivery-to-postgres       toxiproxy:55432   postgres:5432          up        -
+llm-to-backend             toxiproxy:54001   backend:4001           up        -
 notification-to-backend    toxiproxy:34001   backend:4001           up        -
 notification-to-postgres   toxiproxy:45432   postgres:5432          up        -
 payment-to-backend         toxiproxy:24001   backend:4001           up        backend-slow: latency latency=5000 jitter=0
@@ -173,9 +190,10 @@ file too, or `--remove-orphans` removes it as well.)
 
 ## Scenarios
 
-Targets: `warehouse`, `payment`, `notification` (the `-service` suffix is
-optional), `backend` for the `postgres-*` and `broker-*` scenarios, or nothing
-for all of them. The `warehouse-*` scenarios take no target: only the backend calls
+Targets: `warehouse`, `payment`, `notification`, `delivery`, `llm` (the
+`-service` suffix is optional), `backend` for the `postgres-*` and `broker-*`
+scenarios, or nothing for all of them. `llm` has only its backend link, so it
+is not a target of the `postgres-*` and `broker-*` scenarios. The `warehouse-*` scenarios take no target: only the backend calls
 warehouse-service.
 
 | Scenario | Toxiproxy change | What you observe |
@@ -190,7 +208,7 @@ warehouse-service.
 | `warehouse-slow [ms]` | `latency` toxic (default 3000 ms) on the answers of `backend-to-warehouse` | Backend 3.22.0+: checkout and adjust take `ms` longer. From 5000 ms on the backend's read timeout (`WAREHOUSE_READ_TIMEOUT`, 5 s) turns them into the same 503 |
 | `broker-down [target]` | disables `<target>-to-activemq` | Broker transport. `backend`: checkout and cancel keep working, the relay backs off and `events_relay_pending` grows until `heal`. A consumer: its listener reconnects every 5 s and its queue holds the events meanwhile. Health stays UP everywhere (the broker is not part of it) |
 | `broker-slow [ms] [target]` | `latency` toxic (default 3000 ms) on the answers of `<target>-to-activemq` | Every publish, receive and acknowledgement of the target is delayed: the relay or the consumer falls behind and catches up |
-| `partition-<service>` | disables every proxy to and from the service | `partition-warehouse`, `partition-payment`, `partition-notification`: the service loses the backend and its database (and for warehouse, the backend loses warehouse-service). `partition-backend`: no service reaches the backend and the backend loses PostgreSQL and warehouse-service. `partition-postgres`: nobody reaches PostgreSQL |
+| `partition-<service>` | disables every proxy to and from the service | `partition-warehouse`, `partition-payment`, `partition-notification`, `partition-delivery`: the service loses the backend and its database (and for warehouse, the backend loses warehouse-service; delivery also loses Artemis). `partition-llm`: llm-service loses the backend, so the Ollama endpoints fail. `partition-backend`: no service reaches the backend and the backend loses PostgreSQL and warehouse-service. `partition-postgres`: nobody reaches PostgreSQL |
 
 The gateway is never behind Toxiproxy, so the backend's own API keeps working
 under `backend-down` (a customer can still place and cancel orders: the
@@ -603,21 +621,51 @@ goes through its own proxy, `backend-to-warehouse`.
    5 s read timeout (`WAREHOUSE_READ_TIMEOUT`).
 2. Put it in the cart again, then `scripts/chaos warehouse-slow 7000`. Checkout
    answers `503 Inventory service unavailable` after about 5 s. But the
-   request *did* reach warehouse-service: only its answer was delayed. The
-   reservation was booked and the stock deducted, and `stock` shows it,
-   because warehouse-service pushes stock levels to the projection through
-   the other link, `warehouse-to-backend`, which works:
+   request *did* reach warehouse-service: only its answer was delayed, so the
+   reservation was booked and the stock deducted. The backend knows that a
+   timeout means "maybe": right after it gives up (backend 3.25.0+, every
+   backend-rs) it sends warehouse-service a release for that reservation id.
+   The release travels the same slow link, but only its answer is late, so
+   the stock comes back within a second or two:
+
+    ```bash
+    stock                                                                   # the old value again
+    psql "select status, count(*) from warehouse.stock_reservations group by status"   # RELEASED, none PENDING_CONFIRMATION
+    curl -s "$B/api/v1/admin/inventory/$P/movements?size=1" -H "Authorization: Bearer $A" \
+      | jq '.content[0] | {type, delta, reason}'   # ORDER_RESTORED, 1, "Reservation released"
+    ```
+
+    The backend's log has `Released stock reservation … after its reserve call failed`.
+3. `scripts/chaos heal`.
+
+**Orphan variant: the release is lost too.** The release is best effort. If
+it cannot reach warehouse-service either, the reservation stays booked with
+no order, and only warehouse-service's reaper can give the stock back.
+
+1. Put the product in the cart and `scripts/chaos warehouse-slow 7000`.
+2. Start the checkout, and within its 5 s wait cut the link:
+
+    ```bash
+    curl -s -o /dev/null -w '%{http_code}\n' $B/api/v1/orders -H "Authorization: Bearer $C" \
+      -H 'Content-Type: application/json' \
+      -d '{"street":"Main 1","city":"Warszawa","state":"M","zipCode":"00-001","country":"Poland"}' &
+    sleep 1; scripts/chaos warehouse-down; wait
+    ```
+
+    The reserve reached warehouse-service at once; cutting the link closes
+    the waiting connection, so checkout answers `503` and the backend's
+    release is refused (`Could not release stock reservation … reaper will`):
 
     ```bash
     stock                                                                   # one lower, without an order
     psql "select status, count(*) from warehouse.stock_reservations group by status"   # one PENDING_CONFIRMATION
     ```
 
-3. `scripts/chaos heal`. Nobody confirms the reservation, so warehouse-service's
-   reaper releases it once it is older than `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT`
-   (2 minutes; the reaper runs every 30 s). Before releasing, it asks the
-   backend whether an order holds the reservation, and there is none. Within
-   about 2.5 minutes (start the lab with
+3. `scripts/chaos heal`. Nobody confirms or releases the reservation, so
+   warehouse-service's reaper releases it once it is older than
+   `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT` (2 minutes; the reaper runs every
+   30 s). Before releasing, it asks the backend whether an order holds the
+   reservation, and there is none. Within about 2.5 minutes (start the lab with
    `WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT=PT20S WAREHOUSE_RESERVATION_REAPER_INTERVAL=PT5S scripts/chaos up`
    to wait about 25 s instead):
 
@@ -628,7 +676,8 @@ goes through its own proxy, `backend-to-warehouse`.
     ```
 
     A timeout does not tell the caller whether the other side did the work.
-    The reaper is the compensation that makes "maybe" safe.
+    The backend's immediate release handles the usual case; the reaper is the
+    compensation that makes "maybe" safe when even that is lost.
 
 ### Exercise 8: the stock projection catches up
 
@@ -911,10 +960,11 @@ recovery, adds and removes the tracing overlay and tears the stack down with
 `scripts/chaos down`. With backend 3.22.0+ it also runs Exercise 7 (checkout
 and adjust 503, reads and cart 200, stock deducted once after `heal`) and
 Exercise 8 (`stock_outbox_pending` grows, the projection catches up) and the
-slow variant of Exercise 7 (`warehouse-slow 7000`: a 503 at the 5 s read
-timeout, an orphaned reservation, the reaper releasing it and the stock coming
-back); set `CHAOS_VERIFY_STOCK_LEDGER=true` to force them for a candidate image
-without a version tag. With backend 3.22.2+ it also runs Exercise 9 (a cart
+slow and orphan variants of Exercise 7 (`warehouse-slow 7000`: a 503 at the
+5 s read timeout and the backend releasing the reservation at once; with
+`warehouse-down` cut in before the timeout, an orphaned reservation the reaper
+releases, and the stock coming back each time); these run for every backend-rs image; set `CHAOS_VERIFY_STOCK_LEDGER=true`
+to force them for a candidate image without a version tag. With backend 3.22.2+ it also runs Exercise 9 (a cart
 lock stalls the order save past the reservation timeout; the reservation ends
 `CONFIRMED` and the stock is deducted once); `CHAOS_VERIFY_RESERVATION_CLAIMS`
 forces or skips it. The run shortens the reaper

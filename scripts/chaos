@@ -7,9 +7,9 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PORT="${TOXIPROXY_PORT:-8474}"
 API="http://127.0.0.1:${PORT}"
-SERVICES="warehouse payment notification"
-DB_CLIENTS="backend warehouse payment notification"
-BROKER_CLIENTS="backend warehouse payment notification"
+SERVICES="warehouse payment notification delivery llm"
+DB_CLIENTS="backend warehouse payment notification delivery"
+BROKER_CLIENTS="backend warehouse payment notification delivery"
 
 if [ -t 1 ]; then
   BOLD=$'\033[1m'; RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; DIM=$'\033[2m'; OFF=$'\033[0m'
@@ -39,9 +39,11 @@ Examples:
   scripts/chaos postgres-stall              every service's database connections hang
   scripts/chaos warehouse-down              the backend cannot reach warehouse-service (checkout 503)
   scripts/chaos broker-down backend         the backend's event relay cannot reach Artemis (broker transport)
+  scripts/chaos backend-down llm            llm-service cannot reach the backend (Ollama endpoints fail)
   scripts/chaos heal
 
-Targets: warehouse, payment, notification (also backend for the postgres-* and broker-* scenarios); default all.
+Targets: warehouse, payment, notification, delivery, llm (also backend for the postgres-* and broker-* scenarios);
+default all. llm has only the backend link, so it is not a postgres-* or broker-* target.
 The warehouse-* scenarios take no target: only the backend calls warehouse-service.
 Environment: TOXIPROXY_PORT (default 8474), COMPOSE_PROJECT_NAME, CHAOS_EXTRA_FILES (extra -f files for up).
 Guide: docs/FAULT_INJECTION_LAB.md
@@ -72,6 +74,8 @@ ${BOLD}Scenarios${OFF} (value and target are optional; target defaults to all)
                                   and the backend loses warehouse-service
   partition-payment               payment-service loses the backend and its database
   partition-notification          notification-service loses the backend and its database
+  partition-delivery              delivery-service loses the backend, its database and Artemis
+  partition-llm                   llm-service loses the backend (its model link stays direct)
   partition-backend               nobody reaches the backend, the backend loses PostgreSQL
                                   and warehouse-service
                                   (the gateway still reaches the backend directly)
@@ -263,8 +267,10 @@ normalise_target() {
     warehouse|warehouse-service) echo warehouse ;;
     payment|payment-service) echo payment ;;
     notification|notification-service|notifications) echo notification ;;
+    delivery|delivery-service) echo delivery ;;
+    llm|llm-service) echo llm ;;
     backend) echo backend ;;
-    *) die "unknown target '$1'" "Targets: warehouse, payment, notification, backend (postgres-* and broker-* only), all" ;;
+    *) die "unknown target '$1'" "Targets: warehouse, payment, notification, delivery, llm, backend (postgres-* and broker-* only), all" ;;
   esac
 }
 
@@ -273,7 +279,7 @@ backend_links() {  # target -> proxy names to the backend
   t="$(normalise_target "$1")"
   case "$t" in
     all) for s in $SERVICES; do echo "$s-to-backend"; done ;;
-    backend) die "backend is the upstream of this scenario." "Choose who loses the backend: warehouse, payment, notification or all." ;;
+    backend) die "backend is the upstream of this scenario." "Choose who loses the backend: warehouse, payment, notification, delivery, llm or all." ;;
     *) echo "$t-to-backend" ;;
   esac
 }
@@ -283,6 +289,7 @@ broker_links() {
   t="$(normalise_target "$1")"
   case "$t" in
     all) for s in $BROKER_CLIENTS; do echo "$s-to-activemq"; done ;;
+    llm) die "llm-service does not use Artemis." "Targets: backend, warehouse, payment, notification, delivery or all." ;;
     *) echo "$t-to-activemq" ;;
   esac
 }
@@ -292,6 +299,7 @@ postgres_links() {
   t="$(normalise_target "$1")"
   case "$t" in
     all) for s in $DB_CLIENTS; do echo "$s-to-postgres"; done ;;
+    llm) die "llm-service has no database." "Targets: backend, warehouse, payment, notification, delivery or all." ;;
     *) echo "$t-to-postgres" ;;
   esac
 }
@@ -394,6 +402,7 @@ run_scenario() {
       local who="${scenario#partition-}" matched=""
       case "$who" in
         warehouse-service) who=warehouse ;; payment-service) who=payment ;; notification-service) who=notification ;;
+        delivery-service) who=delivery ;; llm-service) who=llm ;;
         broker|artemis) who=activemq ;;
       esac
       for link in $(proxy_names); do
@@ -402,7 +411,8 @@ run_scenario() {
         esac
       done
       [ -n "$matched" ] || die "unknown partition '$scenario'" \
-        "Use partition-warehouse, partition-payment, partition-notification, partition-backend, partition-postgres or partition-broker."
+        "Use partition-warehouse, partition-payment, partition-notification, partition-delivery, partition-llm," \
+        "partition-backend, partition-postgres or partition-broker."
       applied "$who partitioned; disabled:$matched" ;;
     *)
       die "unknown command or scenario '$scenario'" "List scenarios: scripts/chaos list   ·   help: scripts/chaos help" ;;

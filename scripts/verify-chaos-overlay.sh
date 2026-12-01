@@ -14,8 +14,10 @@
 #    (warehouse owns the stock ledger) it also checks that checkout and admin
 #    stock adjust answer 503 under warehouse-down while reads and the cart work,
 #    and that the stock projection catches up after backend-down warehouse,
-#    that an answer lost under warehouse-slow 7000 leaves an orphaned
-#    reservation the reaper releases, and (backend 3.22.2+) that an order save
+#    that an answer lost under warehouse-slow 7000 makes the backend release
+#    its reservation at once, that warehouse-slow 7000 plus warehouse-down
+#    (the release refused too) leaves an orphaned reservation the reaper
+#    releases, and (backend 3.22.2+) that an order save
 #    stalled past the reservation timeout still ends with a confirmed
 #    reservation (Exercise 9).
 # 4. Adds and removes docker-compose.tracing.yml with scripts/tracing and
@@ -27,9 +29,10 @@
 # Environment: COMPOSE_PROJECT_NAME (default chaos-verify), TOXIPROXY_PORT
 # (18474), CHAOS_VERIFY_GATEWAY_PORT (18081), JAEGER_UI_PORT (26686),
 # KEEP_RUNNING=true (no teardown), CHAOS_VERIFY_STOCK_LEDGER=auto|true|false
-# (auto: on when the backend image tag is 3.22.0 or later; set true for a local
-# candidate image without a version tag), CHAOS_VERIFY_RESERVATION_CLAIMS=
-# auto|true|false (auto: on from backend 3.22.2). The run shortens the
+# (auto: on for every backend-rs image, and for the old backend image from tag
+# 3.22.0; set true for a local candidate image without a version tag),
+# CHAOS_VERIFY_RESERVATION_CLAIMS=auto|true|false (auto: on for backend-rs, and
+# from backend 3.22.2). The run shortens the
 # warehouse reaper (WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT=PT20S, interval PT5S).
 # Needs curl and python3.
 set -Eeuo pipefail
@@ -70,7 +73,7 @@ cleanup() {
   result=$?
   if [[ $result -ne 0 || $FAIL -ne 0 ]]; then
     "${compose[@]}" ps --all || true
-    "${compose[@]}" logs --no-color --tail=60 toxiproxy warehouse-service payment-service notification-service || true
+    "${compose[@]}" logs --no-color --tail=60 toxiproxy warehouse-service payment-service notification-service delivery-service llm-service || true
   fi
   if [[ "${KEEP_RUNNING:-false}" != "true" ]]; then
     docker compose -p "$COMPOSE_PROJECT_NAME" down --volumes --remove-orphans >/dev/null 2>&1 || true
@@ -140,12 +143,27 @@ for base in docker-compose.yml lightweight-docker-compose.yml; do
 done
 proxy="$(json '[p["listen"] + " -> " + p["upstream"] for p in d if p["name"] == "backend-to-warehouse"]' < chaos/toxiproxy.json)"
 check "chaos/toxiproxy.json defines backend-to-warehouse" "$proxy" "['0.0.0.0:14005 -> warehouse-service:4003']"
+for base in docker-compose.yml lightweight-docker-compose.yml; do
+  wiring="$(docker compose -f "$base" -f docker-compose.chaos.yml config --format json | json '" ".join([
+    d["services"]["delivery-service"]["environment"]["BACKEND_BASE_URL"],
+    d["services"]["delivery-service"]["environment"]["DATABASE_URL"],
+    d["services"]["delivery-service"]["environment"]["BROKER_URL"],
+    d["services"]["llm-service"]["environment"]["BACKEND_BASE_URL"]])')"
+  check "$base: delivery-service and llm-service go through toxiproxy" "$wiring" \
+    "http://toxiproxy:44001 postgres://toxiproxy:55432/testdb amqp://toxiproxy:56161 http://toxiproxy:54001"
+done
 
 # Stock-ledger assertions need backend 3.22.0+ (warehouse-service 1.6.0+ owns stock).
 backend_image="$("${compose[@]}" config --format json | json 'd["services"]["backend"]["image"]')"
 backend_at_least() {  # major minor patch -> true|false from the image tag
+  # backend-rs restarted at 1.x and has every behaviour of the Java backend
+  # 3.22.2 (stock ledger, reservation claims) since its first release, so any
+  # backend-rs image passes; the old `backend` image keeps the version rule.
   printf '%s' "$backend_image" | python3 -c "import re, sys
-m = re.search(r':(\d+)\.(\d+)\.(\d+)', sys.stdin.read())
+image = sys.stdin.read()
+if re.search(r'(^|/)backend-rs:', image):
+    print('true'); sys.exit()
+m = re.search(r':(\d+)\.(\d+)\.(\d+)', image)
 print('true' if m and tuple(map(int, m.groups())) >= ($1, $2, $3) else 'false')"
 }
 STOCK_LEDGER="${CHAOS_VERIFY_STOCK_LEDGER:-auto}"
@@ -161,9 +179,9 @@ up_out="$(scripts/chaos up lightweight)"; printf '%s\n' "$up_out"
 printf '%s\n' "$up_out" | grep -qF "App: http://127.0.0.1:$GATEWAY_PORT " \
   && ok "chaos up prints the gateway's real address ($B)" || bad "chaos up app URL" "$(printf '%s\n' "$up_out" | grep 'App:')"
 status="$(scripts/chaos status)"
-check "status lists the 8 proxies" "$(printf '%s\n' "$status" | grep -cE '^[a-z]+-to-(backend|postgres|warehouse) ')" 8
+check "status lists the 11 proxies" "$(printf '%s\n' "$status" | grep -cE '^[a-z]+-to-(backend|postgres|warehouse) ')" 11
 printf '%s\n' "$status" | grep -q 'No faults active' && ok "no faults after start" || bad "no faults after start" "$status"
-for svc in backend warehouse-service payment-service notification-service; do
+for svc in backend warehouse-service payment-service notification-service delivery-service llm-service; do
   env="$(docker inspect "$("${compose[@]}" ps -q "$svc")" --format '{{range .Config.Env}}{{println .}}{{end}}')"
   printf '%s\n' "$env" | grep -qE '^(SPRING_DATASOURCE_URL=jdbc:postgresql://toxiproxy:|BACKEND_BASE_URL=http://toxiproxy:)' \
     && ok "$svc is wired through toxiproxy" || bad "$svc wiring" "$env"
@@ -289,24 +307,53 @@ if [ "$STOCK_LEDGER" = true ]; then
   check "after heal: projection caught up (+5)" "$(wait_for 60 "stock $SP" "$((before + 5))")" "$((before + 5))"
   check "after heal: stock_outbox_pending back to 0" "$(wait_for 30 pending 0)" 0
 
-  section "warehouse-slow 7000: a lost answer leaves an orphaned reservation, the reaper releases it"
+  # Since backend 3.25.0 (and in every backend-rs) checkout releases a
+  # reservation whose reserve call had an unknown outcome at once, so a slow
+  # answer alone leaves no orphan. A real orphan needs the release to fail
+  # too: cut the link after the reserve reached warehouse-service and before
+  # the backend's read timeout fires, then the reaper is the only way back.
   ADDR='{"street":"Marszalkowska 1","city":"Warszawa","state":"M","zipCode":"00-001","country":"Poland"}'
   reservations() { sql "select count(*) from warehouse.stock_reservations where status = '$1'"; }
+  last_movement() { sql "select type || ' ' || delta || ' ' || reason from warehouse.stock_movements where product_id = $SP order by id desc limit 1"; }
+
+  section "warehouse-slow 7000: a lost answer, the backend releases the reservation itself"
   api DELETE /api/v1/cart "$T"
   api POST /api/v1/cart/items "$T" "{\"productId\":$SP,\"quantity\":1}"
-  before="$(stock "$SP")"; released="$(reservations RELEASED)"
+  before="$(stock "$SP")"; released="$(reservations RELEASED)"; pending="$(reservations PENDING_CONFIRMATION)"
   chaos warehouse-slow 7000
   api POST /api/v1/orders "$T" "$ADDR"
   check "checkout -> 503 at the read timeout" "$CODE" 503
   python3 -c "import sys; sys.exit(0 if 4.5 <= float('$TIME') < 7 else 1)" \
     && ok "503 after ${TIME}s (5 s read timeout, not the 7 s delay)" || bad "503 timing" "${TIME}s"
+  check "the backend released the reservation at once" \
+    "$(wait_for 10 "reservations RELEASED" "$((released + 1))")" "$((released + 1))"
+  check "no reservation left PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" "$pending"
+  check "stock projection back to $before" "$(wait_for 20 "stock $SP" "$before")" "$before"
+  check "last movement is the backend's release" "$(last_movement)" "ORDER_RESTORED 1 Reservation released"
+  chaos heal
+
+  section "warehouse-slow 7000 + warehouse-down: the release is lost too, the reaper releases the orphan"
+  api DELETE /api/v1/cart "$T"
+  api POST /api/v1/cart/items "$T" "{\"productId\":$SP,\"quantity\":1}"
+  before="$(stock "$SP")"; released="$(reservations RELEASED)"; pending="$(reservations PENDING_CONFIRMATION)"
+  chaos warehouse-slow 7000
+  ( api POST /api/v1/orders "$T" "$ADDR"; echo "$CODE" > "$work/orphan-checkout" ) &
+  checkout=$!
+  # The reserve reaches warehouse-service at once (only its answer waits 7 s):
+  # cut the link as soon as the reservation exists, well inside the 5 s timeout.
+  got="$(wait_for 5 "reservations PENDING_CONFIRMATION" "$((pending + 1))")"
+  chaos warehouse-down
+  wait "$checkout" || true
+  check "the reservation was booked before the cut" "$got" "$((pending + 1))"
+  check "checkout -> 503" "$(cat "$work/orphan-checkout")" 503
+  sleep 3  # the backend's release attempt is refused meanwhile
+  check "orphan stays PENDING_CONFIRMATION (the release was refused)" "$(reservations PENDING_CONFIRMATION)" "$((pending + 1))"
   check "orphan holds the stock (projection one lower)" "$(wait_for 15 "stock $SP" "$((before - 1))")" "$((before - 1))"
-  check "one reservation PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" 1
   chaos heal
   check "reaper released it (20 s timeout)" "$(wait_for 60 "reservations RELEASED" "$((released + 1))")" "$((released + 1))"
+  check "no reservation left PENDING_CONFIRMATION" "$(reservations PENDING_CONFIRMATION)" "$pending"
   check "stock back to $before" "$(wait_for 20 "stock $SP" "$before")" "$before"
-  check "last movement is the release" \
-    "$(sql "select type || ' ' || delta from warehouse.stock_movements where product_id = $SP order by id desc limit 1")" "ORDER_RESTORED 1"
+  check "last movement is the reaper's release" "$(last_movement)" "ORDER_RESTORED 1 Reservation expired unconfirmed"
   api DELETE /api/v1/cart "$T"
 fi
 
@@ -327,6 +374,22 @@ if [ "$STOCK_LEDGER" = true ] && [ "$CLAIMS" = true ]; then
   sleep 6  # one more reaper run
   check "stock deducted exactly once" "$(stock "$SP")" "$((before - 1))"
 fi
+
+section "postgres-down delivery / backend-down llm"
+check "delivery health -> 200" "$(health delivery-service:4006 10)" 200
+chaos postgres-down delivery
+check "delivery health -> 503 (database DOWN)" "$(wait_for 20 'health delivery-service:4006 10' 503)" 503
+check "warehouse health unaffected" "$(health warehouse-service:4003 10)" 200
+chaos heal
+check "after heal: delivery health -> 200" "$(wait_for 60 'health delivery-service:4006 5' 200)" 200
+llm_link() { inside -s -o /dev/null -w '%{http_code}' --max-time 7 http://toxiproxy:54001/actuator/health || true; }
+check "llm-to-backend link answers" "$(llm_link)" 200
+chaos backend-down llm
+code="$(llm_link)"
+[ "$code" != 200 ] && ok "llm-to-backend refuses while backend-down llm ($code)" || bad "backend-down llm" "link answered $code"
+scripts/chaos postgres-down llm >/dev/null 2>&1 && bad "postgres-down rejects the llm target" || ok "postgres-down rejects the llm target"
+chaos heal
+check "after heal: llm-to-backend link answers" "$(llm_link)" 200
 
 section "partition-payment"
 chaos partition-payment

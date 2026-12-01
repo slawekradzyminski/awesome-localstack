@@ -566,8 +566,9 @@ The guided exercises are in the
   resuming from its cursor, a payment losing the race against an expiring
   reservation, a stalled database, following one request by `X-Request-Id`
 - checkout without the stock owner (`warehouse-down`, `warehouse-slow`), the
-  stock copy catching up, and an orphaned stock reservation released by the
-  reaper
+  stock copy catching up, the backend releasing a reservation whose answer
+  was lost, and an orphaned stock reservation released by the reaper when
+  that release is lost too
 - with the broker (`scripts/chaos up lightweight broker`): an event crossing
   the broker, a poison message in the dead-letter queue, a consumer that is
   down while its queue fills up, and the broker down for the backend

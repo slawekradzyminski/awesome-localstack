@@ -84,6 +84,12 @@ def no_metrics_stack(server: dict) -> None:
     for url in ("https://awesome.byst.re/login", "https://aitesters.byst.re/login",
                 "https://aitesters.byst.re/v3/api-docs"):
         require(f"    - {url}\n" in verify, f"the verify role must check the public route {url}")
+    # Every Rust service behind the gateway has a direct health check on both sites.
+    for service, port in (("warehouse-service", 4003), ("payment-service", 4004), ("notification-service", 4005),
+                          ("delivery-service", 4006), ("llm-service", 4007)):
+        for host in (service, "aitesters-" + service):
+            url = f"http://{host}:{port}/actuator/health"
+            require(f"    - {url}\n" in verify, f"the verify role must check the direct route {url}")
 
 
 def phase_b_compose(server: dict) -> None:

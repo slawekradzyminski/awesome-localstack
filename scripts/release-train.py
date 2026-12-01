@@ -75,8 +75,11 @@ class Repo:
 
 
 REPOS = (
-    # The backend, the three services and ollama-mock run their Rust ports since
-    # December 2026 (Cargo.toml carries the version); the Java repositories are history.
+    # Every application service is a Rust crate (Cargo.toml carries the version):
+    # the backend, warehouse-, payment- and notification-service and the consumer
+    # are the Rust ports of the retired Java repositories, and
+    # llm- and delivery-service were written in Rust. Only the frontend is not.
+    # ollama-mock-rs is not part of the train: its pin is changed by hand.
     Repo("backend", "backend-rs", "backend-rs", "Cargo.toml", "ci.yml", "Backend"),
     Repo("warehouse-service", "warehouse-service-rs", "warehouse-service-rs", "Cargo.toml", "ci.yml",
          "Warehouse service"),
