@@ -713,7 +713,7 @@ must be reviewed after controlled load tests or material traffic growth:
 | Service | JVM target | Container limit |
 | --- | --- | --- |
 | `backend` | none (Rust backend-rs since 1 December 2026) | 256 MiB |
-| `consumer` | `-Xmx64m` runtime argument (GraalVM native image since 3.5.0, ~70 MiB RSS measured) | 160 MiB |
+| `consumer` | none (Rust consumer-rs since 1 December 2026, about 3 MiB) | 64 MiB |
 | `aitesters-backend` | none (Rust backend-rs since 1 December 2026) | 256 MiB |
 | `warehouse-service`, `aitesters-warehouse-service` | `-Xmx64m` runtime argument (GraalVM native image, ~58 MiB RSS measured) | 160 MiB each |
 | `payment-service`, `aitesters-payment-service` | `-Xmx64m` runtime argument (GraalVM native image, not yet measured in production) | 160 MiB each |

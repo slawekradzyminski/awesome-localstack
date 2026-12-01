@@ -15,7 +15,7 @@
 | `payment-service` | `slawekradzyminski/payment-service-rs` | internal `4004` | Rust (axum). Fake card provider: test cards, 3-D Secure, asynchronous settlement, signed result notifications, card refunds read from the backend's event feed |
 | `notification-service` | `slawekradzyminski/notification-service-rs` | internal `4005` | Rust (axum). User webhooks and inboxes, commerce emails (payment, shipping, loyalty, gift card) built from the backend's event feed; JMS to the `email` queue (full, stable server) or a local outbox (lightweight, sandbox) |
 | `docs` | built locally from `docs-site/` | internal `80` | This wiki, served at `/docs/` through the gateway |
-| `consumer` | `slawekradzyminski/consumer` | host `4002` (full), internal (server) | JMS email consumer: reads the `email` queue and delivers the already rendered email over SMTP |
+| `consumer` | `slawekradzyminski/consumer-rs` | host `4002` (full), internal (server) | JMS email consumer: reads the `email` queue and delivers the already rendered email over SMTP |
 
 ## Infrastructure services
 
@@ -50,7 +50,7 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | warehouse-service, aitesters-warehouse-service | 160m each | Rust, about 7–10 MiB under e2e load |
 | payment-service, aitesters-payment-service | 160m each | Rust, about 4–14 MiB under e2e load |
 | notification-service, aitesters-notification-service | 160m each | Rust, about 4–12 MiB under e2e load |
-| consumer | 160m | native, `-Xmx64m` |
+| consumer | 64m | Rust, about 3 MiB |
 | postgres / aitesters-postgres | 512m / 160m | |
 | activemq | 512m | JVM, `-Xmx192M` |
 | ollama-mock | 64m | Rust, about 2–6 MiB |

@@ -9,7 +9,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 | `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
 | `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
-| `jms-email-consumer` | `slawekradzyminski/consumer` | Maven tests and Artemis-to-Mailpit integration smoke |
+| `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy and the container smoke script |
 | `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy and container smoke |
@@ -195,6 +195,107 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: backend 1.0.2 — 1 December 2026
+
+Published by `scripts/release-train.py`. Swagger UI's definition dropdown now
+reads "Backend", "Payment service", "Warehouse service" and "Notification
+service": the backend's entry was "OpenAPI JSON", and the "OpenAPI YAML" entry
+is gone (`/v3/api-docs.yaml` is still served). The REST, GraphQL and gRPC APIs
+are unchanged. backend-rs also dropped its golden replay of the Java answers; its
+own unit and integration tests are the baseline.
+
+Upgrade: `make ansible-deploy-backend-upgrade`. Rollback: re-pin 1.0.1.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.0.2@sha256:1bb0cb6060598d5beb8d0013d3553adbf20ef6334eaaad7b79f461f7ad376029` | `e7316b5` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46709693226) |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
+## Release train: backend 1.0.1 — 1 December 2026
+
+Published by `scripts/release-train.py`. Swagger UI's definition dropdown
+lists "Notification service" (`/notification/v3/api-docs`, already routed by
+the gateway) next to the backend, warehouse and payment documents; nothing
+else changes (no migration, same configuration). LocalStack changes: the pin
+and the docs that list the Swagger definitions. Deploy with
+`make ansible-deploy-backend-upgrade`; roll back by re-pinning
+`backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58`.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.0.1@sha256:4485d6fa3e04821b8a9b7250901cc56e9a5ce1e2808e1ba86682bd24681dbbdb` | `6e900d3` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46654048338) |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
+## Ollama mock healthcheck: ollama-mock-rs 1.2.0 — 1 December 2026
+
+`ollama-mock-rs` 1.2.0 adds a `healthcheck` subcommand and an image
+`HEALTHCHECK`: the binary sends `GET /api/version` to its own port and exits 0
+on 200. The distroless image has no shell or curl, so like the consumer it runs
+itself as the probe. The server and lightweight Compose files now declare the
+healthcheck, so every long-running service in production reports a health
+state. The API and its answers are unchanged from 1.1.0.
+
+Verified before pinning: the release workflow's tests and container contract,
+and the published image turning healthy with the probe exiting 0.
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` and remove the healthcheck.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` | [`v1.2.0`](https://github.com/slawekradzyminski/ollama-mock-rs/tree/v1.2.0), `cc91785` | [run](https://github.com/slawekradzyminski/ollama-mock-rs/actions/runs/46653448045) |
+| other images | unchanged | unchanged |
+
+## Rust consumer: consumer-rs 1.0.0 — 1 December 2026
+
+The JMS email consumer now runs its Rust port, `consumer-rs`
+([jms-email-consumer-rs](https://github.com/slawekradzyminski/jms-email-consumer-rs)),
+ported from consumer 3.6.0. With this release no Java service is left in the
+application stack; Artemis and the optional Jenkins remain JVMs.
+
+The port reads the same `email` queue on the same broker and delivers the
+backend's and notification-service's subject and text unchanged over SMTP to
+Mailpit, with the same environment variables and port 4002 (`/actuator/health`
+answers 503 while the broker listener or SMTP is down).
+
+Verified before pinning:
+- against consumer 3.6.0 on one broker, 21 edge cases: the same 13 emails
+  delivered, and the same 12 messages dead-lettered after 7 deliveries 1 s apart;
+- the full profile with backend-rs and notification-service: 9 of 9 emails
+  delivered;
+- a backlog drained after a restart;
+- a Mailpit outage gave health 503 and redelivery;
+- an Artemis restart led to a reconnect.
+
+It uses about 3 MiB instead of about 70 MiB, and the image is 57 MB.
+
+Differences that operators see:
+- **Healthcheck:** the distroless image runs its own probe
+  (`/jms-email-consumer-rs healthcheck`), so the host watchdog's HTTP probe of
+  the consumer is gone.
+- **JVM options:** none. The server limit drops from 160m to 64m.
+- **Broker protocol:** AMQP 1.0 on the same acceptor, instead of OpenWire.
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` with `command: ["-Xmx64m"]`,
+160m and no healthcheck, and restore the watchdog's consumer probe.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` | [`v1.0.0`](https://github.com/slawekradzyminski/jms-email-consumer-rs/tree/v1.0.0), `bbd1bda` | [run](https://github.com/slawekradzyminski/jms-email-consumer-rs/actions/runs/46645908265) |
+| `slawekradzyminski/backend-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/ollama-mock-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+
 ## Rust backend: backend-rs 1.0.0 — 1 December 2026
 
 The backend now runs its Rust port, `backend-rs`, on every profile. With this
@@ -348,8 +449,13 @@ same, so no restore is needed.
 
 ## Release train: backend 3.25.2 — 27 November 2026
 
-Published by `scripts/release-train.py`. TODO: what changes, LocalStack
-changes, upgrade order and rollback.
+Published by `scripts/release-train.py`. Swagger UI's definition dropdown
+lists "Notification service" (`/notification/v3/api-docs`, already routed by
+the gateway) next to the backend, warehouse and payment documents; nothing
+else changes (no migration, same configuration). LocalStack changes: the pin
+and the docs that list the Swagger definitions. Deploy with
+`make ansible-deploy-backend-upgrade`; roll back by re-pinning
+`backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58`.
 
 | Image | Source | Release workflow |
 | --- | --- | --- |
@@ -1523,14 +1629,14 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Rust backend: backend-rs 1.0.0, released 1 December 2026:
+Release train: backend 1.0.2, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` |
+| Backend | `slawekradzyminski/backend-rs:1.0.2@sha256:1bb0cb6060598d5beb8d0013d3553adbf20ef6334eaaad7b79f461f7ad376029` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
-| Consumer | `slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775` |
-| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.1.0@sha256:ee7f04672ea8c4f37b871979e8647e074cdc2517152cff76cdc7fd0037135fc6` |
+| Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
+| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |

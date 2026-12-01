@@ -8,17 +8,18 @@ dropdown has four entries:
 
 | Definition | Document | Served by |
 | --- | --- | --- |
-| backend (JSON) | `/v3/api-docs` | backend |
-| backend (YAML) | `/v3/api-docs.yaml` | backend |
-| Warehouse service | `/warehouse/v3/api-docs` | warehouse-service, rewritten by the gateway |
+| Backend | `/v3/api-docs` | backend |
 | Payment service | `/payment/v3/api-docs` | payment-service, rewritten by the gateway |
+| Warehouse service | `/warehouse/v3/api-docs` | warehouse-service, rewritten by the gateway |
+| Notification service | `/notification/v3/api-docs` | notification-service, rewritten by the gateway |
 
-The warehouse and payment entries load only through the gateway; on the
-backend's own port they are `404`.
+The warehouse, payment and notification entries load only through the gateway; on the
+backend's own port they are `404`. The backend's YAML document is still served at
+`/v3/api-docs.yaml`, but it is not in the dropdown.
 
 To call protected operations: run `POST /api/v1/users/signin`, copy `token`,
-click **Authorize** and paste it. Warehouse and payment operations use the
-same token, but Swagger UI keeps authorisation per definition — authorise
+click **Authorize** and paste it. Warehouse, payment and notification operations use
+the same token, but Swagger UI keeps authorisation per definition — authorise
 again after switching. Each document's `servers` URL follows the gateway's
 `X-Forwarded-*` headers, so "Try it out" calls the public origin.
 

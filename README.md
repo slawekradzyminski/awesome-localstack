@@ -77,7 +77,7 @@ Main app URL:
 
 Other useful lightweight URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -202,7 +202,7 @@ Main app URL:
 
 Other useful full-profile URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -465,7 +465,7 @@ Main public URLs:
 
 Other stable playground URLs:
 
-- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `https://awesome.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://awesome.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://awesome.byst.re/payment/v3/api-docs`
@@ -476,7 +476,7 @@ Other stable playground URLs:
 
 Other aitesters sandbox URLs:
 
-- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: "Backend", "Payment service", "Warehouse service" and "Notification service")
 - OpenAPI JSON: `https://aitesters.byst.re/v3/api-docs`
 - sign in API: `https://aitesters.byst.re/api/v1/users/signin`
 - local email outbox: `https://aitesters.byst.re/api/v1/local/email/outbox`
@@ -578,13 +578,13 @@ Production hardening in this profile:
   exhaustion, failed or stale backups to a Vault-configured private Telegram
   chat, once per problem and once per recovery, and sends a heartbeat to
   Waitcher, which alerts when the heartbeats stop
-- every long-running service except the distroless consumer has a Docker
-  healthcheck; the watchdog probes the consumer through the gateway
+- every long-running service has a Docker healthcheck (the distroless Rust
+  images run their binary as the probe)
 - the deployment contains a guarded 1 GiB swap role, but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
-- the consumer runs as a GraalVM native image with an explicit heap argument;
-  the backends, warehouse-, payment- and notification-service and the Ollama
-  mock are Rust binaries using a few MiB each; every container has a memory limit
+- the backends, warehouse-, payment- and notification-service, the consumer
+  and the Ollama mock are Rust binaries using a few MiB each; every container
+  has a memory limit
 - aitesters backend, frontend, warehouse-, payment- and notification-service are
   internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume
@@ -684,8 +684,8 @@ Across the main profiles, the gateway serves:
   `/api/v1/admin/webhooks`), the commerce email log
   (`/api/v1/notifications/...`) and the local notification outbox
   (`/api/v1/local/notifications/...`) routed to notification-service
-- Swagger UI under `/swagger-ui/...`, with a definition dropdown for the backend
-  (JSON and YAML), "Warehouse service" and "Payment service"
+- Swagger UI under `/swagger-ui/...`, with a definition dropdown: "Backend",
+  "Payment service", "Warehouse service" and "Notification service"
 - OpenAPI under `/v3/api-docs`, warehouse-service OpenAPI under
   `/warehouse/v3/api-docs`, payment-service OpenAPI under
   `/payment/v3/api-docs` and notification-service OpenAPI under
@@ -703,7 +703,7 @@ Across the main profiles, the gateway serves:
 
 - [backend-rs](https://github.com/slawekradzyminski/backend-rs)
 - [vite-react-frontend](https://github.com/slawekradzyminski/vite-react-frontend)
-- [jms-email-consumer](https://github.com/slawekradzyminski/jms-email-consumer)
+- [jms-email-consumer-rs](https://github.com/slawekradzyminski/jms-email-consumer-rs)
 - [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs)
 - [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs)
 - [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs)

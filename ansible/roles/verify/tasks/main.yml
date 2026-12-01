@@ -570,33 +570,6 @@
     or verify_swappiness.stdout | int != swap_swappiness | int
   when: swap_enabled | bool
 
-# The GraalVM native consumer reports an
-# unknown (-1) heap maximum, so their bound is checked on the process arguments.
-- name: Read native-image runtime arguments
-  ansible.builtin.shell:
-    cmd: >-
-      docker inspect --format '{{ '{{json .Args}}' }}'
-      "$(docker compose -f {{ app_compose_file }} ps -q {{ item }})"
-    chdir: "{{ app_dir }}"
-  loop:
-    - consumer
-  # The backends and the warehouse-, payment- and notification-services are Rust binaries: no JVM heap.
-  register: native_runtime_args
-  changed_when: false
-
-- name: Verify native-image heaps are bounded
-  ansible.builtin.assert:
-    quiet: true
-    that:
-      - "native_heap_limits[item.item] in (item.stdout | from_json)"
-    fail_msg: "{{ item.item }} must run with {{ native_heap_limits[item.item] }}"
-  loop: "{{ native_runtime_args.results }}"
-  loop_control:
-    label: "{{ item.item }}"
-  vars:
-    native_heap_limits:
-      consumer: -Xmx64m
-
 - name: Read the host watchdog timer state
   ansible.builtin.command:
     argv:

@@ -85,7 +85,7 @@ REPOS = (
     Repo("notification-service", "notification-service-rs", "notification-service-rs", "Cargo.toml",
          "ci.yml", "Notification service"),
     Repo("frontend", "vite-react-frontend", "frontend", "package.json", "ci.yml", "Frontend"),
-    Repo("consumer", "jms-email-consumer", "consumer", "pom.xml", "ci.yml", "Consumer", optional=True),
+    Repo("consumer", "jms-email-consumer-rs", "consumer-rs", "Cargo.toml", "ci.yml", "Consumer", optional=True),
 )
 
 
@@ -750,7 +750,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--dry-run", action="store_true", help="print actions; perform only reads")
     parser.add_argument("--only", help="comma-separated keys: " + ",".join(r.key for r in REPOS))
-    parser.add_argument("--with-consumer", action="store_true", help="include jms-email-consumer")
+    parser.add_argument("--with-consumer", action="store_true", help="include jms-email-consumer-rs")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("plan")
     sub.add_parser("tag")

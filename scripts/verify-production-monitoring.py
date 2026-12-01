@@ -95,8 +95,12 @@ def phase_b_compose(server: dict) -> None:
         test = (services[service].get("healthcheck") or {}).get("test") or []
         require(len(test) > 1 and not services[service]["healthcheck"].get("disable"),
                 f"{service} must have a Docker healthcheck")
-    require("healthcheck" not in services["consumer"],
-            "consumer is distroless (no shell): the watchdog probes it instead of a Docker healthcheck")
+    require((services["consumer"].get("healthcheck") or {}).get("test")
+            == ["CMD", "/jms-email-consumer-rs", "healthcheck"],
+            "the consumer's distroless image must run its own healthcheck probe")
+    require((services["ollama-mock"].get("healthcheck") or {}).get("test")
+            == ["CMD", "/ollama-mock-rs", "healthcheck"],
+            "the Ollama mock's distroless image must run its own healthcheck probe")
     for service, dependency, expected in (("edge", "gateway", "service_healthy"),
                                           ("consumer", "activemq", "service_healthy"),
                                           ("gateway", "backend", "service_healthy"),
@@ -160,8 +164,8 @@ def phase_b_watchdog(server: dict) -> None:
                 "owned-sites-monitoring must declare the home, health, tls and watchdog monitors")
     require("difference(watchdog_oneshot_services)" in defaults and "app_compose_src" in defaults,
             "the watched container set must come from docker-compose.server.yml minus the one-shots")
-    require("url: http://consumer:4002/actuator/health" in defaults,
-            "the watchdog must probe the consumer, which cannot carry a Docker healthcheck")
+    require("watchdog_internal_http_checks: []" in defaults,
+            "every service has a Docker healthcheck, so the watchdog needs no HTTP probe")
     require("watchdog_memory_available_min_mib: 300" in defaults,
             "the watchdog must alert below 300 MiB of available memory")
     require('postgres_backup_root ~ "/restore-check.ok"' in config,
