@@ -184,9 +184,8 @@ becomes 503 `{message: "Backend unavailable"}`.
   database. The nightly `aitesters-reset` unit recreates all three with a fresh
   database volume. The aitesters gateway block routes the same public paths to
   it and keeps `/internal/` at 404.
-- The consumer runs the GraalVM native image (3.5.0+): `command: ["-Xmx64m"]`,
-  `mem_limit: 160m`, no JVM blocklist mount (the blocklist is baked in at build
-  time and the distroless runtime has no JDK).
+- The consumer runs its Rust port (consumer-rs) in 64m, with the binary as
+  its healthcheck probe.
 
 ## Addendum: shipment tracking (warehouse-service 1.2.0)
 

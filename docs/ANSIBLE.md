@@ -361,9 +361,8 @@ The role checks:
   warehouse, payment and notification OpenAPI documents on `awesome.byst.re`,
   login and OpenAPI on `aitesters.byst.re`
 - the emergency swap file and swappiness when `swap_enabled` is true
-- the GraalVM native `consumer` runs with `-Xmx64m`; the backends and the
-  warehouse-, payment- and notification-services are Rust binaries with no JVM
-  heap to check
+- every application service is a Rust binary, so there is no JVM heap to
+  check
 - the `warehouse`, `payment` and `notification` database roles of both
   databases own their schema, cannot read `public.orders` or `public.app_user`,
   cannot create in `public` and cannot use each other's schemas

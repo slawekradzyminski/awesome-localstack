@@ -37,7 +37,7 @@
     warehouse-service, payment-service) released and pinned together.
 
 **Consumer**
-:   `jms-email-consumer`: reads rendered emails from Artemis and sends them over SMTP.
+:   `consumer-rs` (Rust port of `jms-email-consumer`): reads rendered emails from Artemis and sends them over SMTP.
 
 **Coupon**
 :   A discount code (`PERCENTAGE` or `FIXED_AMOUNT`) that lowers `totalAmount`.
@@ -83,9 +83,8 @@
 :   A prepaid code `GC-XXXX-XXXX-XXXX` that pays part of an order.
 
 **GraalVM native image**
-:   An ahead-of-time compiled Java binary. The consumer still runs as one; the
-    other services were Java native images until they were ported to Rust
-    (November and December 2026).
+:   An ahead-of-time compiled Java binary. The services ran as these until they
+    were ported to Rust (November and December 2026).
 
 **HMAC signature**
 :   `t=<epoch>,v1=<hex HMAC-SHA256(secret, t + "." + body)>`, used by payment

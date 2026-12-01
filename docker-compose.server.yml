@@ -808,7 +808,7 @@ services:
       - my-private-ntwk
 
   consumer:
-    image: slawekradzyminski/consumer:3.6.0@sha256:6975c932304eaba294b5cba87b14e3d8722ed6e6029031c0455524e0307b8775
+    image: slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -820,8 +820,6 @@ services:
     expose:
       - "4002"
     hostname: consumer
-    # Distroless native image (no shell or curl), so no Docker healthcheck; the
-    # host watchdog probes /actuator/health through the gateway's curl.
     depends_on:
       activemq:
         condition: service_healthy
@@ -829,9 +827,16 @@ services:
         condition: service_healthy
     extra_hosts:
       - "host.docker.internal:host-gateway"
-    # GraalVM native image (~70 MB RSS measured); the heap cap is a runtime argument.
-    command: ["-Xmx64m"]
-    mem_limit: 160m
+    # Rust port (consumer-rs, about 3 MiB). Distroless: the binary is its own
+    # healthcheck probe.
+    healthcheck:
+      test: ["CMD", "/jms-email-consumer-rs", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+      start_interval: 2s
+    mem_limit: 64m
     networks:
       - my-private-ntwk
 

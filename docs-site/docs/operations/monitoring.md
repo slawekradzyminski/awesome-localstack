@@ -57,7 +57,6 @@ find everything about one request: [Tracing a request](tracing.md).
 | a container of `docker-compose.server.yml` missing, exited or restarting | 2 runs |
 | a container `unhealthy` (Docker healthcheck) | 3 runs |
 | a container restarted within 10 minutes; a one-shot exited non-zero | 1 run |
-| consumer `/actuator/health` (probed through the gateway; the distroless image has no healthcheck) | 2 runs |
 | OOM kill: Docker `oom` event, VPS-root or container cgroup `memory.events` | immediately |
 | disk 85 % / 90 %, inodes 92 % | 1 run |
 | `MemAvailable` below 300 MiB | 10 runs |

@@ -560,13 +560,13 @@ Production hardening in this profile:
   exhaustion, failed or stale backups to a Vault-configured private Telegram
   chat, once per problem and once per recovery, and sends a heartbeat to
   Waitcher, which alerts when the heartbeats stop
-- every long-running service except the distroless consumer has a Docker
-  healthcheck; the watchdog probes the consumer through the gateway
+- every long-running service has a Docker healthcheck (the distroless Rust
+  images run their binary as the probe)
 - the deployment contains a guarded 1 GiB swap role, but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
-- the consumer runs as a GraalVM native image with an explicit heap argument;
-  the backends, warehouse-, payment- and notification-service and the Ollama
-  mock are Rust binaries using a few MiB each; every container has a memory limit
+- the backends, warehouse-, payment- and notification-service, the consumer
+  and the Ollama mock are Rust binaries using a few MiB each; every container
+  has a memory limit
 - aitesters backend, frontend, warehouse-, payment- and notification-service are
   internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume
@@ -685,7 +685,7 @@ Across the main profiles, the gateway serves:
 
 - [backend-rs](https://github.com/slawekradzyminski/backend-rs)
 - [vite-react-frontend](https://github.com/slawekradzyminski/vite-react-frontend)
-- [jms-email-consumer](https://github.com/slawekradzyminski/jms-email-consumer)
+- [jms-email-consumer-rs](https://github.com/slawekradzyminski/jms-email-consumer-rs)
 - [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs)
 - [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs)
 - [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs)

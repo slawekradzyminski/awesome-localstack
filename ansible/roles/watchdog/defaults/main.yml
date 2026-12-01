@@ -56,12 +56,9 @@ watchdog_memory_confirm_runs: 10
 watchdog_backup_max_age_hours: 26
 watchdog_restore_check_max_age_days: 8
 
-# consumer is a distroless native image without a shell, so it cannot carry a
-# Docker healthcheck; the watchdog probes it with the gateway container's curl.
-watchdog_internal_http_checks:
-  - name: consumer
-    via: gateway
-    url: http://consumer:4002/actuator/health
+# HTTP probes through a container's curl for services without a Docker
+# healthcheck. None today: the consumer's Rust image probes itself (December 2026).
+watchdog_internal_http_checks: []
 
 # 0 reports a persisting problem once; N repeats it every N hours.
 watchdog_repeat_hours: 0
