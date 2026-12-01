@@ -4,7 +4,7 @@ The commerce events of the [event feed](EVENT_FEED.md) can also travel through
 ActiveMQ Artemis. Both transports carry the same events with the same JSON, and
 each service chooses one at run time with `EVENTS_TRANSPORT`:
 
-| Value | Producer (backend) | Consumers (warehouse, payment, notification) |
+| Value | Producer (backend) | Consumers (warehouse, payment, notification, delivery) |
 | --- | --- | --- |
 | `feed` (default) | Records events in `domain_events`, serves `GET /internal/v1/events` | Poll the feed every 5 s from their cursor |
 | `broker` | Same, plus an outbox relay that publishes every new event to Artemis | Listen on their own durable queue; the feed poller is off |
@@ -44,12 +44,15 @@ containers start in.
 awesome.commerce.events                     (address, MULTICAST)
 ├── awesome.commerce.events.warehouse-service      filter: order.cancelled, stock.restore-requested
 ├── awesome.commerce.events.payment-service        filter: card-refund.requested
-└── awesome.commerce.events.notification-service   filter: every other type
+├── awesome.commerce.events.notification-service   filter: every other type
+└── awesome.commerce.events.delivery-service       filter: order.paid, order.cancelled,
+                                                           shipment.shipped, shipment.delivered
 
 commerce.events.DLA                         (dead-letter address, MULTICAST)
 ├── DLQ.awesome.commerce.events.warehouse-service     filter: _AMQ_ORIG_QUEUE = the service's queue
 ├── DLQ.awesome.commerce.events.payment-service
-└── DLQ.awesome.commerce.events.notification-service
+├── DLQ.awesome.commerce.events.notification-service
+└── DLQ.awesome.commerce.events.delivery-service
 ```
 
 The dead-letter queues are declared too, one per consumer queue and filtered on
@@ -57,7 +60,7 @@ The dead-letter queues are declared too, one per consumer queue and filtered on
 dead letters, they show up in the console with a count of zero from the start,
 and a redrive returns each message to the queue it came from. Artemis's own
 `autoCreateDeadLetterResources` would create one queue per *address*, mixing
-all three services.
+all the services.
 
 The aitesters site has the same tree under `aitesters.commerce.events`. A
 consumer reads its queue by its fully qualified name,

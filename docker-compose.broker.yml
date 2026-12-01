@@ -10,7 +10,8 @@
 #   backend ── relay ──> awesome.commerce.events (MULTICAST)
 #                          ├── ...warehouse-service      ──> warehouse-service
 #                          ├── ...payment-service        ──> payment-service
-#                          └── ...notification-service   ──> notification-service
+#                          ├── ...notification-service   ──> notification-service
+#                          └── ...delivery-service       ──> delivery-service
 #                        commerce.events.DLA ── DLQ.<queue> after 5 failed deliveries
 #
 # Console: http://127.0.0.1:${ARTEMIS_CONSOLE_PORT:-8161}/console (admin / admin).
@@ -107,6 +108,17 @@ services:
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
       SPRING_ARTEMIS_USER: admin
       SPRING_ARTEMIS_PASSWORD: admin
+    depends_on:
+      activemq:
+        condition: service_healthy
+
+  delivery-service:
+    environment:
+      EVENTS_TRANSPORT: broker
+      EVENTS_BROKER_ADDRESS: awesome.commerce.events
+      BROKER_URL: amqp://activemq:61616
+      BROKER_USER: admin
+      BROKER_PASSWORD: admin
     depends_on:
       activemq:
         condition: service_healthy

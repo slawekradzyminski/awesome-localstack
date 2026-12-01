@@ -8,13 +8,14 @@ x-default-logging: &default-logging
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.1.0@sha256:fd82bb2ac464ae544a96233bc9c8f12a581c0ef537ec20b6c113bf7f2b6cf759
+    image: slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512
     restart: unless-stopped
     hostname: backend
     logging: *default-logging
     env_file:
       # Supplies JWT_SIGNING_KEY, WAREHOUSE_SERVICE_TOKEN, PAYMENT_SERVICE_TOKEN,
-      # PAYMENT_WEBHOOK_SECRET, NOTIFICATION_SERVICE_TOKEN and BACKEND_SERVICE_TOKEN
+      # PAYMENT_WEBHOOK_SECRET, NOTIFICATION_SERVICE_TOKEN, DELIVERY_SERVICE_TOKEN and
+      # BACKEND_SERVICE_TOKEN
       # (sent to warehouse-service) from Ansible Vault.
       - path: .env.runtime
         required: false
@@ -488,6 +489,92 @@ services:
     networks:
       - my-private-ntwk
 
+  delivery-service:
+    # Last-mile deliveries and the tracking micro-frontend (delivery-service-rs,
+    # docs/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
+    # its own commerce event queue and moves it with a simulated courier; it never
+    # writes to the backend.
+    image: slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b
+    restart: unless-stopped
+    hostname: delivery-service
+    logging: *default-logging
+    env_file:
+      # Only DELIVERY_SERVICE_TOKEN, the delivery role's DATABASE_PASSWORD and the
+      # broker credentials (BROKER_USER / BROKER_PASSWORD), rendered by Ansible from
+      # Vault. Access tokens are verified with the backend's JWKS.
+      - path: .env.delivery
+        required: false
+    environment:
+      DATABASE_URL: postgres://postgres:5432/testdb
+      DATABASE_USERNAME: delivery
+      DATABASE_SCHEMA: delivery
+      BACKEND_BASE_URL: http://backend:4001
+      EVENTS_TRANSPORT: broker
+      EVENTS_BROKER_ADDRESS: awesome.commerce.events
+      BROKER_URL: amqp://activemq:61616
+      LOG_FORMAT: json
+    depends_on:
+      activemq:
+        condition: service_healthy
+      postgres-roles:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+    expose:
+      - "4006"
+    healthcheck:
+      test: ["CMD", "/delivery-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
+    networks:
+      - my-private-ntwk
+
+  aitesters-delivery-service:
+    # The sandbox's own delivery-service, paired with aitesters-backend and sharing
+    # its database (schema delivery). Same image reference as delivery-service.
+    image: slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b
+    restart: unless-stopped
+    hostname: aitesters-delivery-service
+    logging: *default-logging
+    env_file:
+      # Only DELIVERY_SERVICE_TOKEN, the delivery role's DATABASE_PASSWORD and the
+      # broker credentials (BROKER_USER / BROKER_PASSWORD), rendered by Ansible from
+      # Vault. Access tokens are verified with aitesters-backend's JWKS.
+      - path: .env.aitesters-delivery
+        required: false
+    environment:
+      DATABASE_URL: postgres://aitesters-postgres:5432/aitesters
+      DATABASE_USERNAME: delivery
+      DATABASE_SCHEMA: delivery
+      BACKEND_BASE_URL: http://aitesters-backend:4001
+      EVENTS_TRANSPORT: broker
+      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
+      BROKER_URL: amqp://activemq:61616
+      LOG_FORMAT: json
+    depends_on:
+      activemq:
+        condition: service_healthy
+      aitesters-postgres-roles:
+        condition: service_completed_successfully
+        restart: true
+      aitesters-backend:
+        condition: service_healthy
+        restart: true
+    expose:
+      - "4006"
+    healthcheck:
+      test: ["CMD", "/delivery-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
+    networks:
+      - my-private-ntwk
+
   postgres-roles:
     # One-shot: gives warehouse-service, payment-service and notification-service
     # their own roles, each limited to its own schema of testdb
@@ -498,8 +585,8 @@ services:
     restart: "no"
     logging: *default-logging
     env_file:
-      # PGPASSWORD (superuser), WAREHOUSE_DB_PASSWORD, PAYMENT_DB_PASSWORD and
-      # NOTIFICATION_DB_PASSWORD from Ansible Vault.
+      # PGPASSWORD (superuser), WAREHOUSE_DB_PASSWORD, PAYMENT_DB_PASSWORD,
+      # NOTIFICATION_DB_PASSWORD and DELIVERY_DB_PASSWORD from Ansible Vault.
       - path: .env.postgres-roles
         required: false
     environment:
@@ -594,7 +681,7 @@ services:
       - my-private-ntwk
 
   aitesters-backend:
-    image: slawekradzyminski/backend-rs:1.1.0@sha256:fd82bb2ac464ae544a96233bc9c8f12a581c0ef537ec20b6c113bf7f2b6cf759
+    image: slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512
     restart: unless-stopped
     hostname: aitesters-backend
     logging: *default-logging

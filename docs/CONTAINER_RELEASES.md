@@ -13,6 +13,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 | `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy and container smoke |
+| `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres and Artemis, micro-frontend tests, clippy and container smoke |
 
 The same build is also published under the source repository name in GitHub Container Registry. Docker Hub remains the deployment registry during the migration because existing Compose releases already use those names. Do not assume two registries have the same manifest digest; record and pin the digest resolved from the registry used by Compose.
 
@@ -194,6 +195,35 @@ and set the backends back to `NOTIFICATIONS_DELIVERY=email` and webhooks on;
 whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
+
+## Release train: backend 1.2.0, delivery-service 1.0.0 — 1 December 2026
+
+Published by `scripts/release-train.py`.
+
+- **backend-rs 1.2.0** ([backend-rs#6](https://github.com/slawekradzyminski/backend-rs/pull/6)) adds
+  the internal caller `Delivery` (`DELIVERY_SERVICE_TOKEN`, accepted on the JWKS, the event feed and
+  order snapshots) and the Swagger UI definition "Delivery service". Nothing else changes for existing
+  clients.
+- **delivery-service-rs 1.0.0** (first release): last-mile deliveries and the tracking micro-frontend,
+  added to every profile ([DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md)). New Vault
+  values `delivery_service_token`, `delivery_postgres_password` and their `aitesters_` twins; a new
+  queue per site in `artemis/commerce-events.properties` (loaded on the broker's next start).
+- **Upgrade order:** one deploy. The backend must run 1.2.0 before delivery-service can verify tokens;
+  until then delivery-service answers authenticated calls with 503 but keeps booking deliveries from
+  the broker.
+- **Rollback:** pin backend-rs 1.1.0 again (delivery-service then answers 503 on authenticated calls),
+  or remove both delivery-service services; their `delivery` schema can stay.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512` | `056f8bf` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46729270414) |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/llm-service-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b` | [`v1.0.0`](https://github.com/slawekradzyminski/delivery-service-rs/tree/v1.0.0), `fec3d4e` | [run](https://github.com/slawekradzyminski/delivery-service-rs/actions/runs/46725080909) |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
 
 ## Release train: backend 1.1.0, llm-service 1.0.0 — 1 December 2026
 
@@ -1644,11 +1674,11 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 1.1.0, llm-service 1.0.0, released 1 December 2026:
+Release train: backend 1.2.0, delivery-service 1.0.0, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.1.0@sha256:fd82bb2ac464ae544a96233bc9c8f12a581c0ef537ec20b6c113bf7f2b6cf759` |
+| Backend | `slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
@@ -1656,6 +1686,7 @@ Release train: backend 1.1.0, llm-service 1.0.0, released 1 December 2026:
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |
 | LLM service | `slawekradzyminski/llm-service-rs:1.0.0@sha256:79398a1b75e84e3c52a2b13d6b2d8bc897c9b3bdb2a9be978f56594862a5a5d3` |
+| Delivery service | `slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b` |
 
 ## Backend 3.9.1 traffic preview patch
 

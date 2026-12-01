@@ -67,6 +67,7 @@ services:
       WAREHOUSE_DB_PASSWORD: warehouse-secret
       PAYMENT_DB_PASSWORD: payment-secret
       NOTIFICATION_DB_PASSWORD: notification-secret
+      DELIVERY_DB_PASSWORD: delivery-secret
     volumes:
       - $ROOT/postgres:/scripts:ro
     depends_on:
@@ -111,7 +112,7 @@ echo "== PostgreSQL 16 with roles, backend-rs schema and service tables"
 write_compose "$OLD_IMAGE" "postgres-data:/var/lib/postgresql/data"
 compose up -d --wait --wait-timeout 300 postgres aitesters-postgres backend >/dev/null
 compose run --rm postgres-roles >/dev/null
-for role in warehouse payment notification; do
+for role in warehouse payment notification delivery; do
   compose exec -T postgres psql -U postgres -d testdb -v ON_ERROR_STOP=1 -q -c "
     SET ROLE $role;
     CREATE TABLE $role.upgrade_fixture (id int PRIMARY KEY, note text);
@@ -144,7 +145,7 @@ check "server major" "$(psql_new 'SHOW server_version_num' | cut -c1-2)" "19"
 check "service tables restored" "$(psql_new 'SELECT count(*) FROM pg_stat_user_tables' -d testdb)" "$old_tables"
 check "warehouse schema owner" "$(psql_new "SELECT nspowner::regrole FROM pg_namespace WHERE nspname='warehouse'" -d testdb)" "warehouse"
 check "fixture owned by its role" "$(psql_new "SELECT tableowner FROM pg_tables WHERE schemaname='payment' AND tablename='upgrade_fixture'" -d testdb)" "payment"
-for role in warehouse payment notification; do
+for role in warehouse payment notification delivery; do
   got="$(compose exec -T -e PGPASSWORD="$role-secret" postgres psql -h 127.0.0.1 -U "$role" -d testdb -tAc "SELECT count(*) FROM $role.upgrade_fixture" 2>&1)"
   check "$role logs in with its old password and reads its table" "$got" "25"
 done

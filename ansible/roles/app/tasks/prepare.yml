@@ -126,6 +126,43 @@
       or secret) in Ansible Vault.
   no_log: true
 
+- name: Require a published delivery-service image before deploying
+  ansible.builtin.assert:
+    that:
+      - >-
+        delivery_service_allow_unpinned_image | bool
+        or ((lookup('ansible.builtin.file', repo_root ~ '/' ~ app_compose_src) | from_yaml)
+            .services['delivery-service'].image is search('@sha256:[0-9a-f]{64}$')
+            and (lookup('ansible.builtin.file', repo_root ~ '/' ~ app_compose_src) | from_yaml)
+            .services['aitesters-delivery-service'].image is search('@sha256:[0-9a-f]{64}$'))
+    quiet: true
+    fail_msg: >-
+      docker-compose.server.yml does not pin a published delivery-service image
+      (still the PENDING_DELIVERY_SERVICE_DIGEST placeholder or a bare tag). Publish
+      delivery-service 1.0.0 from its repository and pin its tag@sha256 reference
+      before deploying (docs/CONTAINER_RELEASES.md).
+
+- name: Require dedicated delivery-service tokens and database passwords
+  ansible.builtin.assert:
+    that:
+      - (delivery_service_token | default('', true) | string | length) >= 32
+      - (aitesters_delivery_service_token | default('', true) | string | length) >= 32
+      - delivery_service_token != aitesters_delivery_service_token
+      - >-
+        delivery_service_token not in
+        [warehouse_service_token, payment_service_token, notification_service_token,
+         llm_service_token | default(''), backend_service_token]
+      - (delivery_postgres_password | default('', true) | string | length) >= 16
+      - (aitesters_delivery_postgres_password | default('', true) | string | length) >= 16
+      - delivery_postgres_password != aitesters_delivery_postgres_password
+    quiet: true
+    fail_msg: >-
+      Configure delivery_service_token and aitesters_delivery_service_token (at least
+      32 characters, different from each other and from every other service token)
+      and delivery_postgres_password and aitesters_delivery_postgres_password (at
+      least 16 characters, different from each other) in Ansible Vault.
+  no_log: true
+
 - name: Require a dedicated warehouse service token
   ansible.builtin.assert:
     that:
@@ -355,6 +392,15 @@
     mode: "0600"
   no_log: true
 
+- name: Render the delivery-service runtime environment
+  ansible.builtin.template:
+    src: env.delivery.j2
+    dest: "{{ app_dir }}/.env.delivery"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
 - name: Render the aitesters service and database runtime environments
   ansible.builtin.template:
     src: "{{ item.src }}"
@@ -371,6 +417,8 @@
       dest: .env.aitesters-notification
     - src: env.aitesters-llm.j2
       dest: .env.aitesters-llm
+    - src: env.aitesters-delivery.j2
+      dest: .env.aitesters-delivery
     - src: env.aitesters-postgres.j2
       dest: .env.aitesters-postgres
     - src: env.postgres-roles.j2
