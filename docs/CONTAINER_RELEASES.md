@@ -196,6 +196,31 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: frontend 3.16.0 — 1 December 2026
+
+Published by `scripts/release-train.py`.
+
+- **frontend 3.16.0** ([vite-react-frontend#118](https://github.com/slawekradzyminski/vite-react-frontend/pull/118)):
+  the delivery pages `/orders/:id/delivery` and `/deliveries`, which load delivery-service's web
+  components from `/mfe/delivery/remote.js` at run time, a "Courier delivery status" link on paid
+  orders and a "Deliveries" menu entry for admin and warehouse staff. No other screen changes.
+- **LocalStack changes:** the frontend pin only (server, full, lightweight and the course
+  compatibility stack).
+- **Upgrade order:** after delivery-service 1.0.0 and backend 1.2.0 (already pinned). Without
+  delivery-service the new pages show "Delivery tracking is unavailable" and the rest works.
+- **Rollback:** pin frontend 3.15.1 again; nothing else depends on 3.16.0.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699` | [PR #119](https://github.com/slawekradzyminski/vite-react-frontend/pull/119), `d367626` | [run](https://github.com/slawekradzyminski/vite-react-frontend/actions/runs/46735916093) |
+| `slawekradzyminski/backend-rs:1.2.0` | unchanged | unchanged |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/llm-service-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/delivery-service-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: backend 1.2.0, delivery-service 1.0.0 — 1 December 2026
 
 Published by `scripts/release-train.py`.
@@ -1674,12 +1699,12 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 1.2.0, delivery-service 1.0.0, released 1 December 2026:
+Release train: frontend 3.16.0, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
 | Backend | `slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512` |
-| Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
+| Frontend | `slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
