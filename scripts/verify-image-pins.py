@@ -20,6 +20,9 @@ COMPOSE_PROFILES = (
     ("docker-compose.yml", "docker-compose.chaos.yml", "docker-compose.tracing.yml"),
     ("lightweight-docker-compose.yml", "docker-compose.chaos.yml", "docker-compose.tracing.yml"),
     ("docker-compose.server.yml",),
+    # The opt-in docs RAG overlay (ADR 11) on both local profiles.
+    ("lightweight-docker-compose.yml", "docker-compose.rag.yml"),
+    ("docker-compose.yml", "docker-compose.rag.yml"),
 )
 # A first-party service whose first release is not published yet: the server
 # profile carries a `@sha256:PENDING_<SERVICE>_DIGEST` placeholder and the local

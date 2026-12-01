@@ -13,6 +13,7 @@ from it. A superseded decision stays in this file with its status changed.
 | [5](#adr-5-notifications-move-out-of-the-backend) | Notifications move out of the backend | Accepted | backend 3.21.0, notification-service 1.0.0 |
 | [6](#adr-6-warehouse-service-owns-the-stock-ledger) | warehouse-service owns the stock ledger | Accepted | backend 3.22.0, warehouse-service 1.6.0 |
 | [7](#adr-7-a-broker-transport-next-to-the-event-feed) | A broker transport next to the event feed | Accepted; amends ADR 1 | backend 3.23.0, warehouse-service 1.7.0, payment-service 1.4.0, notification-service 1.1.0 |
+| [11](#adr-11-a-local-only-docs-rag-service) | A local-only docs RAG service | Accepted | docs-rag-rs 0.1.0 (opt-in `docker-compose.rag.yml`) |
 
 ## ADR 1: Internal integration via a pull event feed
 
@@ -527,3 +528,109 @@ There is no grace period: the fault-injection lab's
   backend; `order.cancelled` arrives through the event feed within seconds and
   the reconciler covers the rest. The refused-transition path (409 "Order was
   cancelled by the customer" on pick/pack/ship) stays.
+
+## ADR 11: A local-only docs RAG service
+
+**Status:** accepted, December 2026 (docs-rag-rs 0.1.0, opt-in overlay
+`docker-compose.rag.yml`). See [Docs RAG](DOCS_RAG.md) for how to run it.
+
+### Context
+
+The documentation of the stack is spread over this repository (`docs/`,
+`docs-site/`, the README and AGENTS.md) and the repositories of every service
+(READMEs, contracts, OpenAPI specs, contributor guides). Students ask the same
+questions about it again and again: which profile runs what, how an order
+travels through warehouse, payment and notification, what a contract field
+means. An assistant that answers from these documents, with citations, would
+help them.
+
+The course also needs a realistic LLM feature to test. The shop's `/llm`
+section is a thin proxy to a model; it has no retrieval, so it cannot teach
+retrieval quality, groundedness, citations, refusals or prompt injection
+through indexed content. A retrieval-augmented generation (RAG) service over
+the stack's own documentation covers all of these with a corpus students
+already know.
+
+Constraints:
+
+- The production server has one vCPU, no GPU and anonymous public traffic. A
+  service that spends money per question would need rate limiting, a budget
+  cap and a key stored on the server.
+- Anthropic offers no embeddings API, so an Anthropic API key alone does not
+  cover vector search.
+- The corpus is small (about a hundred Markdown files plus specs), so
+  full-context prompting with prompt caching is a real alternative to
+  retrieval.
+
+### Decision
+
+- **Local only.** `docs-rag` runs only on a student's machine, as the opt-in
+  overlay `docker-compose.rag.yml` added to the lightweight or the full
+  profile, on `127.0.0.1:8095`. It is never part of
+  `docker-compose.server.yml`, Ansible or the gateway's routes;
+  `scripts/verify-rag-local-only.sh` checks that in CI.
+- **Bring your own key.** The student sets `ANTHROPIC_API_KEY` in the
+  git-ignored `.env`. The key reaches the service only through the
+  environment, never through an image or a committed Compose file. Without a
+  key the HTTP service refuses to start in `llm` mode and names the variable.
+- **A keyless mock mode.** `RAG_MODE=mock` skips the model: the same retrieval,
+  and an extractive answer (the top chunks, quoted, with their citations). CI
+  and keyless exercises cost nothing; the service's own tests use a fake of
+  the Anthropic Messages API.
+- **Retrieval without embeddings first.** PostgreSQL full-text search on
+  chunks split by Markdown heading, weighted by inverse document frequency and
+  fused with a trigram match on identifiers (config keys, event names, paths).
+  Each chunk carries its repository, path, heading path and version. The model
+  retrieves **agentically** with the tools `search_docs`, `read_document` and
+  `list_sources`. Embeddings come later as a comparison mode, if at all.
+- **A full-context baseline.** `RAG_STRATEGY=full-context` puts the whole
+  corpus in one cached prompt instead of retrieving, so students can measure
+  whether retrieval earns its complexity.
+- **Mandatory citations and refusals.** Every claim cites
+  `[repo/path#heading@version]`. The service checks each citation against the
+  chunks retrieved in that conversation and drops the ones it cannot back. An
+  answer left without a supported citation becomes a refusal that names the
+  sources searched.
+- **A versioned index in the image.** The image is built with an index of
+  every repository read at the tag pinned by the release train (awesome-localstack
+  itself at a commit) and loads it into its database on start.
+- **Its own database.** A one-shot (`postgres/docs-rag-database.sh`) creates
+  the `docs_rag` database, owned by the `docs_rag` role, on the stack's
+  PostgreSQL server (ADR 4); it does not touch `testdb` or `postgres-roles`.
+- **One core, three thin interfaces.** An HTTP API (`POST /ask`,
+  `GET /search`, `GET /sources`), an MCP server over stdio so the student's own
+  agent (Claude Code, Cursor) does the reasoning, and a CLI (`lsrag ask`,
+  `lsrag search`).
+- **Rust**, like the other services (ADR 8, ADR 9).
+- **Built to be tested.** Every answer returns the retrieved chunks, their
+  scores, the tool calls, the token usage and a trace id. A golden dataset in
+  docs-rag-rs drives a retrieval evaluation (recall@k, MRR; a CI gate) and,
+  with a key, an answer evaluation.
+
+Rejected alternatives:
+
+- **Deploying it to production.** It would put an API key on the server and
+  public, anonymous spending behind it, for a feature that is most useful next
+  to a student's own editor.
+- **A dedicated vector database** (Qdrant, Chroma). One more container and
+  failure mode for a corpus PostgreSQL handles.
+- **Embeddings from the start.** A second model to run or a second key, before
+  it is shown that keyword search plus agentic retrieval is not good enough.
+
+### Consequences
+
+- Students pay for their own questions; the production server, its memory
+  budget and its secrets do not change.
+- Without a key only the mock mode works; course exercises say which ones need
+  a key.
+- The index must be rebuilt with every release train, or answers describe old
+  versions: bump `corpus.toml` in docs-rag-rs and publish a new image together
+  with the pins here.
+- Answers vary with the model and its version (current models take no
+  temperature). Tests on real answers assert properties (citations present,
+  required facts present, no forbidden claims) and thresholds over the golden
+  dataset, not exact text.
+- The stack gains its first service that sends repository content to an
+  external API. The ingestion allowlist covers documentation and specs only,
+  never `.env` files, secrets or Vault configuration, and the ingester skips a
+  chunk that looks like a credential.
