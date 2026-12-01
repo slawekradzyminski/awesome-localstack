@@ -13,7 +13,7 @@ from it. A superseded decision stays in this file with its status changed.
 | [5](#adr-5-notifications-move-out-of-the-backend) | Notifications move out of the backend | Accepted | backend 3.21.0, notification-service 1.0.0 |
 | [6](#adr-6-warehouse-service-owns-the-stock-ledger) | warehouse-service owns the stock ledger | Accepted | backend 3.22.0, warehouse-service 1.6.0 |
 | [7](#adr-7-a-broker-transport-next-to-the-event-feed) | A broker transport next to the event feed | Accepted; amends ADR 1 | backend 3.23.0, warehouse-service 1.7.0, payment-service 1.4.0, notification-service 1.1.0 |
-| [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.0 (opt-in `docker-compose.rag.yml`) |
+| [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.1 (opt-in `docker-compose.rag.yml`) |
 
 ## ADR 1: Internal integration via a pull event feed
 
@@ -531,7 +531,7 @@ There is no grace period: the fault-injection lab's
 
 ## ADR 11: A local-only documentation assistant
 
-**Status:** accepted, December 2026 (docs-rag-rs 0.2.0, opt-in overlay
+**Status:** accepted, December 2026 (docs-rag-rs 0.2.1, opt-in overlay
 `docker-compose.rag.yml`). Revised the same month: the first build, a PostgreSQL index with our
 own retrieval loop (0.1.0), was replaced by Claude Code over plain files after the evaluation
 below. See [Docs assistant](DOCS_RAG.md) for how to run it.
@@ -598,6 +598,9 @@ The [full report](https://github.com/slawekradzyminski/docs-rag-rs/blob/master/e
 - **The harness answers.** `docs-rag ask` runs Claude Code headless (`claude -p`) in the
   knowledge base:
   - its tools are `Read`, `Grep` and `Glob` only;
+  - for questions about behaviour it checks the code, cites it next to the documentation and
+    flags where the two disagree (0.2.1: 61/66 correct, against 59/66 when it preferred the
+    documentation, at $0.12 against $0.09 a question);
   - it starts from an empty environment and runs `--bare` with the student's key, under a
     per-answer budget cap.
 
