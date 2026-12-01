@@ -195,6 +195,25 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: backend 1.0.1 — 1 December 2026
+
+Published by `scripts/release-train.py`. Swagger UI's definition dropdown
+lists "Notification service" (`/notification/v3/api-docs`, already routed by
+the gateway) next to the backend, warehouse and payment documents; nothing
+else changes (no migration, same configuration). LocalStack changes: the pin
+and the docs that list the Swagger definitions. Deploy with
+`make ansible-deploy-backend-upgrade`; roll back by re-pinning
+`backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58`.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.0.1@sha256:4485d6fa3e04821b8a9b7250901cc56e9a5ce1e2808e1ba86682bd24681dbbdb` | `6e900d3` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46654048338) |
+| `slawekradzyminski/warehouse-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.15.1` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Ollama mock healthcheck: ollama-mock-rs 1.2.0 — 1 December 2026
 
 `ollama-mock-rs` 1.2.0 adds a `healthcheck` subcommand and an image
@@ -410,8 +429,13 @@ same, so no restore is needed.
 
 ## Release train: backend 3.25.2 — 27 November 2026
 
-Published by `scripts/release-train.py`. TODO: what changes, LocalStack
-changes, upgrade order and rollback.
+Published by `scripts/release-train.py`. Swagger UI's definition dropdown
+lists "Notification service" (`/notification/v3/api-docs`, already routed by
+the gateway) next to the backend, warehouse and payment documents; nothing
+else changes (no migration, same configuration). LocalStack changes: the pin
+and the docs that list the Swagger definitions. Deploy with
+`make ansible-deploy-backend-upgrade`; roll back by re-pinning
+`backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58`.
 
 | Image | Source | Release workflow |
 | --- | --- | --- |
@@ -1585,11 +1609,11 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Ollama mock healthcheck: ollama-mock-rs 1.2.0, released 1 December 2026:
+Release train: backend 1.0.1, released 1 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58` |
+| Backend | `slawekradzyminski/backend-rs:1.0.1@sha256:4485d6fa3e04821b8a9b7250901cc56e9a5ce1e2808e1ba86682bd24681dbbdb` |
 | Frontend | `slawekradzyminski/frontend:3.15.1@sha256:2e7c9effb130c568a1acb1c3af6f1224308d4a2c8894cb6cbe7d18bec6cf340a` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |

@@ -77,7 +77,7 @@ Main app URL:
 
 Other useful lightweight URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -202,7 +202,7 @@ Main app URL:
 
 Other useful full-profile URLs:
 
-- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `http://localhost:8081/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
 - OpenAPI JSON: `http://localhost:8081/v3/api-docs`
 - warehouse-service OpenAPI JSON: `http://localhost:8081/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `http://localhost:8081/payment/v3/api-docs`
@@ -447,7 +447,7 @@ Main public URLs:
 
 Other stable playground URLs:
 
-- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `https://awesome.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
 - OpenAPI JSON: `https://awesome.byst.re/v3/api-docs`
 - warehouse-service OpenAPI JSON: `https://awesome.byst.re/warehouse/v3/api-docs`
 - payment-service OpenAPI JSON: `https://awesome.byst.re/payment/v3/api-docs`
@@ -458,7 +458,7 @@ Other stable playground URLs:
 
 Other aitesters sandbox URLs:
 
-- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service" and "Payment service")
+- Swagger UI: `https://aitesters.byst.re/swagger-ui/index.html` (definitions: backend JSON, backend YAML, "Warehouse service", "Payment service" and "Notification service")
 - OpenAPI JSON: `https://aitesters.byst.re/v3/api-docs`
 - sign in API: `https://aitesters.byst.re/api/v1/users/signin`
 - local email outbox: `https://aitesters.byst.re/api/v1/local/email/outbox`
@@ -667,7 +667,7 @@ Across the main profiles, the gateway serves:
   (`/api/v1/notifications/...`) and the local notification outbox
   (`/api/v1/local/notifications/...`) routed to notification-service
 - Swagger UI under `/swagger-ui/...`, with a definition dropdown for the backend
-  (JSON and YAML), "Warehouse service" and "Payment service"
+  (JSON and YAML), "Warehouse service", "Payment service" and "Notification service"
 - OpenAPI under `/v3/api-docs`, warehouse-service OpenAPI under
   `/warehouse/v3/api-docs`, payment-service OpenAPI under
   `/payment/v3/api-docs` and notification-service OpenAPI under
