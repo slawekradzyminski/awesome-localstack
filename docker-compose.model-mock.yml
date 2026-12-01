@@ -13,6 +13,15 @@ services:
       postgres:
         condition: service_healthy
 
+  llm-service:
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+    depends_on: !override
+      backend:
+        condition: service_healthy
+      ollama:
+        condition: service_started
+
   ollama-dmr-adapter:
     profiles:
       - dmr

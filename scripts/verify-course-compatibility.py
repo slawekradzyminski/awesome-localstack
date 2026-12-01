@@ -181,7 +181,7 @@ def main():
     revision = output(["git", "-C", str(args.course_repo), "rev-parse", args.ref + "^{commit}"])
     summary = {"course_revision": revision, "targets": TARGETS, "lessons": [],
                "candidate_images": {name: os.environ.get(name) for name in
-                                    ("COMPAT_BACKEND_IMAGE", "COMPAT_WAREHOUSE_IMAGE")},
+                                    ("COMPAT_BACKEND_IMAGE", "COMPAT_WAREHOUSE_IMAGE", "COMPAT_LLM_IMAGE")},
                "graphql_preview_checks": args.graphql_preview,
                "grpc_preview_checks": args.grpc_preview,
                "fixture_product_price": "10.00",

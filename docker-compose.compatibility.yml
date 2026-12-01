@@ -32,6 +32,8 @@ x-backend: &backend
     WAREHOUSE_URL: http://warehouse-service:4003
     WAREHOUSE_SERVICE_TOKEN: compat-warehouse-service-token
     BACKEND_SERVICE_TOKEN: compat-backend-service-token
+    # llm-service owns the Ollama API (the router sends those paths to it).
+    LLM_SERVICE_TOKEN: compat-llm-service-token
   command: ["-Xmx512m"]
   mem_limit: 768m
   # Same probe as the image's own HEALTHCHECK: warehouse-service waits for it.
@@ -118,6 +120,25 @@ x-postgres: &postgres
     timeout: 3s
     retries: 30
 
+x-llm: &llm
+  # The Ollama API next to each backend, with that backend's settings.
+  image: ${COMPAT_LLM_IMAGE:-slawekradzyminski/llm-service-rs:1.0.0}
+  environment: &llm-environment
+    SPRING_PROFILES_ACTIVE: local,server
+    OLLAMA_BASE_URL: http://ollama-mock:11434
+    SECURITY_RATE_LIMIT_ENABLED: "true"
+    SECURITY_RATE_LIMIT_OLLAMA_USER_CAPACITY: "4000"
+    SECURITY_RATE_LIMIT_OLLAMA_IP_CAPACITY: "4000"
+    BACKEND_BASE_URL: http://backend:4001
+    LLM_SERVICE_TOKEN: compat-llm-service-token
+  mem_limit: 64m
+  healthcheck:
+    test: ["CMD", "/llm-service-rs", "healthcheck"]
+    interval: 5s
+    timeout: 5s
+    retries: 60
+    start_period: 5s
+
 services:
   backend:
     <<: *backend
@@ -126,8 +147,6 @@ services:
         condition: service_healthy
       ollama-mock:
         condition: service_started
-    ports:
-      - "127.0.0.1:14001:4001"
   postgres:
     <<: *postgres
   postgres-roles:
@@ -159,8 +178,6 @@ services:
       APP_TRAFFIC_OBFUSCATE_AUTHORIZATION: "true"
       APP_TRAFFIC_OBFUSCATE_EMAILS: "true"
       APP_TRAFFIC_OBFUSCATE_SENSITIVE_BODY_FIELDS: "true"
-    ports:
-      - "127.0.0.1:14002:4001"
   admin-postgres:
     <<: *postgres
   admin-postgres-roles:
@@ -182,6 +199,38 @@ services:
         condition: service_healthy
       admin-postgres-roles:
         condition: service_completed_successfully
+  llm-service:
+    <<: *llm
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-mock:
+        condition: service_started
+  admin-llm-service:
+    <<: *llm
+    environment:
+      <<: *llm-environment
+      SPRING_PROFILES_ACTIVE: local
+      BACKEND_BASE_URL: http://admin-backend:4001
+    depends_on:
+      admin-backend:
+        condition: service_healthy
+      ollama-mock:
+        condition: service_started
+  # 14001 and 14002, where the lessons call the backends.
+  router:
+    image: nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
+    depends_on:
+      llm-service:
+        condition: service_healthy
+      admin-llm-service:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:14001:4001"
+      - "127.0.0.1:14002:4002"
+    volumes:
+      - ./nginx/conf.d/compatibility-router.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./nginx/conf.d/header-buffers.conf:/etc/nginx/conf.d/header-buffers.conf:ro
   ollama-mock:
     image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
 

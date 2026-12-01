@@ -22,6 +22,7 @@ PRODUCTION_SERVICES = (
     "warehouse-service",
     "payment-service",
     "notification-service",
+    "llm-service",
 )
 # docker-compose.server.yml carries a `@sha256:PENDING_<SERVICE>_DIGEST` placeholder
 # for a first-party service whose first release is not published yet (the local
@@ -179,14 +180,14 @@ def main() -> int:
         return image == release_images[service]
 
     for service in ("backend", "frontend", "consumer", "warehouse-service", "payment-service",
-                    "notification-service"):
+                    "notification-service", "llm-service"):
         require(
             same_release(full, service),
             f"full and server profiles must use the same {service} release",
             failures,
         )
     for service in ("backend", "frontend", "ollama-mock", "warehouse-service", "payment-service",
-                    "notification-service"):
+                    "notification-service", "llm-service"):
         require(
             same_release(lightweight, service),
             f"lightweight and server profiles must use the same {service} release",
@@ -215,6 +216,11 @@ def main() -> int:
     require(
         server.get("aitesters-notification-service") == release_images["notification-service"],
         "the aitesters notification-service must reuse the current notification-service release",
+        failures,
+    )
+    require(
+        server.get("aitesters-llm-service") == release_images["llm-service"],
+        "the aitesters llm-service must reuse the current llm-service release",
         failures,
     )
     require(

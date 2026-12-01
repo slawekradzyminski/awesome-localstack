@@ -408,6 +408,86 @@ services:
     networks:
       - my-private-ntwk
 
+  llm-service:
+    image: slawekradzyminski/llm-service-rs:1.0.0@sha256:PENDING_LLM_SERVICE_DIGEST
+    restart: unless-stopped
+    hostname: llm-service
+    logging: *default-logging
+    env_file:
+      - path: .env.llm
+        required: false
+    environment:
+      # The Ollama API behind the gateway. It reads the backend's own settings,
+      # so these repeat that backend's values (profile, forwarding, logging,
+      # CORS, the Ollama rate limits); LLM_SERVICE_TOKEN comes from the env file.
+      # Users, prompts, products and the traffic log stay in the backend.
+      SPRING_PROFILES_ACTIVE: docker,server
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SECURITY_RATE_LIMIT_ENABLED: "true"
+      SECURITY_RATE_LIMIT_TRUST_FORWARDED_HEADERS: "true"
+      SECURITY_RATE_LIMIT_OLLAMA_USER_CAPACITY: "4000"
+      SECURITY_RATE_LIMIT_OLLAMA_IP_CAPACITY: "4000"
+      OLLAMA_BASE_URL: http://ollama-mock:11434
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://awesome.byst.re,https://awesome.byst.re,http://localhost:8081,http://127.0.0.1:8081,http://host.docker.internal:8081
+      BACKEND_BASE_URL: http://backend:4001
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-mock:
+        condition: service_started
+    expose:
+      - "4007"
+    healthcheck:
+      test: ["CMD", "/llm-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
+    networks:
+      - my-private-ntwk
+
+  aitesters-llm-service:
+    image: slawekradzyminski/llm-service-rs:1.0.0@sha256:PENDING_LLM_SERVICE_DIGEST
+    restart: unless-stopped
+    hostname: aitesters-llm-service
+    logging: *default-logging
+    env_file:
+      - path: .env.aitesters-llm
+        required: false
+    environment:
+      # The Ollama API behind the gateway. It reads the backend's own settings,
+      # so these repeat that backend's values (profile, forwarding, logging,
+      # CORS, the Ollama rate limits); LLM_SERVICE_TOKEN comes from the env file.
+      # Users, prompts, products and the traffic log stay in the backend.
+      SPRING_PROFILES_ACTIVE: aitesters
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+      SECURITY_RATE_LIMIT_ENABLED: "true"
+      SECURITY_RATE_LIMIT_TRUST_FORWARDED_HEADERS: "true"
+      SECURITY_RATE_LIMIT_OLLAMA_USER_CAPACITY: "200"
+      SECURITY_RATE_LIMIT_OLLAMA_IP_CAPACITY: "200"
+      OLLAMA_BASE_URL: http://ollama-mock:11434
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://aitesters.byst.re,https://aitesters.byst.re,http://aitesters.awesome.byst.re,https://aitesters.awesome.byst.re
+      BACKEND_BASE_URL: http://aitesters-backend:4001
+    depends_on:
+      aitesters-backend:
+        condition: service_healthy
+      ollama-mock:
+        condition: service_started
+    expose:
+      - "4007"
+    healthcheck:
+      test: ["CMD", "/llm-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
+    networks:
+      - my-private-ntwk
+
   postgres-roles:
     # One-shot: gives warehouse-service, payment-service and notification-service
     # their own roles, each limited to its own schema of testdb

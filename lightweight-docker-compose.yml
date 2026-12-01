@@ -32,6 +32,8 @@ services:
       # webhooks: the backend records notification.requested feed events instead of
       # sending those emails and runs no webhook dispatcher of its own.
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-local-notification-service-token-change-me}
+      # llm-service (Ollama API) reads users, prompts and products and records traffic.
+      LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
       # Stock ledger (backend 3.22.0+): warehouse-service owns stock, and the backend
       # calls it synchronously for every stock command (checkout reservation, admin
       # adjust, initial stock) with Authorization: Bearer BACKEND_SERVICE_TOKEN.
@@ -164,6 +166,38 @@ services:
       timeout: 5s
       retries: 18
       start_period: 30s
+    networks:
+      - my-private-ntwk
+
+  llm-service:
+    image: slawekradzyminski/llm-service-rs:1.0.0
+    restart: always
+    hostname: llm-service
+    environment:
+      # The Ollama API (/api/v1/ollama/*, behind the gateway). It reads the
+      # backend's own settings, so these repeat the backend's values; users,
+      # prompts, products and the traffic log stay in the backend, reached
+      # through its internal API with LLM_SERVICE_TOKEN.
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      OLLAMA_BASE_URL: http://ollama-mock:11434
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://localhost:8081,http://127.0.0.1:8081,http://host.docker.internal:8081
+      LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
+      BACKEND_BASE_URL: http://backend:4001
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-mock:
+        condition: service_started
+    expose:
+      - "4007"
+    healthcheck:
+      test: ["CMD", "/llm-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
     networks:
       - my-private-ntwk
 

@@ -1640,6 +1640,7 @@ Release train: backend 1.0.2, released 1 December 2026:
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |
+| LLM service | `slawekradzyminski/llm-service-rs:1.0.0` (first release pending; see [LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md)) |
 
 ## Backend 3.9.1 traffic preview patch
 
