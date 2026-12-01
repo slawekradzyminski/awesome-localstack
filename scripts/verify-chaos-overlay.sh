@@ -2,7 +2,7 @@
 # Contract check of the fault-injection lab and the tracing overlay.
 #
 # 1. `docker compose config --quiet` for every overlay combination (full and
-#    lightweight with chaos, tracing and monitoring).
+#    lightweight with chaos and tracing).
 # 2. Starts lightweight + docker-compose.chaos.yml with the published images
 #    through scripts/chaos, in its own Compose project and on its own host
 #    ports, so it runs beside a developer's stack.
@@ -124,7 +124,7 @@ order_status() { api GET "/api/v1/orders/$2" "$1"; echo "$BODY" | json 'd["statu
 
 section "Compose configurations"
 for base in docker-compose.yml lightweight-docker-compose.yml; do
-  for overlays in "chaos" "tracing" "chaos tracing" "chaos monitoring" "tracing monitoring" "chaos tracing monitoring"; do
+  for overlays in "chaos" "tracing" "chaos tracing"; do
     files=(-f "$base")
     for overlay in $overlays; do files+=(-f "docker-compose.$overlay.yml"); done
     if docker compose "${files[@]}" config --quiet; then ok "$base + $overlays"; else bad "$base + $overlays" "config failed"; fi

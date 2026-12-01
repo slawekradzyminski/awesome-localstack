@@ -10,7 +10,7 @@
 # and reported. Pruning stays inside the app_copy_paths directories (the
 # Compose file and .env files in app_dir are never listed), and
 # app_copy_prune_excludes protects what the roles render into them
-# (alertmanager/secrets). No rsync on the server.
+# (none today). No rsync on the server.
 - name: Copy deployment asset directories
   ansible.builtin.copy:
     src: "{{ repo_root }}/{{ item }}"

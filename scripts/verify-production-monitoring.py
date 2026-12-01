@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Contract for the lean production monitoring (phases A and B) and the local overlay.
+"""Contract for the lean production monitoring (phases A to C, December 2026).
 
-Phase A: Grafana is gone from the server profile, its Ansible wiring, Vault
-example and Makefile, while Prometheus, Alertmanager, cAdvisor, Node Exporter
-and Blackbox Exporter stay.
-Phase B: the host watchdog role is wired into the deploy playbook, its units
-and backup OnFailure= hooks exist, the services carry Docker healthchecks and
-the aitesters site is probed.
-Local: monitoring is an opt-in overlay that works with both local profiles.
+The server runs no metrics stack: no Grafana, Prometheus, Alertmanager,
+cAdvisor, Node Exporter or Blackbox Exporter, and no Ansible wiring, Makefile
+tunnel or repository directory for them. The host watchdog role is wired into
+the deploy playbook, its units and backup OnFailure= hooks exist, the services
+carry Docker healthchecks, and its dead-man check is a Waitcher heartbeat.
+External HTTP and TLS checks live in Waitcher (owned-sites-monitoring); the
+verify role checks the public routes directly. No local monitoring overlay.
 """
 
 from __future__ import annotations
@@ -46,35 +46,44 @@ def condition(services: dict, service: str, dependency: str) -> str | None:
     return ((services[service].get("depends_on") or {}).get(dependency) or {}).get("condition")
 
 
-def phase_a(server: dict) -> None:
-    services = server["services"]
-    require("grafana" not in services, "docker-compose.server.yml must not run Grafana")
-    for kept in ("prometheus", "alertmanager", "node-exporter", "blackbox-exporter"):
-        require(kept in services, f"phase A keeps {kept} in docker-compose.server.yml (phase C removes it)")
-    # cAdvisor left production on 30 November 2026: the host watchdog covers container
-    # state and OOM kills, and node-exporter's PSI metrics replaced its root-cgroup series.
-    require("cadvisor" not in services, "docker-compose.server.yml must not run cAdvisor")
-    ports = services["prometheus"].get("ports", [])
-    require(
-        len(ports) == 1 and ports[0].get("host_ip") == "127.0.0.1" and str(ports[0].get("published")) == "9090",
-        "Prometheus must publish only on 127.0.0.1:9090 for the SSH tunnel that replaces Grafana",
-    )
+RETIRED_SERVICES = ("grafana", "prometheus", "alertmanager", "cadvisor", "node-exporter", "blackbox-exporter",
+                    "influxdb")
+
+
+def no_metrics_stack(server: dict) -> None:
+    for base in ("docker-compose.server.yml", "docker-compose.yml", "lightweight-docker-compose.yml"):
+        services = server["services"] if base == "docker-compose.server.yml" else compose(base)["services"]
+        for name in RETIRED_SERVICES:
+            require(name not in services, f"{base} must not run {name}")
+    require("prometheus-data" not in server.get("volumes", {}) and "alertmanager-data" not in server.get("volumes", {}),
+            "docker-compose.server.yml must not declare the retired monitoring volumes")
+    for relative in ("docker-compose.monitoring.yml", "grafana", "prometheus", "alertmanager", "blackbox",
+                     "scripts/verify-monitoring-overlay.sh"):
+        require(not (ROOT / relative).exists(), f"{relative} belongs to the retired monitoring stack")
     for relative in ("ansible/inventory/group_vars/production/main.yml",
                      "ansible/inventory/group_vars/production/vault.yml.example",
                      "ansible/roles/app/tasks/prepare.yml", "ansible/roles/app/tasks/converge.yml",
-                     "ansible/roles/app/tasks/assets.yml", "ansible/roles/verify/tasks/main.yml",
-                     "Makefile"):
+                     "ansible/roles/verify/tasks/main.yml", "ansible/roles/deployment_silence/tasks/present.yml",
+                     "ansible/roles/deployment_silence/tasks/absent.yml", "Makefile", "run-docker-compose.sh",
+                     ".github/workflows/test.yml"):
         text = read(relative)
-        for marker in ("GF_SECURITY_ADMIN_PASSWORD", "grafana_admin_password", "ansible-tunnel-grafana",
-                       "/etc/grafana/"):
+        for marker in ("http://prometheus:", "http://alertmanager:", "blackbox-exporter:", "node-exporter:",
+                       "ansible-tunnel-prometheus", "docker-compose.monitoring.yml", "/etc/grafana/"):
             require(marker not in text, f"{relative} still references {marker}")
     group_vars = read("ansible/inventory/group_vars/production/main.yml")
     copy_paths = re.search(r"^app_copy_paths:\n((?:  .*\n)+)", group_vars, re.M)
-    require(copy_paths is not None and "  - grafana\n" not in copy_paths.group(1),
-            "app_copy_paths must not copy grafana/ to the server")
-    require("ansible-tunnel-prometheus:" in read("Makefile"), "Makefile must offer the Prometheus tunnel")
-    require(not (ROOT / "grafana/server-provisioning").exists(),
-            "grafana/server-provisioning belongs to the removed production Grafana")
+    require(copy_paths is not None and not any(f"  - {name}\n" in copy_paths.group(1)
+                                               for name in ("grafana", "prometheus", "alertmanager", "blackbox")),
+            "app_copy_paths must not copy monitoring assets to the server")
+    prepare = read("ansible/roles/app/tasks/prepare.yml")
+    require("Remove the retired monitoring assets" in prepare,
+            "the app role must remove the deployed monitoring directories")
+    require("for volume in prometheus-data alertmanager-data" in read("ansible/roles/app/tasks/converge.yml"),
+            "the app role must remove the retired monitoring volumes")
+    verify = read("ansible/roles/verify/tasks/main.yml")
+    for url in ("https://awesome.byst.re/login", "https://aitesters.byst.re/login",
+                "https://aitesters.byst.re/v3/api-docs"):
+        require(f"    - {url}\n" in verify, f"the verify role must check the public route {url}")
 
 
 def phase_b_compose(server: dict) -> None:
@@ -100,14 +109,6 @@ def phase_b_compose(server: dict) -> None:
         require(condition(services, service, dependency) == expected,
                 f"{service} must depend on {dependency} with {expected}")
 
-    prometheus = read("prometheus/prometheus.server.yml")
-    job = prometheus[prometheus.index("job_name: public_https"):]
-    targets = re.findall(r"^\s+- (https://\S+)$", job, re.M)
-    for url in ("https://aitesters.byst.re/login", "https://aitesters.byst.re/v3/api-docs"):
-        require(url in targets, f"the public_https job must probe {url}")
-    verify = read("ansible/roles/verify/tasks/main.yml")
-    require(f"data.result | length) == {len(targets)}" in verify,
-            f"the verify role must expect {len(targets)} public probe results")
 
 
 def phase_b_watchdog(server: dict) -> None:
@@ -145,17 +146,24 @@ def phase_b_watchdog(server: dict) -> None:
             "the watchdog role must enable and start the timer")
     require("alertmanager_telegram_bot_token" in defaults and "alertmanager_telegram_chat_id" in defaults,
             "the watchdog must reuse the Alertmanager Telegram Vault variables")
-    require('watchdog_healthcheck_url: ""' in defaults,
-            "the dead-man ping must be optional and disabled by default")
-    require("watchdog_healthcheck_url:" in read("ansible/inventory/group_vars/production/vault.yml.example"),
-            "vault.yml.example must document watchdog_healthcheck_url")
+    require('watchdog_waitcher_heartbeat_token: ""' in defaults
+            and "watchdog_waitcher_heartbeat_url: https://waitcher.dev/api/v1/heartbeat/events" in defaults,
+            "the Waitcher heartbeat must be optional, disabled by default and aimed at waitcher.dev")
+    require('"heartbeat_token": watchdog_waitcher_heartbeat_token' in config,
+            "the watchdog config must carry the Waitcher heartbeat token")
+    require("watchdog_waitcher_heartbeat_token:" in read("ansible/inventory/group_vars/production/vault.yml.example"),
+            "vault.yml.example must document watchdog_waitcher_heartbeat_token")
+    monitors = (ROOT.parent / "owned-sites-monitoring/awesome-localstack/waitcher.json")
+    if monitors.exists():  # sibling checkout on the owner's machine; absent in CI
+        keys = {monitor["key"] for monitor in json.loads(monitors.read_text())["monitors"]}
+        require({"home", "health", "tls", "watchdog"} <= keys,
+                "owned-sites-monitoring must declare the home, health, tls and watchdog monitors")
     require("difference(watchdog_oneshot_services)" in defaults and "app_compose_src" in defaults,
             "the watched container set must come from docker-compose.server.yml minus the one-shots")
     require("url: http://consumer:4002/actuator/health" in defaults,
             "the watchdog must probe the consumer, which cannot carry a Docker healthcheck")
-    require("300 * 1024 * 1024" in read("prometheus/rules/host.yml")
-            and "watchdog_memory_available_min_mib: 300" in defaults,
-            "the watchdog memory threshold must match HostAbsoluteAvailableMemoryCritical")
+    require("watchdog_memory_available_min_mib: 300" in defaults,
+            "the watchdog must alert below 300 MiB of available memory")
     require('postgres_backup_root ~ "/restore-check.ok"' in config,
             "the watchdog must read the restore-check stamp the restore script writes")
 
@@ -178,44 +186,19 @@ def phase_b_watchdog(server: dict) -> None:
             "a successful deployment must resume the watchdog container checks")
 
     watched = sorted(set(server["services"]) - {"postgres-roles", "aitesters-postgres-roles"})
-    require(len(watched) >= 20 and "edge" in watched, "unexpected server service set for the watchdog")
-
-
-def local_overlay() -> None:
-    full = compose("docker-compose.yml")["services"]
-    light = compose("lightweight-docker-compose.yml")["services"]
-    monitoring = ("prometheus", "grafana", "influxdb", "cadvisor", "node-exporter")
-    for name in monitoring:
-        require(name not in full and name not in light,
-                f"{name} must come from docker-compose.monitoring.yml, not a base profile")
-    for base in ("docker-compose.yml", "lightweight-docker-compose.yml"):
-        services = compose(base, "docker-compose.monitoring.yml")["services"]
-        for name in monitoring:
-            require(name in services and services[name].get("image"), f"{base} + overlay must run {name}")
-        for name in ("backend", "warehouse-service", "payment-service", "notification-service"):
-            exposure = services[name].get("environment", {}).get("MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE", "")
-            require("prometheus" in exposure.split(","), f"{base} + overlay must expose {name} metrics")
-        mounts = [volume.get("target") for volume in services["grafana"].get("volumes", [])]
-        require("/etc/grafana/provisioning/dashboards" in mounts, "Grafana must provision every local dashboard")
-    script = read("run-docker-compose.sh")
-    require("COMPOSE_FILES+=(-f docker-compose.monitoring.yml)" in script
-            and '"${WITH_MONITORING:-true}" = "true"' in script,
-            "run-docker-compose.sh must keep monitoring for k6 trainings by default")
-    workflow = read(".github/workflows/test.yml")
-    require("scripts/verify-monitoring-overlay.sh" in workflow, "CI must exercise the monitoring overlay")
+    require(len(watched) >= 18 and "edge" in watched, "unexpected server service set for the watchdog")
 
 
 def main() -> int:
     server = compose("docker-compose.server.yml")
-    phase_a(server)
+    no_metrics_stack(server)
     phase_b_compose(server)
     phase_b_watchdog(server)
-    local_overlay()
     if failures:
         for failure in failures:
             print(f"ERROR: {failure}", file=sys.stderr)
         return 1
-    print("Lean production monitoring and local monitoring overlay contract verified")
+    print("Lean production monitoring contract verified (no metrics stack, watchdog with Waitcher heartbeat)")
     return 0
 
 

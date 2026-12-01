@@ -10,12 +10,13 @@ production_ssh_host: example.host
 production_ssh_port: "22"
 production_ssh_user: root
 production_ssh_key_path: /absolute/path/to/private-key
-# Telegram bot and chat shared by Alertmanager and the host watchdog.
+# Telegram bot and chat of the host watchdog (the variable names date from
+# Alertmanager, which left production in December 2026).
 alertmanager_telegram_bot_token: replace-with-the-botfather-token
 alertmanager_telegram_chat_id: "123456789"
-# Optional dead-man ping for the host watchdog, for example a Healthchecks.io
-# check URL (https://hc-ping.com/<uuid>). Empty disables the ping.
-watchdog_healthcheck_url: ""
+# Waitcher heartbeat token (wh_...) of the "host watchdog" monitor: the dead-man
+# check that alerts when the watchdog stops reporting. Empty disables it.
+watchdog_waitcher_heartbeat_token: ""
 artemis_username: awesome-broker
 artemis_password: replace-with-a-strong-broker-secret
 # Used by both the PostgreSQL container and the backend datasource. The

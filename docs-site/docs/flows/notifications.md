@@ -26,7 +26,7 @@ Timing: an event becomes visible in the feed once its transaction commits, so a
 delivery or an email leaves up to 5 s (one poll) after the change. When the backend is down
 (`scripts/chaos backend-down notification`) nothing new is read; when a
 receiver or the broker is down, deliveries and emails wait in the service's
-outboxes (`notification_outbox_pending` in Prometheus) and are retried.
+outboxes (`notification_outbox_pending` at `/actuator/prometheus`) and are retried.
 
 On its first start notification-service imports the backend's existing
 subscriptions and inboxes (ids and secrets kept), so moving to 3.21.0 does not

@@ -1,69 +1,56 @@
 # Monitoring and alerts
 
-## Production pipeline
+## Production
 
 ```mermaid
 flowchart TB
-    X[Exporters and services] --> P[Prometheus]
-    BB[Blackbox probes] --> P
-    P --> AM[Alertmanager]
-    AM -->|critical only| T[Telegram]
-    WD[Host watchdog<br/>systemd timer, every minute] -->|problem once,<br/>recovery once| T
-    WD -.->|optional dead-man ping| HC[External check<br/>e.g. Healthchecks.io]
+    WD[Host watchdog<br/>systemd timer, every minute] -->|problem once,<br/>recovery once| T[Telegram]
+    WD -->|heartbeat every 30 min| W[Waitcher]
+    W -->|home, API health, TLS<br/>on both sites| S[awesome.byst.re<br/>aitesters.byst.re]
+    W -->|missed heartbeat or<br/>failing check| A[Waitcher alerts]
 ```
 
-Production runs no Grafana (lean monitoring phase A) and, since 30 November
-2026, no cAdvisor: the host watchdog (phase B) reports missing, restarting,
-unhealthy and OOM-killed containers, and the host pressure alerts read Node
-Exporter. Prometheus, Alertmanager, Node Exporter and Blackbox Exporter still
-run alongside the watchdog; removing them is the planned phase C.
+Production runs no metrics stack. Grafana left it in lean monitoring phase A,
+cAdvisor on 30 November 2026, and Prometheus, Alertmanager, Node Exporter and
+Blackbox Exporter in phase C (December 2026). Two things replace them:
 
-| Prometheus job | Target |
-| --- | --- |
-| `spring_backend_micrometer` | backend |
-| `spring_consumer_micrometer` | consumer |
-| `spring_warehouse_micrometer` | warehouse-service |
-| `spring_payment_micrometer` | payment-service |
-| `spring_notification_micrometer` | notification-service |
-| `node`, `alertmanager`, `blackbox` | infrastructure |
-| `public_https` | `https://awesome.byst.re/login`, `/v3/api-docs`, `/warehouse/v3/api-docs`, `/payment/v3/api-docs`, `/notification/v3/api-docs`, `https://aitesters.byst.re/login`, `/v3/api-docs` (DNS, TLS, status, latency) |
+- **The host watchdog** (below) watches the containers, OOM kills, disk,
+  memory and backups from inside the VPS, and reports to Telegram.
+- **[Waitcher](https://waitcher.dev/)** checks the public sites from outside.
+  The monitors are defined in `owned-sites-monitoring/awesome-localstack/waitcher.json`
+  (project "Awesome LocalStack", environments `production` and `aitesters`):
 
-PromQL and firing alerts: `make ansible-tunnel-prometheus`, then
-`http://localhost:9090`.
+  | Monitor | Target | Interval |
+  | --- | --- | --- |
+  | `home` | `HEAD /` on both sites | 30 min |
+  | `health` | `GET /actuator/health` contains `"status":"UP"`, both sites | 5 min, alert after 2 failures |
+  | `tls` | certificate expiry, both sites | 6 h |
+  | `login` | browser journey signing in on awesome.byst.re | 30 min (paused) |
+  | `watchdog` | heartbeat sent by the host watchdog (dead-man check) | 30 min |
+
+  Change them with `waitcher deploy plan` / `apply` in that folder.
+
+The deploy's `verify` role also requests the seven public routes directly:
+login and the four OpenAPI documents on awesome, and login and OpenAPI on
+aitesters.
+
+The services still publish metrics at `/actuator/prometheus` (internal only;
+the gateway blocks other actuator routes). Nothing scrapes them in production.
+The fault-injection lab and the broker check read individual values from them.
 
 ## Logs and correlation ids
 
-Metrics say *that* something is wrong; logs say *what*. Every request carries
-an `X-Request-Id` and a W3C `traceparent` from the gateway onwards. The
-gateway and the edge write one JSON access-log line per request (ids, status,
-upstream, timings), and on the server the Spring services log ECS JSON
-(`LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`). There is no log store: logs stay in
-Docker's rotated container logs and are searched with `docker compose logs`.
-How to find everything about one request: [Tracing a request](tracing.md).
-
-## Alert rules
-
-| Group | Alerts |
-| --- | --- |
-| Host | `HostAvailableMemoryLow/Critical` (< 15 % / < 8 %), `HostAbsoluteAvailableMemoryLow/Critical` (< 600 / 300 MiB), `HostCpuSaturated`, `HostMemoryPressureWaiting(Critical)`, `HostMemoryFullStalls(Critical)`, `HostKernelOOMKill`, `HostSwapUsageHigh/Critical`, `HostSwapThrashing`, `HostRootDiskSpaceLow/Critical`, `HostRootInodesLow/Critical` |
-| Containers | `ContainerMemoryNearLimit`, `ContainerMemoryLimitCritical`, `ContainerOOMEvent`, `CriticalContainerMissing` (backend, consumer, warehouse-service, payment-service, notification-service, gateway, edge, postgres, activemq) |
-| JVM / native | `JVMHeapUsageHigh/Critical`, `JVMGCOverheadHigh/Critical` |
-| Pipeline | `PrometheusTargetDown(Critical)`, `PrometheusRuleEvaluationFailures`, `AlertmanagerNotificationFailures` |
-| Public edge | `PublicEndpointProbeFailed(Critical)`, `PublicEndpointLatencyHigh` (> 2 s), `PublicEndpointTLSExpiringSoon/Critical` (< 21 / 7 days) |
-
-Only sustained **critical** alerts reach Telegram (no resolved messages,
-24-hour repeat); warnings stay in the Prometheus and Alertmanager APIs.
-Deployments silence the warning-level probe and target-down alerts for at most
-15 minutes.
-
-The docs wiki is not scraped and has no alert: it is static content, and
-`CriticalContainerMissing` is reserved for services the shop needs.
+Logs say *what* went wrong. Every request carries an `X-Request-Id` and a W3C
+`traceparent` from the gateway onwards. The gateway and the edge write one
+JSON access-log line per request (ids, status, upstream, timings), and on the
+server the services log ECS JSON. There is no log store: logs stay in Docker's
+rotated container logs and are searched with `docker compose logs`. How to
+find everything about one request: [Tracing a request](tracing.md).
 
 ## Host watchdog
 
 `awesome-watchdog.timer` runs `/usr/local/sbin/awesome-watchdog` every minute
-(no resident process) and sends to the same Telegram bot and chat as
-Alertmanager:
+(no resident process) and sends to the owner's Telegram bot and chat:
 
 | Check | Reported after |
 | --- | --- |
@@ -78,27 +65,17 @@ Alertmanager:
 | backup or restore-check unit failed (`OnFailure=`) | immediately |
 
 Each problem is reported once (`PROBLEM:`) and its recovery once
-(`RESOLVED:`). Deployments pause only the container checks for at most 15
-minutes. With `watchdog_healthcheck_url` set, every run pings an external
-dead-man check, which alerts when the VPS or the watchdog stops; the owner
-still has to create that check.
+(`RESOLVED:`). Deployments pause only the container checks, for at most 15
+minutes.
 
-## Local monitoring (opt-in overlay)
+**Dead-man check.** With `watchdog_waitcher_heartbeat_token` set (Vault, the
+`wh_` token of the `watchdog` heartbeat monitor), a run sends `start` and
+`success` to Waitcher at most once every 30 minutes. It sends `failure` when
+a check could not run or Telegram delivery failed. Waitcher alerts when the
+heartbeats stop, so a dead VPS or a stopped timer is noticed on another
+channel.
 
-`docker-compose.monitoring.yml` adds Prometheus (`9090`), Grafana (`3000`,
-`admin` / `grafana`), InfluxDB (`8086`), cAdvisor and Node Exporter to either
-local profile, for k6 performance-testing trainings:
+There is no local monitoring overlay: k6 runs report to the console.
 
-```bash
-docker compose -f lightweight-docker-compose.yml -f docker-compose.monitoring.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d   # or ./run-docker-compose.sh
-```
-
-Grafana provisions the **k6 Load Testing Results**, **Spring Boot 3.x
-Statistics**, **Spring Boot Http (3.x)** and **Container Resources**
-dashboards. Prometheus finds the application services through Docker DNS, so
-every target of the chosen profile is `UP` and absent services have no target.
-`GRAFANA_PORT`, `PROMETHEUS_PORT` and `INFLUXDB_PORT` move the host ports.
-
-Details and the reasoning behind each threshold:
+Background and the history of each phase:
 [Production monitoring plan](../reference/PRODUCTION_MONITORING_PLAN.md).

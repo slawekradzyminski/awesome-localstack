@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Verify the production deployment-alert silence contract."""
+"""Verify the production deployment silence contract: the host watchdog's
+container checks pause for a bounded time around convergence and verification."""
 
 from pathlib import Path
 
@@ -44,32 +45,14 @@ def main() -> None:
         "the automatic safety expiry must remain 15 minutes",
     )
     require(
-        "value: PublicEndpointProbeFailed\n" in present,
-        "the public endpoint warning alert must be silenced",
+        "      - maintenance\n      - start\n      - --minutes\n" in present
+        and "deployment_silence_duration_minutes" in present,
+        "the deployment must pause the watchdog container checks for the bounded duration",
     )
-    require(
-        "value: PrometheusTargetDown\n" in present,
-        "the scrape target warning alert must be silenced",
-    )
-    for critical in ("PublicEndpointProbeFailedCritical", "PrometheusTargetDownCritical"):
-        require(critical not in present, f"the critical {critical} alert must never be silenced")
-    require("value: public_https" in present, "silence must target the public probe job")
-    require("value: public-edge" in present, "silence must target the public edge service")
-    require(
-        "value: spring_backend_micrometer|spring_consumer_micrometer|spring_warehouse_micrometer"
-        "|spring_payment_micrometer|spring_notification_micrometer\n" in present,
-        "target silence must cover only the restarted backend, consumer, warehouse-, payment- and "
-        "notification-service scrapes",
-    )
-    require(
-        "(deployment_silence_duration_minutes | int) * 60" in present,
-        "Alertmanager endsAt must use the bounded duration",
-    )
-    require(
-        "/api/v2/silence/{{ item }}" in absent
-        and 'loop: "{{ deployment_silence_ids }}"' in absent,
-        "successful verification must expire every exact created silence",
-    )
+    require("      - maintenance\n      - stop\n" in absent,
+            "successful verification must resume the watchdog container checks")
+    for retired in ("alertmanager", "/api/v2/silence"):
+        require(retired not in present + absent, f"the retired Alertmanager silence is back ({retired})")
 
     print("Deployment silence contract verified")
 

@@ -103,20 +103,11 @@ Reset the public demo data store and redeploy from a clean baseline:
 make ansible-reset-demo-state
 ```
 
-Start SSH tunnels:
+Start and kill the Mailpit SSH tunnel:
 
 ```bash
-make ansible-tunnel-prometheus
 make ansible-tunnel-mailpit
-make ansible-tunnel-all
-```
-
-Kill SSH tunnels:
-
-```bash
-make ansible-tunnel-kill-prometheus
 make ansible-tunnel-kill-mailpit
-make ansible-tunnel-kill-all
 ```
 
 Edit encrypted production vars:
@@ -154,16 +145,12 @@ It performs these steps in order:
    copies the Compose file, mirrors the asset directories (copy, then prune
    files the repository tracked and has since deleted; see
    [Asset directory mirror](#asset-directory-mirror)), renders the runtime
-   `.env*` files and Alertmanager secrets, validates the result with
+   `.env*` files, validates the result with
    `docker compose config --quiet`, pulls every missing image and builds the
    docs image (`mkdocs build --strict`). Running containers keep their old
    configuration: env files and single-file mounts are read when a container
    is created. A failure here stops the deploy with every service running.
-5. Pauses the watchdog's container checks for 15 minutes and creates 15-minute
-   Alertmanager silences for the warning-level
-   `PublicEndpointProbeFailed` alert and the backend, consumer,
-   warehouse-service and payment-service `PrometheusTargetDown` warnings when the existing monitoring stack is
-   reachable. The five-minute critical alerts and the watchdog's OOM, disk,
+5. Pauses the watchdog's container checks for 15 minutes. Its OOM, disk,
    memory and backup checks remain active.
 6. With `backend_upgrade_quiesce=true` (`make ansible-deploy-backend-upgrade`),
    runs the `backend_upgrade` role: pulls the reviewed backend, records the
@@ -171,15 +158,14 @@ It performs these steps in order:
    them and takes the quiesced encrypted backup (no writes after it).
 7. Converges the containers (`app` role, `converge.yml`): reconciles the
    PostgreSQL role password with Vault, runs `docker compose up` (no build:
-   the docs image is already built), restarts Prometheus or Alertmanager when
-   their files changed, and recreates `gateway` and `edge`.
+   the docs image is already built), removes the retired monitoring volumes
+   when they still exist, and recreates `gateway` and `edge`.
    Steps 6 and 7 run in one block whose `rescue` handles a failure: see
    [Recovering from a failed deploy](#recovering-from-a-failed-deploy).
 8. Runs the `verify` role to make sure the deployed stack is actually
    reachable.
-9. Expires the warning silences and resumes the watchdog immediately after
-   verification succeeds. If a deploy fails first, both expire automatically
-   after 15 minutes.
+9. Resumes the watchdog's container checks immediately after verification
+   succeeds. If a deploy fails first, the pause expires after 15 minutes.
 10. Runs the guarded `cleanup` role only after verification succeeds.
 
 This is intentional. In this project, a deploy that leaves the gateway returning `502` is a failed deploy, not a successful deploy with a separate follow-up check.
@@ -214,9 +200,8 @@ and deleted, and keeps (and lists) files git never tracked there.
 
 ### Asset directory mirror
 
-The `app_copy_paths` directories (`security`, `postgres`, `nginx`,
-`prometheus`, `alertmanager`, `blackbox`, `images`, `branding`, `docs`,
-`docs-site`) mirror the checkout (`roles/app/tasks/assets.yml`):
+The `app_copy_paths` directories (`security`, `artemis`, `postgres`, `nginx`,
+`images`, `branding`, `docs`, `docs-site`) mirror the checkout (`roles/app/tasks/assets.yml`):
 `ansible.builtin.copy` uploads them (root-owned, modes preserved), then the
 prune deletes only what Ansible could have put there. A deployed path is
 deleted when it is
@@ -224,8 +209,8 @@ deleted when it is
 1. absent from the checkout, **and**
 2. tracked in this repository's git history under the same path
    (`git log --all --no-renames --name-only -- <dirs>` on the laptop), **and**
-3. not under `app_copy_prune_excludes` (role default: `alertmanager/secrets`,
-   the rendered Telegram credentials).
+3. not under `app_copy_prune_excludes` (role default: empty; for files a role
+   renders inside a mirrored directory).
 
 A directory is deleted only when it held tracked files and nothing untracked
 remains below it. Everything else the checkout lacks, such as manual backups
@@ -320,11 +305,9 @@ The role checks:
 - `http://127.0.0.1/images/iphone.png`
 - `http://127.0.0.1/mailpit/api/v1/messages` returns `404`
 - `http://127.0.0.1/mailpit/` returns `404`
-- private Node Exporter, Blackbox Exporter, Prometheus, and Alertmanager
-  endpoints are reachable
-- all expected Prometheus scrape jobs are healthy
-- all seven public Blackbox probes (five `awesome.byst.re`, two
-  `aitesters.byst.re` routes) currently succeed
+- the seven public routes answer `200` over HTTPS: login and the backend,
+  warehouse, payment and notification OpenAPI documents on `awesome.byst.re`,
+  login and OpenAPI on `aitesters.byst.re`
 - the emergency swap file and swappiness when `swap_enabled` is true
 - the GraalVM native `consumer` runs with `-Xmx64m`; the backends and the
   warehouse-, payment- and notification-services are Rust binaries with no JVM
@@ -403,9 +386,10 @@ The local production Vault file stores values such as:
 - `production_ssh_port`
 - `production_ssh_user`
 - `production_ssh_key_path`
-- `alertmanager_telegram_bot_token` (also used by the host watchdog)
-- `alertmanager_telegram_chat_id` (also used by the host watchdog)
-- `watchdog_healthcheck_url` (optional dead-man ping URL; empty disables it)
+- `alertmanager_telegram_bot_token` (the host watchdog's Telegram bot; the name dates from Alertmanager)
+- `alertmanager_telegram_chat_id` (the host watchdog's Telegram chat)
+- `watchdog_waitcher_heartbeat_token` (`wh_` token of the Waitcher `watchdog`
+  heartbeat monitor; empty disables the dead-man check)
 - `artemis_username`
 - `artemis_password`
 - `postgres_password`
@@ -640,9 +624,13 @@ The VPS has about 4.25 GiB of RAM and no swap. Container limits are safety
 ceilings and are deliberately overcommitted: the long-running services' limits
 added up to about 5.8 GiB, while the last measured host had 2.8 GiB available
 (9 November 2026, after the native-image migration). Lean monitoring phase A
-removes Grafana (640 MiB limit, about 450 MiB working set), bringing the limits
-to about 5.2 GiB; the host watchdog is a one-minute systemd timer with no
-resident memory.
+removed Grafana (640 MiB limit, about 450 MiB working set), cAdvisor followed
+on 30 November 2026, and phase C (December 2026) removed Prometheus (512 MiB),
+Alertmanager (128 MiB), Node Exporter and Blackbox Exporter (64 MiB each),
+about 150 MiB of working set together; the host watchdog is a one-minute
+systemd timer with no resident memory. Since 1 December 2026 both backends
+run backend-rs (256 MiB limits, under 10 MiB used); 3.0 GiB was available
+after that deploy.
 
 Since 29 November 2026 the warehouse-, payment- and notification-services and
 the Ollama mock run their Rust ports: together they use about 20–40 MiB under
@@ -656,8 +644,8 @@ warehouse-services, which measure 58 to 66 MiB each). Their limits add
 120 to 140 MiB, which leaves roughly 2.6 GiB available. Measure
 `MemAvailable` and the payment-services' working sets after the first deploy
 and record them in `docs/CONTAINER_RELEASES.md`; if available memory drops
-below 1.5 GiB, lower a limit (the `ContainerMemoryNearLimit` warnings show
-which) before adding further services.
+below 1.5 GiB, lower a limit (`docker stats --no-stream` shows which) before
+adding further services.
 
 The distributed-lab release adds two more 160 MiB containers,
 `notification-service` and `aitesters-notification-service` (GraalVM native,

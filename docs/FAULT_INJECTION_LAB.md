@@ -870,8 +870,8 @@ scripts/chaos up lightweight tracing monitoring
 - Jaeger (`http://127.0.0.1:16686`) shows a delayed span under
   `backend-slow` and an error span under `backend-down` (backend 3.21.0,
   warehouse-service 1.5.0, payment-service 1.3.0 and later).
-- Grafana (`http://localhost:3000`) shows request rates and latencies; the
-  outbox gauges show the backlog of Exercise 2.
+- each service's `/actuator/prometheus` shows the outbox gauges, the backlog
+  of Exercise 2.
 
 ## The Toxiproxy API by hand
 
@@ -894,8 +894,8 @@ unauthenticated and published on `127.0.0.1` only; do not publish it further.
 ## How the lab is verified
 
 `scripts/verify-chaos-overlay.sh` checks `docker compose config --quiet` for every
-combination of the full and lightweight profiles with the chaos, tracing and
-monitoring overlays, then starts lightweight + chaos with the published images
+combination of the full and lightweight profiles with the chaos and tracing
+overlays, then starts lightweight + chaos with the published images
 in its own Compose project and ports (so it runs beside your stack), runs every
 scenario with an assertion a student could make with curl (the warehouse 503,
 a delayed or failing link, a database health check going DOWN, the feed cursor

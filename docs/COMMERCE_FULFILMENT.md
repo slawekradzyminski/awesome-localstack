@@ -121,10 +121,9 @@ gateway returns 502) or when the backend is down (warehouse-service returns 503
   `/internal/` returns 404. The upstream is resolved at request time, so the
   gateway still starts without warehouse-service. The `aitesters.byst.re`
   host routes the same paths to `aitesters-warehouse-service`.
-- **Monitoring.** Prometheus scrapes `spring_warehouse_micrometer`; the server
-  adds a `CriticalContainerMissing` rule and a public probe of
-  `https://awesome.byst.re/warehouse/v3/api-docs`. The generic container memory
-  alerts cover the 160 MiB limit.
+- **Monitoring.** The host watchdog reports a missing, exited or unhealthy
+  warehouse-service; the deploy's verify role requests
+  `https://awesome.byst.re/warehouse/v3/api-docs`.
 - **Memory.** Container limits and measured usage are listed in
   [PRODUCTION_MONITORING_PLAN.md](PRODUCTION_MONITORING_PLAN.md).
 - **Image.** Every profile pins a published `tag@sha256` reference; the server

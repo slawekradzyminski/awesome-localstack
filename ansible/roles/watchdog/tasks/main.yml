@@ -4,8 +4,9 @@
       - (watchdog_telegram_bot_token | length) > 0
       - (watchdog_telegram_chat_id | length) > 0
     fail_msg: >-
-      The watchdog reuses alertmanager_telegram_bot_token and
-      alertmanager_telegram_chat_id; configure both in Ansible Vault.
+      The watchdog reads alertmanager_telegram_bot_token and
+      alertmanager_telegram_chat_id (names kept from Alertmanager); configure
+      both in Ansible Vault.
     quiet: true
   no_log: true
   when: watchdog_enabled | bool

@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 ANSIBLE_DIR = ROOT / "ansible"
-COPY_PATHS = ["docs", "alertmanager", "prometheus", "nginx"]
+COPY_PATHS = ["docs", "service", "config", "nginx"]
 
 
 def write(path: Path, text: str = "x\n") -> None:
@@ -34,15 +34,15 @@ def fixture(base: Path) -> None:
     repo, app = base / "repo", base / "app"
     # Repository history: the previous release tracked these files...
     for rel in ("docs/INDEX.md", "docs/SSO_FLOW.md", "docs/.stale-hidden", "docs/retired/deep/page.md",
-                "docs/old/a.md", "docs/guides/kept.md", "docs/.hidden-kept", "alertmanager/alertmanager.yml",
-                "prometheus/rules/kept.yml", "prometheus/rules/retired.yml", "nginx/conf.d/edge-gateway.conf"):
+                "docs/old/a.md", "docs/guides/kept.md", "docs/.hidden-kept", "service/service.yml",
+                "config/rules/kept.yml", "config/rules/retired.yml", "nginx/conf.d/edge-gateway.conf"):
         write(repo / rel)
     git(repo, "init", "--quiet")
     git(repo, "add", "-A")
     git(repo, "commit", "--quiet", "-m", "previous release")
     # ...and the next release deletes some of them.
     git(repo, "rm", "--quiet", "-r", "docs/SSO_FLOW.md", "docs/.stale-hidden", "docs/retired", "docs/old",
-        "prometheus/rules/retired.yml")
+        "config/rules/retired.yml")
     write(repo / "docs/INDEX.md", "new index\n")
     git(repo, "commit", "--quiet", "-am", "next release")
 
@@ -53,11 +53,11 @@ def fixture(base: Path) -> None:
     write(app / "docs/retired/deep/page.md")          # whole tracked directory deleted
     write(app / "docs/old/a.md")                      # tracked, then deleted...
     write(app / "docs/old/notes.txt")                 # ...next to a manual file: the directory stays
-    write(app / "prometheus/rules/retired.yml")       # tracked rule file, then deleted
+    write(app / "config/rules/retired.yml")       # tracked rule file, then deleted
     write(app / "nginx/conf.d/edge-gateway.conf")
     write(app / "nginx/conf.d/edge-gateway.conf.before-x")  # manual backup, never tracked
-    write(app / "alertmanager/alertmanager.yml")
-    write(app / "alertmanager/secrets/telegram_bot_token")  # rendered by the app role
+    write(app / "service/service.yml")
+    write(app / "service/secrets/token")  # rendered by the app role
     write(app / ".env.runtime")                       # runtime secret in app_dir
     write(app / "docker-compose.server.yml")
     write(app / "backups/dump.sql.enc")               # not a copied directory
@@ -69,6 +69,7 @@ def run_playbook(base: Path) -> dict:
         "-e", json.dumps({
             "asset_mirror_fixture": str(base),
             "asset_mirror_copy_paths": COPY_PATHS,
+            "asset_mirror_prune_excludes": ["service/secrets"],
             "asset_mirror_become": os.geteuid() != 0,
         }),
     ]
@@ -103,13 +104,13 @@ def main() -> None:
             return os.path.lexists(app / rel)
 
         for kept in ("docs/INDEX.md", "docs/guides/kept.md", "docs/.hidden-kept",
-                     "alertmanager/alertmanager.yml", "prometheus/rules/kept.yml",
+                     "service/service.yml", "config/rules/kept.yml",
                      "nginx/conf.d/edge-gateway.conf", "nginx/conf.d/edge-gateway.conf.before-x",
-                     "docs/old/notes.txt", "alertmanager/secrets/telegram_bot_token", ".env.runtime",
+                     "docs/old/notes.txt", "service/secrets/token", ".env.runtime",
                      "docker-compose.server.yml", "backups/dump.sql.enc"):
             assert exists(kept), f"{kept} must remain"
         for pruned in ("docs/SSO_FLOW.md", "docs/.stale-hidden", "docs/retired",
-                       "docs/old/a.md", "prometheus/rules/retired.yml"):
+                       "docs/old/a.md", "config/rules/retired.yml"):
             assert not exists(pruned), f"{pruned} must be pruned"
         report = task_result(first, "Report untracked files on the server (kept)")["msg"]
         assert report == ("untracked files on the server (kept): "

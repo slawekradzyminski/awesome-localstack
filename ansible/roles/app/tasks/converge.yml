@@ -125,21 +125,20 @@
     wait: true
     wait_timeout: 300
 
-- name: Restart Prometheus when its configuration assets change
-  ansible.builtin.command:
-    cmd: docker compose -f {{ app_compose_file }} restart prometheus
-    chdir: "{{ app_dir }}"
-  when: prometheus_config_changed
-
-- name: Restart Alertmanager when its configuration or secrets change
-  ansible.builtin.command:
-    cmd: docker compose -f {{ app_compose_file }} restart alertmanager
-    chdir: "{{ app_dir }}"
-  when:
-    - >-
-      alertmanager_config_changed
-      or alertmanager_telegram_token_file is changed
-      or alertmanager_telegram_chat_id_file is changed
+- name: Remove the retired monitoring volumes
+  # Phase C: remove_orphans above stopped Prometheus and Alertmanager; their
+  # metric history and silences are not kept.
+  ansible.builtin.shell: |
+    set -euo pipefail
+    for volume in prometheus-data alertmanager-data; do
+      docker volume ls -q \
+        --filter label=com.docker.compose.project=awesome-server \
+        --filter label=com.docker.compose.volume="$volume" | xargs -r docker volume rm
+    done
+  args:
+    executable: /bin/bash
+  register: app_retired_volumes
+  changed_when: app_retired_volumes.stdout | length > 0
 
 - name: Ensure Artemis service account exists in the broker instance
   ansible.builtin.shell: |

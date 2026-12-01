@@ -25,104 +25,44 @@ make ansible-verify
 
 For deployment, verification, SSH access, and tunnels, the source of truth is the Ansible inventory plus Vault.
 
-The host watchdog's Telegram credentials and optional dead-man ping URL also
+The host watchdog's Telegram credentials and Waitcher heartbeat token also
 come from Vault-backed Ansible vars.
 
-## SSH tunnels for local browser access
+## Monitoring
 
-The server profile binds the Prometheus and Mailpit UIs only to `127.0.0.1` on the VPS. They are not public on the internet. Production has no Grafana (lean monitoring phase A).
-
-Use the Ansible-backed `make` targets to access them from your browser.
-
-### Prometheus only
-
-```bash
-make ansible-tunnel-prometheus
-```
-
-Then open:
-
-- `http://localhost:9090` (PromQL, targets and firing alerts)
-- `http://localhost:9090/alerts` for the loaded rules and their state
-
-Keep that terminal open while you use Prometheus. Useful queries:
-`probe_success{job="public_https"}`,
-`container_memory_working_set_bytes{name=~".*awesome-server-.+"}` and
-`node_memory_MemAvailable_bytes`.
-
-Alertmanager is not published on the VPS host. It receives Prometheus alerts
-through the private Docker network and sends sustained critical alerts to the
-Telegram chat configured in Ansible Vault. The host watchdog
-(`awesome-watchdog.timer`) reports to the same chat; inspect it with
+Production runs no metrics stack (lean monitoring phase C, December 2026).
+The host watchdog (`awesome-watchdog.timer`) reports container, OOM, disk,
+memory and backup problems to the owner's Telegram chat; inspect it with
 `systemctl list-timers awesome-watchdog.timer`, `journalctl -u awesome-watchdog`,
 `/usr/local/sbin/awesome-watchdog run --dry-run` and
-`/usr/local/sbin/awesome-watchdog diagnose`.
+`/usr/local/sbin/awesome-watchdog diagnose`. Waitcher checks the public sites
+from outside and receives the watchdog's heartbeat, so a dead VPS is noticed
+too (see `docs-site/docs/operations/monitoring.md`).
 
-The HTTPS checks originate from the VPS through public DNS. They cover the
-public gateway and certificate, but not a complete VPS or provider-network
-failure. That failure mode needs the watchdog's dead-man ping
-(`watchdog_healthcheck_url`) and an external check, which the owner creates
-(see `docs/PRODUCTION_MONITORING_PLAN.md`).
+When Waitcher reports a site down:
 
-### Phase 4/5 alert response
-
-For `PublicEndpointProbeFailedCritical`:
-
-1. Check both URLs from a separate network or phone, because the alerting probe
-   originates on the VPS.
+1. Check the site from a separate network or phone.
 2. Check `docker compose -f docker-compose.server.yml ps` and the `edge`,
-   `gateway`, and `backend` logs.
+   `gateway` and `backend` logs.
 3. Compare the direct `http://127.0.0.1` route with the public HTTPS route to
-   isolate application, proxy, DNS, and TLS failures.
-4. Keep the alert active until both `probe_success` series return `1`.
+   isolate application, proxy, DNS and TLS failures.
 
-For `PublicEndpointTLSExpiringCritical`, inspect the certificate served for
-`awesome.byst.re`, repair or renew it at the public TLS edge, and confirm that
-`(probe_ssl_earliest_cert_expiry{job="public_https"} - time()) / 86400` rises
-above 21 days.
+On the current LXC host provider-level swap is unavailable; treat sustained
+low `MemAvailable` (the watchdog reports below 300 MiB) as a memory-exhaustion
+incident: identify the growing container with `docker stats --no-stream`,
+preserve logs, and never stop PostgreSQL or the main backend automatically.
 
-`HostSwapUsageCritical` and `HostSwapThrashing` can fire only on a future
-swap-capable host. Treat them as memory-exhaustion incidents: identify the
-growing container, preserve logs, stop only a pre-approved non-critical
-workload if necessary, and increase capacity if the pressure is sustained.
-Never automatically stop PostgreSQL or the main backend. On the current LXC
-host, use the LXCFS memory-availability and VPS-root cgroup PSI alerts
-because provider-level swap is unavailable. Node Exporter's PSI now matches the
-VPS-root cgroup exactly (measured 30 November 2026: `/proc/pressure/memory`
-and `/sys/fs/cgroup/memory.pressure` report the same totals, and the CPU
-pressure rates agree to four digits), so the PSI alerts read it. Its VM OOM
-counter (`node_vmstat_oom_kill`) still covers the shared physical provider
-host (79 kills against 15 in our cgroup) and is only diagnostic context,
-not VPS-local paging signals.
+## SSH tunnel for the Mailpit UI
 
-### Mailpit UI only
+The server profile binds the Mailpit UI only to `127.0.0.1` on the VPS; it is
+not public on the internet.
 
 ```bash
 make ansible-tunnel-mailpit
 ```
 
-Then open:
-
-- `http://localhost:8025`
-
-### Prometheus and Mailpit UI in one tunnel
-
-```bash
-make ansible-tunnel-all
-```
-
-Then open:
-
-- `http://localhost:9090`
-- `http://localhost:8025`
-
-Kill helper targets:
-
-```bash
-make ansible-tunnel-kill-prometheus
-make ansible-tunnel-kill-mailpit
-make ansible-tunnel-kill-all
-```
+Then open `http://localhost:8025`. Stop it with Ctrl-C or
+`make ansible-tunnel-kill-mailpit`.
 
 ## Backend logs on the server
 
@@ -156,14 +96,6 @@ docker compose -f docker-compose.server.yml logs --tail=200 -f consumer
 # Show service status
 docker compose -f docker-compose.server.yml ps
 
-# Verify private monitoring endpoints through the Docker network
-docker compose -f docker-compose.server.yml exec gateway curl -fsS -o /dev/null http://node-exporter:9100/metrics
-docker compose -f docker-compose.server.yml exec gateway curl -fsS http://prometheus:9090/-/ready
-docker compose -f docker-compose.server.yml exec gateway curl -fsS http://alertmanager:9093/-/ready
-docker compose -f docker-compose.server.yml exec gateway curl -fsS http://blackbox-exporter:9115/-/healthy
-docker compose -f docker-compose.server.yml exec gateway curl -fsS -G \
-  --data-urlencode 'query=probe_success{job="public_https"}' \
-  http://prometheus:9090/api/v1/query
 swapon --show
 sysctl vm.swappiness
 ```

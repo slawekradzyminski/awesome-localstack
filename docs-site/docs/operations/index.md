@@ -6,7 +6,7 @@
 | Explore the APIs (Swagger UI, OpenAPI, GraphiQL, gRPC) | [API explorers](api-explorers.md) |
 | Deploy to the VPS with Ansible, Vault keys, verification | [Production deployment](production.md) |
 | Release train (`scripts/release-train.py`), image pinning by digest | [Releases and image pinning](releases.md) |
-| Prometheus, Alertmanager, probes, host watchdog, local Grafana overlay | [Monitoring and alerts](monitoring.md) |
+| Host watchdog, Waitcher checks and heartbeat | [Monitoring and alerts](monitoring.md) |
 | Find every log line of one request (`X-Request-Id`, `traceparent`), Jaeger traces | [Tracing a request](tracing.md) |
 | Break links between services on purpose (Toxiproxy, `scripts/chaos`) | [Fault-injection lab](fault-injection.md) |
 | Encrypted PostgreSQL backups and restore checks | [Backups](backups.md) |

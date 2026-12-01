@@ -19,7 +19,7 @@ the same pinned backend image and preserves the base active profiles, adding
 image in a disposable compatibility run. No other service or image pin changes.
 
 The native endpoint is `127.0.0.1:9091`. Change `GRPC_HOST_PORT` if that host port
-is occupied; Prometheus remains on 9090. Inside the backend container, gRPC listens
+is occupied. Inside the backend container, gRPC listens
 on 9091. The host mapping is loopback-only, including when this override is merged
 with the server file. There is no public gRPC route through nginx.
 

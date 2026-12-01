@@ -83,16 +83,6 @@ flowchart TB
     B --> O[Ollama 11434]
 ```
 
-Opt-in monitoring overlay (`-f docker-compose.monitoring.yml`, with the full
-or the lightweight profile; `./run-docker-compose.sh` adds it to the full
-profile):
-
-```mermaid
-flowchart TB
-    GR[Grafana 3000] --> P[Prometheus 9090<br/>scrapes backend, consumer,<br/>warehouse, payment, notification,<br/>cAdvisor and Node Exporter]
-    GR --> I[InfluxDB 8086<br/>k6 results]
-```
-
 Opt-in fault-injection lab (`-f docker-compose.chaos.yml` or `scripts/chaos up`,
 either local profile; see [FAULT_INJECTION_LAB.md](FAULT_INJECTION_LAB.md)) and
 tracing overlay (`-f docker-compose.tracing.yml` or `make tracing-up`):
@@ -188,15 +178,12 @@ Published host ports:
 | --- | --- | --- |
 | Gateway | `http://localhost:8081` | Main app entrypoint |
 | Postgres | `localhost:5432` | Direct DB access |
-| Prometheus | `http://localhost:9090/graph` | Monitoring overlay only |
-| Grafana | `http://localhost:3000/login` | Monitoring overlay only; login `admin/grafana` |
 | ActiveMQ console | `http://localhost:8161` | Admin console |
 | ActiveMQ JMS | `localhost:61616` | Broker port |
 | ActiveMQ AMQP | `localhost:5672` | AMQP port |
 | Mailpit UI | `http://localhost:8025/` | Dev inbox UI |
 | Mailpit SMTP | `localhost:1025` | SMTP sink |
 | Consumer metrics | `http://localhost:4002/actuator/prometheus` | Direct metrics |
-| InfluxDB | `localhost:8086` | Monitoring overlay only; k6 results |
 | Ollama | `http://localhost:11434/api/tags` | Raw model API |
 What is internal only:
 
@@ -251,8 +238,6 @@ What is not included:
 - ActiveMQ
 - Mailpit
 - consumer
-- Prometheus, Grafana and InfluxDB (add `-f docker-compose.monitoring.yml`
-  for them)
 
 ## Local Login Credentials
 
@@ -371,11 +356,6 @@ Not published on the host:
 - warehouse-service `4003`
 - payment-service `4004`
 - notification-service `4005`
-- Prometheus `9090` (loopback `127.0.0.1:9090` only, for
-  `make ansible-tunnel-prometheus`)
-- Alertmanager `9093`
-- Blackbox Exporter `9115`
-- Node Exporter `9100`
 - frontend `80`
 - aitesters-backend `4001`
 - aitesters-frontend `80`
@@ -395,10 +375,9 @@ Special behavior:
 - `aitesters.byst.re` uses its own `aitesters-postgres` (Flyway migrations, like production) and seeded local demo users, including the demo admin; the daily reset starts it from a fresh volume
 - `aitesters.byst.re` exposes local/test helpers such as `/api/v1/local/email/outbox` by design
 - `aitesters.byst.re` is reset daily by the `aitesters-reset.timer` systemd timer
-- Node Exporter provides private host metrics to Prometheus; the host watchdog watches the containers
-- Blackbox Exporter probes the public login, backend OpenAPI,
-  warehouse-service, payment-service and notification-service OpenAPI URLs and the aitesters
-  login and OpenAPI URLs every 30 seconds through public DNS and validated TLS
+- Waitcher checks the home page, `/actuator/health` and the TLS certificate of
+  both sites from outside; the deploy's verify role requests the public login
+  and OpenAPI routes of both sites
 - `aitesters.byst.re` has its own `aitesters-warehouse-service`,
   `aitesters-payment-service` and `aitesters-notification-service` on
   `aitesters-postgres`, with their own tokens, webhook secret and encryption
@@ -407,16 +386,10 @@ Special behavior:
   backend's local outbox)
 - `/internal/` returns `404` on every host; the backend internal API is reachable
   only from warehouse-, payment- and notification-service on the Compose network
-- Prometheus stores metrics in a named volume with 30-day and 5 GB retention ceilings
-- Alertmanager stores silences and notification state in a named volume and
-  sends grouped notifications to a Vault-configured Telegram chat; a firing
-  critical alert suppresses the warning that shares its `alert_family` label
-- there is no Grafana in production (lean monitoring phase A); the host
+- there is no metrics stack in production (lean monitoring phase C); the host
   watchdog (`awesome-watchdog.timer`) reports unhealthy, exited or missing
-  containers, OOM kills, disk, memory and backup problems to the same Telegram
-  chat
-- Blackbox checks, Alertmanager and the watchdog are server-profile-only; the
-  local profiles get Prometheus and Grafana from the monitoring overlay
+  containers, OOM kills, disk, memory and backup problems to a Vault-configured
+  Telegram chat and sends a heartbeat to Waitcher
 
 ## Gateway Route Map
 
@@ -639,10 +612,6 @@ docker compose -f docker-compose.server.yml exec gateway curl -i http://payment-
 docker compose -f docker-compose.server.yml exec gateway curl -i http://payment-service:4004/v3/api-docs
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/actuator/health
 docker compose -f docker-compose.server.yml exec gateway curl -i http://notification-service:4005/v3/api-docs
-docker compose -f docker-compose.server.yml exec gateway curl -i http://node-exporter:9100/metrics
-docker compose -f docker-compose.server.yml exec gateway curl -i http://prometheus:9090/-/ready
-docker compose -f docker-compose.server.yml exec gateway curl -i http://alertmanager:9093/-/ready
-docker compose -f docker-compose.server.yml exec gateway curl -i http://blackbox-exporter:9115/-/healthy
 docker compose -f docker-compose.server.yml exec gateway curl -i http://localhost/images/iphone.png
 docker compose -f docker-compose.server.yml exec gateway curl -i http://activemq:8161
 ```
@@ -662,7 +631,7 @@ See the backend's GraphiQL
 `docker-compose.grpc.yml` publishes the backend's gRPC listener on host loopback
 `127.0.0.1:9091`. It preserves the selected base application's
 profiles; GraphQL and GraphiQL remain available over the existing HTTP gateway.
-Prometheus keeps 9090. Native gRPC has no public nginx route, health requires an
+Native gRPC has no public nginx route, health requires an
 administrator JWT, and server reflection is disabled. See [gRPC setup](GRPC_INVENTORY.md).
 
 The frontend's Traffic Monitor also shows protocol summaries. Supply its displayed session ID in GraphiQL headers or native gRPC

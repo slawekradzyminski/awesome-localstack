@@ -1,6 +1,6 @@
 # Host watchdog (docs/PRODUCTION_MONITORING_PLAN.md, "Lean monitoring"). A
 # systemd timer runs the stdlib-only Python script every minute; it keeps no
-# resident process and reports through the Alertmanager Telegram bot and chat.
+# resident process and reports through the owner's Telegram bot and chat.
 watchdog_enabled: true
 watchdog_script_path: /usr/local/sbin/awesome-watchdog
 watchdog_config_dir: /etc/awesome-watchdog
@@ -9,10 +9,14 @@ watchdog_maintenance_file: /run/awesome-watchdog.maintenance
 watchdog_maintenance_max_minutes: 30
 watchdog_schedule: minutely
 
-# Optional dead-man ping (for example a Healthchecks.io check URL). Every run
-# pings it, failing runs ping `<url>/fail`; empty disables the ping. Keep the
-# real URL in Ansible Vault: anyone who knows it can ping the check.
-watchdog_healthcheck_url: ""
+# Dead-man check: the Waitcher heartbeat monitor "Awesome LocalStack / host
+# watchdog" (owned-sites-monitoring/awesome-localstack/waitcher.json). A run
+# reports start and success (or failure when a check could not run) at most
+# once per interval; Waitcher alerts when the reports stop. The `wh_` token
+# lives in Ansible Vault; empty disables the heartbeat.
+watchdog_waitcher_heartbeat_url: https://waitcher.dev/api/v1/heartbeat/events
+watchdog_waitcher_heartbeat_token: ""
+watchdog_waitcher_heartbeat_interval_seconds: 1800
 
 watchdog_host_label: awesome.byst.re
 watchdog_telegram_bot_token: "{{ alertmanager_telegram_bot_token | default('', true) }}"
@@ -37,8 +41,7 @@ watchdog_confirm_runs:
   http: 2
 watchdog_restart_window_minutes: 10
 
-# Copied from prometheus/rules/host.yml so both systems agree during the
-# parallel run.
+# Host thresholds (they matched the retired Prometheus host rules).
 watchdog_disk_paths:
   - /
 watchdog_disk_used_percent_thresholds:

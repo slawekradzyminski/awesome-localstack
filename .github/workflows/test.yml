@@ -73,7 +73,7 @@ jobs:
     - name: Verify bounded deployment alert silence
       if: ${{ !cancelled() }}
       run: python3 scripts/verify-deployment-silence.py
-    - name: Verify lean production monitoring and local overlay contract
+    - name: Verify lean production monitoring contract
       if: ${{ !cancelled() }}
       run: python3 scripts/verify-production-monitoring.py
     - name: Test the host watchdog with a fake Docker CLI and Telegram endpoint
@@ -149,11 +149,8 @@ jobs:
     - name: Build and run Docker Compose
       run: USE_OLLAMA_MOCK=true bash ./run-docker-compose.sh
 
-  # The published lightweight compatibility set with the local monitoring
-  # overlay (-f docker-compose.monitoring.yml): one start serves the feature
-  # smoke test and the Grafana and Prometheus checks. The full profile gets the
-  # overlay through run-docker-compose.sh in runDocker; verifyEventBroker starts
-  # the lightweight profile without it.
+  # The published lightweight compatibility set: the feature smoke test and the
+  # gateway's re-resolution of a recreated backend.
   verifyLightweight:
     needs: changes
     if: needs.changes.outputs.stack == 'true'
@@ -161,11 +158,11 @@ jobs:
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v7.0.1
-    - name: Run published lightweight compatibility set with the monitoring overlay
+    - name: Run the published lightweight compatibility set
       shell: bash
       run: |
         set -Eeuo pipefail
-        compose=(docker compose -f lightweight-docker-compose.yml -f docker-compose.monitoring.yml)
+        compose=(docker compose -f lightweight-docker-compose.yml)
         cleanup() {
           result=$?
           if [[ $result -ne 0 ]]; then
@@ -177,7 +174,6 @@ jobs:
         }
         trap cleanup EXIT
 
-        docker compose -f lightweight-docker-compose.yml config --quiet
         "${compose[@]}" config --quiet
         # Pull every published image fresh, but never look up the locally built
         # docs image in a registry (its name is local-only).
@@ -198,9 +194,6 @@ jobs:
         # End-to-end checks of the commerce features (search, VAT, payments, event-feed
         # refunds, webhooks, gift cards, simulated carrier) with the demo accounts.
         scripts/smoke-features.sh http://127.0.0.1:8081 full
-        # Grafana with every dashboard and all Prometheus targets UP, on the
-        # stack that is already running (this step's trap tears it down).
-        KEEP_RUNNING=true bash ./scripts/verify-monitoring-overlay.sh lightweight-docker-compose.yml
         # The gateway re-resolves upstreams (Docker DNS, cached up to 10 s): after
         # recreating the backend alone it must reach the new container without a restart.
         "${compose[@]}" up -d --force-recreate --no-deps --wait backend

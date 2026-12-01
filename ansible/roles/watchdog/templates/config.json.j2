@@ -23,5 +23,7 @@
   "repeat_hours": watchdog_repeat_hours | int,
   "telegram_bot_token": watchdog_telegram_bot_token,
   "telegram_chat_id": watchdog_telegram_chat_id | string,
-  "healthcheck_url": watchdog_healthcheck_url | default('', true)
+  "heartbeat_url": watchdog_waitcher_heartbeat_url,
+  "heartbeat_token": watchdog_waitcher_heartbeat_token | default('', true),
+  "heartbeat_interval_seconds": watchdog_waitcher_heartbeat_interval_seconds | int
 } | to_nice_json(indent=2) }}
