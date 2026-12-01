@@ -33,6 +33,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 
 DEFAULT_CONFIG = "/etc/awesome-watchdog/config.json"
 TELEGRAM_LIMIT = 3900
@@ -503,11 +504,13 @@ def telegram_send(config: dict, text: str) -> None:
 
 
 def heartbeat_event(config: dict, run_id: str, event: str) -> None:
-    body = json.dumps({"runId": run_id, "event": event,
-                       "sentAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode()
+    # Waitcher wants a UUID run id and sentAt in epoch milliseconds; its
+    # Cloudflare front refuses urllib's default User-Agent (error 1010).
+    body = json.dumps({"runId": run_id, "event": event, "sentAt": int(time.time() * 1000)}).encode()
     request = urllib.request.Request(config["heartbeat_url"], data=body, method="POST", headers={
         "Authorization": f"Bearer {config['heartbeat_token']}",
         "Content-Type": "application/json",
+        "User-Agent": "awesome-watchdog/1.0",
     })
     with urllib.request.urlopen(request, timeout=10):
         pass
@@ -524,10 +527,13 @@ def send_heartbeat(config: dict, state: dict, now: float, failed: bool) -> None:
     # The timer fires every minute; allow half a minute of jitter.
     if now - float(state.get("heartbeat_sent_at", 0)) < config["heartbeat_interval_seconds"] - 30:
         return
-    run_id = f"watchdog-{int(now)}"
+    run_id = str(uuid.uuid4())
     try:
         heartbeat_event(config, run_id, "start")
         heartbeat_event(config, run_id, "failure" if failed else "success")
+    except urllib.error.HTTPError as error:
+        log(f"Waitcher heartbeat failed: HTTP {error.code}")
+        return
     except (urllib.error.URLError, OSError) as error:
         log(f"Waitcher heartbeat failed: {type(error).__name__}")
         return
