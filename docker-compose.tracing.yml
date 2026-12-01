@@ -47,3 +47,6 @@ services:
 
   notification-service:
     environment: *tracing
+
+  llm-service:
+    environment: *tracing

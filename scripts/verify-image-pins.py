@@ -25,7 +25,7 @@ COMPOSE_PROFILES = (
 # profile carries a `@sha256:PENDING_<SERVICE>_DIGEST` placeholder and the local
 # profiles its bare tag, until the release train pins the published digest.
 PENDING_DIGEST = re.compile(r"@sha256:PENDING_[A-Z0-9_]+_DIGEST$")
-PENDING_SERVICES = ("notification-service",)
+PENDING_SERVICES = ("notification-service", "llm-service")
 
 
 def resolved_services(files: tuple[str, ...]) -> dict[str, dict[str, object]]:

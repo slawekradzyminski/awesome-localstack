@@ -91,6 +91,41 @@
       Publish notification-service 1.0.0 from its repository and pin its tag@sha256
       reference before deploying (docs/CONTAINER_RELEASES.md).
 
+- name: Require a published llm-service image before deploying
+  ansible.builtin.assert:
+    that:
+      - >-
+        llm_service_allow_unpinned_image | bool
+        or ((lookup('ansible.builtin.file', repo_root ~ '/' ~ app_compose_src) | from_yaml)
+            .services['llm-service'].image is search('@sha256:[0-9a-f]{64}$')
+            and (lookup('ansible.builtin.file', repo_root ~ '/' ~ app_compose_src) | from_yaml)
+            .services['aitesters-llm-service'].image is search('@sha256:[0-9a-f]{64}$'))
+    quiet: true
+    fail_msg: >-
+      docker-compose.server.yml does not pin a published llm-service image
+      (still the PENDING_LLM_SERVICE_DIGEST placeholder or a bare tag).
+      Publish llm-service 1.0.0 from its repository and pin its tag@sha256
+      reference before deploying (docs/CONTAINER_RELEASES.md).
+
+- name: Require dedicated llm-service tokens
+  ansible.builtin.assert:
+    that:
+      - (llm_service_token | default('', true) | string | length) >= 32
+      - (aitesters_llm_service_token | default('', true) | string | length) >= 32
+      - >-
+        [llm_service_token, aitesters_llm_service_token,
+         notification_service_token, aitesters_notification_service_token,
+         payment_service_token, aitesters_payment_service_token,
+         payment_webhook_secret, aitesters_payment_webhook_secret,
+         warehouse_service_token, aitesters_warehouse_service_token]
+        | unique | length == 10
+    quiet: true
+    fail_msg: >-
+      Configure llm_service_token and aitesters_llm_service_token (at least 32
+      characters each, distinct from each other and from every other service token
+      or secret) in Ansible Vault.
+  no_log: true
+
 - name: Require a dedicated warehouse service token
   ansible.builtin.assert:
     that:
@@ -311,6 +346,15 @@
     mode: "0600"
   no_log: true
 
+- name: Render the llm-service runtime environment
+  ansible.builtin.template:
+    src: env.llm.j2
+    dest: "{{ app_dir }}/.env.llm"
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+
 - name: Render the aitesters service and database runtime environments
   ansible.builtin.template:
     src: "{{ item.src }}"
@@ -325,6 +369,8 @@
       dest: .env.aitesters-payment
     - src: env.aitesters-notification.j2
       dest: .env.aitesters-notification
+    - src: env.aitesters-llm.j2
+      dest: .env.aitesters-llm
     - src: env.aitesters-postgres.j2
       dest: .env.aitesters-postgres
     - src: env.postgres-roles.j2

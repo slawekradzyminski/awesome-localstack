@@ -102,6 +102,8 @@ app_runtime_env:
   PAYMENT_SERVICE_TOKEN: "{{ payment_service_token | default('', true) }}"
   PAYMENT_WEBHOOK_SECRET: "{{ payment_webhook_secret | default('', true) }}"
   NOTIFICATION_SERVICE_TOKEN: "{{ notification_service_token | default('', true) }}"
+  # Accepted from llm-service on /internal/v1/llm/** and the traffic records.
+  LLM_SERVICE_TOKEN: "{{ llm_service_token | default('', true) }}"
   # Sent by the backend to warehouse-service on stock commands (backend 3.22.0+).
   BACKEND_SERVICE_TOKEN: "{{ backend_service_token | default('', true) }}"
   LOCAL_EMAIL_OUTBOX_ACCESS_KEY: "{{ local_email_outbox_access_key | default('', true) }}"
@@ -202,6 +204,15 @@ verify_oneshot_services:
   - postgres-roles
   - aitesters-postgres-roles
 
+# llm-service (the Ollama API) receives only its service token: the backend
+# accepts it on /internal/v1/llm/** (token introspection, prompts, products) and
+# /internal/v1/traffic/records. It has no database role and no broker access.
+llm_runtime_env:
+  LLM_SERVICE_TOKEN: "{{ llm_service_token | default('', true) }}"
+
+aitesters_llm_runtime_env:
+  LLM_SERVICE_TOKEN: "{{ aitesters_llm_service_token | default('', true) }}"
+
 # The server builds no service images. Deployments stop until
 # docker-compose.server.yml pins a published warehouse-service digest; override only for a deliberate pre-built local image.
 warehouse_service_allow_unpinned_image: false
@@ -209,6 +220,8 @@ warehouse_service_allow_unpinned_image: false
 payment_service_allow_unpinned_image: false
 # The same gate for notification-service (and aitesters-notification-service).
 notification_service_allow_unpinned_image: false
+# The same gate for llm-service (and aitesters-llm-service).
+llm_service_allow_unpinned_image: false
 
 verify_urls:
   - url: http://127.0.0.1/login

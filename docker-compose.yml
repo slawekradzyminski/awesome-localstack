@@ -2,7 +2,7 @@ name: awesome-full-native
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.0.2@sha256:1bb0cb6060598d5beb8d0013d3553adbf20ef6334eaaad7b79f461f7ad376029
+    image: slawekradzyminski/backend-rs:1.1.0@sha256:fd82bb2ac464ae544a96233bc9c8f12a581c0ef537ec20b6c113bf7f2b6cf759
     restart: always
     expose:
       - "4001"
@@ -34,6 +34,8 @@ services:
       # webhooks: the backend records notification.requested feed events instead of
       # sending those emails and runs no webhook dispatcher of its own.
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-local-notification-service-token-change-me}
+      # llm-service (Ollama API) reads users, prompts and products and records traffic.
+      LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
       # Stock ledger (backend 3.22.0+): warehouse-service owns stock, and the backend
       # calls it synchronously for every stock command (checkout reservation, admin
       # adjust, initial stock) with Authorization: Bearer BACKEND_SERVICE_TOKEN.
@@ -179,6 +181,39 @@ services:
       timeout: 5s
       retries: 18
       start_period: 30s
+    networks:
+      - my-private-ntwk
+
+  llm-service:
+    image: slawekradzyminski/llm-service-rs:1.0.0@sha256:79398a1b75e84e3c52a2b13d6b2d8bc897c9b3bdb2a9be978f56594862a5a5d3
+    restart: always
+    hostname: llm-service
+    environment:
+      # The Ollama API (/api/v1/ollama/*, behind the gateway). It reads the
+      # backend's own settings, so these repeat the backend's values; users,
+      # prompts, products and the traffic log stay in the backend, reached
+      # through its internal API with LLM_SERVICE_TOKEN.
+      SPRING_PROFILES_ACTIVE: docker,demo
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: http://localhost:8081,http://127.0.0.1:8081,http://host.docker.internal:8081
+      OLLAMA_BASE_URL: http://ollama-dmr-adapter:11434
+      OLLAMA_MAX_TOOL_CALL_ITERATIONS: ${OLLAMA_MAX_TOOL_CALL_ITERATIONS:-8}
+      LLM_SERVICE_TOKEN: ${LLM_SERVICE_TOKEN:-local-llm-service-token-change-me}
+      BACKEND_BASE_URL: http://backend:4001
+    depends_on:
+      backend:
+        condition: service_healthy
+      ollama-dmr-adapter:
+        condition: service_started
+    expose:
+      - "4007"
+    healthcheck:
+      test: ["CMD", "/llm-service-rs", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 18
+      start_period: 30s
+    mem_limit: 64m
     networks:
       - my-private-ntwk
 

@@ -39,6 +39,9 @@ signed payment notifications and user webhooks, [docs/WEBHOOKS.md](docs/WEBHOOKS
 User webhooks and the customer's commerce emails are served by
 `notification-service` (backend 3.21.0 and later); see
 [docs/NOTIFICATION_SERVICE_CONTRACT.md](docs/NOTIFICATION_SERVICE_CONTRACT.md).
+The Ollama chat, generate and tool-calling API (`/api/v1/ollama/*`) is served by
+`llm-service`, split out of the backend with no visible change; see
+[docs/LLM_SERVICE_CONTRACT.md](docs/LLM_SERVICE_CONTRACT.md).
 The distributed-systems lab (stock reservations with a time limit, split
 shipments from several warehouses, fault injection and tracing) is described in
 [docs/DISTRIBUTED_LAB_CONTRACTS.md](docs/DISTRIBUTED_LAB_CONTRACTS.md).
