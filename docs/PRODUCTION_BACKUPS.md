@@ -88,5 +88,5 @@ systemctl list-timers 'awesome-postgres-*'
 
 Copy an encrypted archive and its `.sha256` sidecar to a trusted machine with
 Docker, GNU gzip, and OpenSSL. Verify the checksum, decrypt it, and pipe the SQL
-into a clean PostgreSQL 16.14 database. Use the same OpenSSL parameters as the
+into a clean PostgreSQL 19 database (the pinned `postgres_restore_image`; dumps taken from PostgreSQL 16 restore there too). Use the same OpenSSL parameters as the
 automation: AES-256-CBC, PBKDF2, and 200,000 iterations.

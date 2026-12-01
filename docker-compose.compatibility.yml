@@ -81,7 +81,7 @@ x-warehouse: &warehouse
 
 x-postgres-roles: &postgres-roles
   # One-shot: the same postgres/service-roles.sh as every other profile.
-  image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+  image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
   entrypoint: ["bash", "/scripts/service-roles.sh"]
   restart: "no"
   environment: &postgres-roles-environment
@@ -100,7 +100,7 @@ x-postgres: &postgres
   # Disposable tmpfs database per backend, so each compatibility run starts clean. The
   # data directory counts against mem_limit, so WAL is kept small (see the lightweight
   # profile's postgres service).
-  image: postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55
+  image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
   environment:
     POSTGRES_DB: testdb
     POSTGRES_USER: postgres
@@ -109,7 +109,7 @@ x-postgres: &postgres
             "-c", "wal_level=minimal", "-c", "max_wal_senders=0", "-c", "full_page_writes=off",
             "-c", "max_wal_size=64MB", "-c", "min_wal_size=32MB"]
   tmpfs:
-    - /var/lib/postgresql/data
+    - /var/lib/postgresql
   mem_limit: 256m
   shm_size: 64m
   healthcheck:

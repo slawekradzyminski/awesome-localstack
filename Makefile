@@ -1,6 +1,6 @@
 SHELL := /bin/zsh
 
-.PHONY: ansible-galaxy ansible-bootstrap deploy-preflight ansible-deploy ansible-deploy-backend-upgrade ansible-verify ansible-cleanup ansible-reset-demo-state ansible-reset-aitesters-state ansible-ping ansible-ssh ansible-edit-vault ansible-tunnel-mailpit ansible-tunnel-kill-mailpit sync-release-images chaos-up chaos chaos-list chaos-status chaos-reset chaos-heal chaos-down tracing-up tracing-down
+.PHONY: ansible-galaxy ansible-bootstrap deploy-preflight ansible-deploy ansible-deploy-backend-upgrade ansible-postgres-major-upgrade ansible-verify ansible-cleanup ansible-reset-demo-state ansible-reset-aitesters-state ansible-ping ansible-ssh ansible-edit-vault ansible-tunnel-mailpit ansible-tunnel-kill-mailpit sync-release-images chaos-up chaos chaos-list chaos-status chaos-reset chaos-heal chaos-down tracing-up tracing-down
 
 ANSIBLE_VAULT_FILE := .vault_pass
 
@@ -28,6 +28,11 @@ ansible-deploy: deploy-preflight
 
 ansible-deploy-backend-upgrade: deploy-preflight
 	cd ansible && ansible-playbook playbooks/deploy.yml --vault-password-file $(ANSIBLE_VAULT_FILE) -e backend_upgrade_quiesce=true
+
+# PostgreSQL major upgrade (docs/ANSIBLE.md): quiesce, dump, restore into the new
+# major on its own volume, compare row counts, then the normal deploy.
+ansible-postgres-major-upgrade: deploy-preflight
+	cd ansible && ansible-playbook playbooks/deploy.yml --vault-password-file $(ANSIBLE_VAULT_FILE) -e backend_upgrade_quiesce=true -e postgres_major_upgrade=true
 
 ansible-verify:
 	cd ansible && ansible-playbook playbooks/verify.yml --vault-password-file $(ANSIBLE_VAULT_FILE)

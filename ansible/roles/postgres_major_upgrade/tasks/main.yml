@@ -1,0 +1,212 @@
+# Logical PostgreSQL major upgrade of the stable database (docs/ANSIBLE.md,
+# "PostgreSQL major upgrade"). deploy.yml runs it after backend_upgrade has
+# stopped every writer and taken the encrypted quiesced backup, and before
+# app/converge.yml starts the release. The deployed Compose file already
+# defines the target server on its own volume (postgres19-data), so the old
+# volume (postgres-data) is never written to and stays as the rollback.
+#
+#   1. refuse unexpected databases; record exact row counts per table;
+#   2. dump the roles (pg_dumpall --roles-only) and testdb (pg_dump -Fc);
+#   3. stop the old server, start the target server on its empty volume;
+#   4. restore roles and testdb, compare the row counts, analyze;
+#   5. renew the aitesters sandbox database (reset nightly anyway).
+#
+# Rerunning after a successful upgrade finds the target major and does nothing.
+
+- name: Require the quiesce and backups for a PostgreSQL major upgrade
+  ansible.builtin.assert:
+    that:
+      - backend_upgrade_quiesce | default(false) | bool
+      - postgres_backup_enabled | bool
+      - postgres_backup_pre_deploy | bool
+    fail_msg: >-
+      A PostgreSQL major upgrade runs only with backend_upgrade_quiesce=true and
+      encrypted backups (make ansible-postgres-major-upgrade).
+    quiet: true
+
+- name: Read the major version of the running stable PostgreSQL server
+  ansible.builtin.command:
+    argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+           psql, -U, postgres, -d, postgres, -tAc, "SHOW server_version_num"]
+    chdir: "{{ app_dir }}"
+  register: postgres_major_upgrade_running
+  changed_when: false
+
+- name: Record the running major version
+  ansible.builtin.set_fact:
+    postgres_major_upgrade_from: "{{ (postgres_major_upgrade_running.stdout | trim | int) // 10000 }}"
+
+- name: Skip when the stable server already runs the target major
+  ansible.builtin.debug:
+    msg: "PostgreSQL {{ postgres_major_upgrade_from }} already runs; nothing to upgrade."
+  when: postgres_major_upgrade_from | int >= postgres_major_upgrade_target | int
+
+- name: Upgrade the stable PostgreSQL server
+  when: postgres_major_upgrade_from | int < postgres_major_upgrade_target | int
+  block:
+    - name: List the databases of the old server
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               psql, -U, postgres, -d, postgres, -tAc,
+               "SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1"]
+        chdir: "{{ app_dir }}"
+      register: postgres_major_upgrade_old_databases
+      changed_when: false
+
+    - name: Refuse databases the upgrade would not carry over
+      ansible.builtin.assert:
+        that:
+          - postgres_major_upgrade_old_databases.stdout_lines | difference(postgres_major_upgrade_databases) | length == 0
+        fail_msg: >-
+          The old server holds databases the upgrade does not dump:
+          {{ postgres_major_upgrade_old_databases.stdout_lines | difference(postgres_major_upgrade_databases) }}.
+          Nothing was changed.
+        quiet: true
+
+    - name: Count the rows of every table of the old testdb
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               psql, -U, postgres, -d, testdb, -tAc, "{{ postgres_major_upgrade_count_sql }}"]
+        chdir: "{{ app_dir }}"
+      register: postgres_major_upgrade_old_counts
+      changed_when: false
+
+    - name: Create the private dump directory
+      ansible.builtin.file:
+        path: "{{ postgres_major_upgrade_dump_dir }}"
+        state: directory
+        owner: "{{ postgres_major_upgrade_dump_owner }}"
+        group: "{{ postgres_major_upgrade_dump_group }}"
+        mode: "0700"
+
+    - name: Name the dump files
+      ansible.builtin.set_fact:
+        postgres_major_upgrade_stamp: "{{ '%Y%m%dT%H%M%SZ' | strftime(ansible_facts['date_time']['epoch'] | int, utc=true) }}"
+
+    - name: Dump the roles and testdb of the old server
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          umask 077
+          dir={{ postgres_major_upgrade_dump_dir | quote }}
+          stamp={{ postgres_major_upgrade_stamp | quote }}
+          docker compose -f {{ app_compose_file | quote }} exec -T postgres \
+            pg_dumpall -U postgres --roles-only > "$dir/roles-$stamp.sql"
+          docker compose -f {{ app_compose_file | quote }} exec -T postgres \
+            pg_dump -U postgres -d testdb --format=custom > "$dir/testdb-$stamp.dump"
+          test -s "$dir/roles-$stamp.sql"
+          test -s "$dir/testdb-$stamp.dump"
+        executable: /bin/bash
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    # From here on the old server is stopped: deploy.yml's rescue must not
+    # restart the previous backends against the new, possibly incomplete server.
+    - name: Mark the old server as stopped for the deploy rescue
+      ansible.builtin.set_fact:
+        postgres_major_upgrade_started: true
+
+    - name: Stop the old servers and their one-shots
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", stop, --timeout, "60",
+               postgres, postgres-roles, aitesters-postgres, aitesters-postgres-roles]
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Start the target server on its new volume
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", up, -d, --no-deps, --wait,
+               --wait-timeout, "180", postgres]
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Read the major version of the new server
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               psql, -U, postgres, -d, postgres, -tAc, "SHOW server_version_num"]
+        chdir: "{{ app_dir }}"
+      register: postgres_major_upgrade_new_version
+      changed_when: false
+      failed_when: >-
+        postgres_major_upgrade_new_version.rc != 0
+        or (postgres_major_upgrade_new_version.stdout | trim | int) // 10000 != postgres_major_upgrade_target | int
+
+    - name: Refuse a target server that already holds application data
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               psql, -U, postgres, -d, testdb, -tAc,
+               "SELECT count(*) FROM pg_stat_user_tables"]
+        chdir: "{{ app_dir }}"
+      register: postgres_major_upgrade_new_tables
+      changed_when: false
+      failed_when: >-
+        postgres_major_upgrade_new_tables.rc != 0
+        or postgres_major_upgrade_new_tables.stdout | trim | int != 0
+
+    # The image's entrypoint created the superuser `postgres`; every other role
+    # (warehouse, payment, notification and their grants) comes from the dump.
+    - name: Restore the roles and testdb into the new server
+      ansible.builtin.shell:
+        cmd: |
+          set -euo pipefail
+          dir={{ postgres_major_upgrade_dump_dir | quote }}
+          stamp={{ postgres_major_upgrade_stamp | quote }}
+          grep -v '^CREATE ROLE postgres;$' "$dir/roles-$stamp.sql" \
+            | docker compose -f {{ app_compose_file | quote }} exec -T postgres \
+                psql -U postgres -d postgres --quiet -v ON_ERROR_STOP=1
+          docker compose -f {{ app_compose_file | quote }} exec -T postgres \
+            pg_restore -U postgres -d testdb --exit-on-error < "$dir/testdb-$stamp.dump"
+        executable: /bin/bash
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Count the rows of every table of the new testdb
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               psql, -U, postgres, -d, testdb, -tAc, "{{ postgres_major_upgrade_count_sql }}"]
+        chdir: "{{ app_dir }}"
+      register: postgres_major_upgrade_new_counts
+      changed_when: false
+
+    - name: Verify that every table carried over with the same row count
+      ansible.builtin.assert:
+        that:
+          - (postgres_major_upgrade_new_counts.stdout | from_json) == (postgres_major_upgrade_old_counts.stdout | from_json)
+          - (postgres_major_upgrade_old_counts.stdout | from_json | length) > 0
+        fail_msg: >-
+          Row counts differ after the restore. The old volume postgres-data is
+          untouched; roll back by re-pinning PostgreSQL 16 (docs/ANSIBLE.md).
+        success_msg: >-
+          {{ postgres_major_upgrade_old_counts.stdout | from_json | length }} tables,
+          {{ postgres_major_upgrade_old_counts.stdout | from_json | dict2items | map(attribute='value') | sum }} rows
+          carried over to PostgreSQL {{ postgres_major_upgrade_target }}.
+
+    - name: Collect planner statistics on the new server
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", exec, -T, postgres,
+               vacuumdb, -U, postgres, --all, --analyze-only, --quiet]
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    # The sandbox is recreated from a fresh volume every night; its new server
+    # starts empty and app/converge.yml starts the stopped aitesters services,
+    # which migrate and seed it like the nightly reset does.
+    - name: Start the sandbox server on a fresh volume
+      ansible.builtin.command:
+        argv: [docker, compose, -f, "{{ app_compose_file }}", up, -d, --no-deps, --force-recreate,
+               --renew-anon-volumes, --wait, --wait-timeout, "180", aitesters-postgres]
+        chdir: "{{ app_dir }}"
+      changed_when: true
+
+    - name: Let the broker accept the repeated aitesters event ids again
+      ansible.builtin.command:
+        cmd: "{{ aitesters_broker_dedupe_reset_path | default('/usr/local/sbin/aitesters-broker-dedupe-reset') }}"
+      changed_when: true
+
+    - name: Report the upgrade
+      ansible.builtin.debug:
+        msg: >-
+          PostgreSQL {{ postgres_major_upgrade_from }} -> {{ postgres_major_upgrade_target }}:
+          roles and testdb restored into postgres19-data; the old volume postgres-data
+          is kept for rollback and the dumps stay in {{ postgres_major_upgrade_dump_dir }}
+          (root only) until removed by hand.

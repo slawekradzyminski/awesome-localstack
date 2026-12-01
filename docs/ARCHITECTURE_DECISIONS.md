@@ -204,7 +204,7 @@ profile has to run on student laptops.
 
 ### Decision
 
-One PostgreSQL 16 server per site, one database, and per service a **schema**
+One PostgreSQL server per site (16, then 19 from December 2026), one database, and per service a **schema**
 owned by its own **role**: `public` for the backend, `warehouse`, `payment`
 and `notification` for the services. The one-shot `postgres-roles` container
 (`postgres/service-roles.sh`) creates each role with
