@@ -111,20 +111,19 @@ refreshes the session and calls `reload()`) and `delivery:navigate`. The
 elements render in an open shadow root with `delivery-*` test ids. When the
 module cannot be loaded, the page shows a notice and the rest of the app works.
 
-## Backend changes
+## Backend support
 
-Additive changes the backend needs (not in backend-rs 1.0.3):
+backend-rs 1.2.0 ([backend-rs#6](https://github.com/slawekradzyminski/backend-rs/pull/6)) adds what
+delivery-service needs from the backend, without changing any existing contract:
 
-| # | Change | Why |
-| --- | --- | --- |
-| B1 | Internal caller `Delivery` with `DELIVERY_SERVICE_TOKEN`, accepted on `/internal/v1/jwks.json`, `/internal/v1/events` and `GET /internal/v1/orders/{id}` | Token verification, the feed transport and the destination city |
-| B2 | Swagger UI definition "Delivery service" → `/delivery/v3/api-docs` | The Swagger dropdown |
+- the internal caller `Delivery` with `DELIVERY_SERVICE_TOKEN`, accepted on `/internal/v1/jwks.json`,
+  `/internal/v1/events` and `GET /internal/v1/orders/{id}` (token verification, the feed transport and
+  the destination city);
+- the Swagger UI definition "Delivery service" → `/delivery/v3/api-docs`.
 
-Until B1 ships, delivery-service still books, ships and cancels deliveries from
-the broker (the broker needs no token), but every authenticated API call answers
-503 "Backend unavailable" because the JWKS request is refused, and the
-lightweight profile's feed answers 401. Both Compose profiles already pass
-`DELIVERY_SERVICE_TOKEN` to the backend, which ignores it until B1.
+With an older backend delivery-service still books, ships and cancels deliveries from the broker, but
+every authenticated API call answers 503 "Backend unavailable" (the JWKS request is refused) and the
+lightweight profile's feed answers 401.
 
 ## Deployment
 
