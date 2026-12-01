@@ -1,58 +1,29 @@
-# Opt-in docs RAG profile (ADR 11, docs/DOCS_RAG.md): docs-rag answers questions about
-# this stack's documentation, with citations, over HTTP (127.0.0.1:8095), MCP (stdio)
-# and a CLI. Local only: never part of docker-compose.server.yml, Ansible or the gateway
-# (scripts/verify-rag-local-only.sh checks that). Add it to either local profile:
+# Opt-in docs assistant (ADR 11, docs/DOCS_RAG.md): docs-rag answers questions about this
+# stack with citations. Claude Code reads a knowledge base baked into the image: every
+# repository of the stack, whole, at the versions the release train pins. Local only: never
+# part of docker-compose.server.yml, Ansible or the gateway (scripts/verify-rag-local-only.sh).
 #
-#   docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml up -d
-#   docker compose -f docker-compose.yml -f docker-compose.rag.yml up -d
+# A one-shot container behind the docs-rag profile: `up` never starts it. Ask from the CLI, or
+# register it as an MCP server (the image's default command):
 #
-# The image carries the index of the current release train and loads it on start.
-# Answers need your own Anthropic API key in the git-ignored .env file
-# (ANTHROPIC_API_KEY=...); without one, set RAG_MODE=mock (retrieval only, no model).
+#   docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml run --rm docs-rag ask "..."
+#   claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml run --rm -T docs-rag
+#
+# Answers need your own Anthropic API key in the git-ignored .env file (ANTHROPIC_API_KEY=...).
+# Without one, RAG_MODE=mock quotes the best matching lines, and the MCP tools search_docs,
+# read_document and list_sources work keyless.
 services:
-  docs-rag-db:
-    # One-shot: the docs_rag database and its own role (postgres/docs-rag-database.sh).
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
-    entrypoint: ["bash", "/scripts/docs-rag-database.sh"]
-    restart: "no"
-    environment:
-      PGHOST: postgres
-      PGDATABASE: testdb
-      PGUSER: postgres
-      PGPASSWORD: postgres
-      DOCS_RAG_DB_PASSWORD: ${DOCS_RAG_DB_PASSWORD:-local-docs-rag-db-password}
-    volumes:
-      - ./postgres:/scripts:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-    mem_limit: 64m
-    networks:
-      - my-private-ntwk
-
   docs-rag:
-    image: slawekradzyminski/docs-rag-rs:0.1.0@sha256:4b838d2b1c49ef0b15ac33f49ba4b2de64a69d4a4687a5b79c2b01f50d9a7c31
-    restart: unless-stopped
+    image: slawekradzyminski/docs-rag-rs:0.2.0@sha256:PENDING_DOCS_RAG_DIGEST
+    profiles: ["docs-rag"]
     environment:
-      DATABASE_URL: postgres://docs_rag:${DOCS_RAG_DB_PASSWORD:-local-docs-rag-db-password}@postgres:5432/docs_rag
-      # llm: answers from Claude with your key; mock: the best chunks, quoted, no key.
+      # llm: Claude Code answers with your key; mock: the best matching lines, no key.
       RAG_MODE: ${RAG_MODE:-llm}
       # From .env only; never write a key into this file.
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
       RAG_MODEL: ${RAG_MODEL:-claude-sonnet-5-5}
-      RAG_LOG: ${RAG_LOG:-info}
-    ports:
-      # Loopback only: the service is never reachable from other machines.
-      - "127.0.0.1:8095:8095"
-    depends_on:
-      docs-rag-db:
-        condition: service_completed_successfully
-    mem_limit: 160m
-    healthcheck:
-      test: ["CMD", "/docs-rag", "healthcheck"]
-      interval: 10s
-      timeout: 5s
-      retries: 18
-      start_period: 30s
-    networks:
-      - my-private-ntwk
+      # The most one answer may cost, in dollars.
+      RAG_MAX_BUDGET_USD: ${RAG_MAX_BUDGET_USD:-1}
+      RAG_LOG: ${RAG_LOG:-warn}
+    # No ports: it talks over stdin and stdout only, and needs no other service of the stack.
+    mem_limit: 1g

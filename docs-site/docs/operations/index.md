@@ -9,7 +9,7 @@
 | Host watchdog, Waitcher checks and heartbeat | [Monitoring and alerts](monitoring.md) |
 | Find every log line of one request (`X-Request-Id`, `traceparent`), Jaeger traces | [Tracing a request](tracing.md) |
 | Break links between services on purpose (Toxiproxy, `scripts/chaos`) | [Fault-injection lab](fault-injection.md) |
-| Ask the documentation, with citations (opt-in, local only) | [Docs RAG assistant](docs-rag.md) |
+| Ask the documentation, with citations (opt-in, local only) | [Docs assistant](docs-rag.md) |
 | Encrypted PostgreSQL backups and restore checks | [Backups](backups.md) |
 | Common failures and their fixes | [Troubleshooting](troubleshooting.md) |
 | How this wiki is built and served | [This documentation site](docs-site.md) |

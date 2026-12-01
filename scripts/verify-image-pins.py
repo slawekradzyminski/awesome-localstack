@@ -35,6 +35,9 @@ def resolved_services(files: tuple[str, ...]) -> dict[str, dict[str, object]]:
     command = ["docker", "compose"]
     for filename in files:
         command.extend(("-f", filename))
+    if "docker-compose.rag.yml" in files:
+        # docs-rag is a one-shot behind a profile; config leaves it out unless it is enabled.
+        command.extend(("--profile", "docs-rag"))
     command.extend(("config", "--format", "json"))
     result = subprocess.run(
         command,

@@ -170,7 +170,6 @@ Recommended app URLs:
 - Toxiproxy API (with the [fault-injection lab](FAULT_INJECTION_LAB.md), `scripts/chaos up`): `http://127.0.0.1:8474`
 - Jaeger UI (with the tracing overlay, `make tracing-up`): `http://127.0.0.1:16686`
 - Artemis console (commerce event queues, [broker transport](EVENT_BROKER_CONTRACT.md)): `http://localhost:8161/console`, `admin` / `admin`
-- Docs RAG assistant (with the opt-in overlay `docker-compose.rag.yml`, [Docs RAG](DOCS_RAG.md)): `http://127.0.0.1:8095` (`POST /ask`, `GET /search`, `GET /sources`; no gateway route)
 - images through gateway: `http://localhost:8081/images/iphone.png`
 
 Published host ports:
@@ -186,7 +185,6 @@ Published host ports:
 | Mailpit SMTP | `localhost:1025` | SMTP sink |
 | Consumer metrics | `http://localhost:4002/actuator/prometheus` | Direct metrics |
 | Ollama | `http://localhost:11434/api/tags` | Raw model API |
-| Docs RAG (opt-in overlay) | `http://127.0.0.1:8095` | Docs assistant API, loopback only |
 What is internal only:
 
 - backend raw port `4001`
@@ -226,7 +224,6 @@ Recommended app URLs:
 - Toxiproxy API (with the [fault-injection lab](FAULT_INJECTION_LAB.md), `scripts/chaos up`): `http://127.0.0.1:8474`
 - Jaeger UI (with the tracing overlay, `make tracing-up`): `http://127.0.0.1:16686`
 - Artemis console (with the broker transport overlay, `docker-compose.broker.yml`): `http://127.0.0.1:8161/console`, `admin` / `admin` (`ARTEMIS_CONSOLE_PORT` moves it)
-- Docs RAG assistant (with the opt-in overlay `docker-compose.rag.yml`, [Docs RAG](DOCS_RAG.md)): `http://127.0.0.1:8095` (`POST /ask`, `GET /search`, `GET /sources`; no gateway route)
 - images through gateway: `http://localhost:8081/images/iphone.png`
 
 Published host ports:
@@ -235,7 +232,6 @@ Published host ports:
 | --- | --- | --- |
 | Gateway | `http://localhost:8081` | Main app entrypoint |
 | Ollama mock | `http://localhost:11434` | Mocked LLM API |
-| Docs RAG (opt-in overlay) | `http://127.0.0.1:8095` | Docs assistant API, loopback only |
 What is not included:
 
 - Postgres

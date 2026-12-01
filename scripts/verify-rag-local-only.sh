@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # ADR 11: docs-rag is local only. Fails when docs-rag appears anywhere production is
 # defined (the server Compose file, Ansible, the gateway and edge configuration), when a
-# main local profile starts it without the opt-in overlay, when the overlay publishes it
-# beyond loopback or routes it through the gateway, or when an API key is written into
-# the overlay. Runs without Docker.
+# main local profile starts it without the opt-in overlay, when the overlay publishes a port,
+# drops its profile or touches a core service, or when an API key is written into the
+# overlay. Runs without Docker.
 #   bash scripts/verify-rag-local-only.sh
 set -euo pipefail
 
@@ -27,11 +27,12 @@ done
 overlay=docker-compose.rag.yml
 [[ -f "$overlay" ]] || fail "$overlay is missing"
 if [[ -f "$overlay" ]]; then
-  # Every published port binds to loopback.
-  while IFS= read -r port; do
-    [[ "$port" =~ ^\"?127\.0\.0\.1: ]] || fail "$overlay publishes a port beyond loopback: $port"
-  done < <(sed -n 's/^[[:space:]]*-[[:space:]]*\("\{0,1\}[0-9.]*:\{0,1\}[0-9]\{2,5\}:[0-9]\{2,5\}"\{0,1\}\)[[:space:]]*$/\1/p' "$overlay")
-  grep -qE '"127\.0\.0\.1:8095:8095"' "$overlay" || fail "$overlay must publish docs-rag on 127.0.0.1:8095 only"
+  # A one-shot behind its profile, with no published port: it talks over stdin and stdout.
+  if grep -nE '^[[:space:]]+ports:' "$overlay" >/dev/null; then
+    fail "$overlay publishes a port; docs-rag talks over stdin and stdout only"
+  fi
+  grep -qE '^[[:space:]]+profiles:[[:space:]]*\["docs-rag"\]' "$overlay" \
+    || fail "$overlay must keep docs-rag behind profiles: [\"docs-rag\"], so \`up\` never starts it"
   # The key comes from the environment, never from the file.
   if grep -nE 'ANTHROPIC_API_KEY:[[:space:]]*[^$[:space:]]' "$overlay" | grep -v '\${ANTHROPIC_API_KEY:-}' >/dev/null; then
     fail "$overlay sets ANTHROPIC_API_KEY to a literal; it must be \${ANTHROPIC_API_KEY:-}"
@@ -41,7 +42,7 @@ if [[ -f "$overlay" ]]; then
   fi
   # No other service of the stack depends on it.
   if grep -nE '^[[:space:]]+(gateway|edge|backend):' "$overlay" >/dev/null; then
-    fail "$overlay changes a core service; it must only add docs-rag and its database one-shot"
+    fail "$overlay changes a core service; it must only add docs-rag"
   fi
 fi
 
@@ -49,4 +50,4 @@ if [[ $failures -gt 0 ]]; then
   echo "$failures docs-rag local-only check(s) failed" >&2
   exit 1
 fi
-echo "docs-rag is local only: absent from production, opt-in, loopback-bound, no key in files"
+echo "docs-rag is local only: absent from production, opt-in behind a profile, no port, no key in files"

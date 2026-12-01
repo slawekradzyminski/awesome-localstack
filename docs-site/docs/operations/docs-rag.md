@@ -1,20 +1,21 @@
-# Docs RAG assistant
+# Docs assistant
 
-An opt-in overlay, `docker-compose.rag.yml`, adds `docs-rag`: a service that
-answers questions about this stack's documentation with citations, over HTTP
-(`127.0.0.1:8095`), MCP and a CLI. It runs only locally, with your own Anthropic
-API key, or keyless in mock mode.
+An opt-in overlay, `docker-compose.rag.yml`, adds `docs-rag`: Claude Code answers questions about
+this stack with citations. It reads a knowledge base of every repository of the stack, at the
+versions the stack runs. Use it from the CLI or as an MCP server, locally only, with your own
+Anthropic API key.
 
 ```bash
-docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml up -d
-curl -s localhost:8095/ask -H 'content-type: application/json' \
-  -d '{"question": "Which profile uses the broker transport?"}' | jq .answer
+docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml \
+  run --rm docs-rag ask "Which profile uses the broker transport?"
 ```
 
-For testers it is a realistic LLM feature to test: retrieval quality,
-groundedness, citation checking, refusals on out-of-scope questions, token
-usage and trace ids are all observable in every answer.
+For testers it is a realistic LLM feature to test. Every answer exposes:
+- citations, checked against the files that were read;
+- refusals on out-of-scope questions;
+- the documents consulted and the tool calls;
+- tokens, cost and a trace id.
 
-The full guide (setup, MCP, CLI, configuration, costs) is the
-[Docs RAG reference](../reference/DOCS_RAG.md); the decision is
-[ADR 11](../reference/ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-docs-rag-service).
+The full guide (key, CLI, MCP, keyless use, configuration) is the
+[Docs assistant reference](../reference/DOCS_RAG.md); the decision is
+[ADR 11](../reference/ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-documentation-assistant).

@@ -1,15 +1,17 @@
-# Docs RAG assistant
+# Docs assistant
 
-`docs-rag` answers questions about this stack's documentation, with citations:
-the docs here, the wiki, the Compose files and every service's README, contributor
-guide and OpenAPI spec, at the versions the stack runs. It is an assistant for
-students and a system under test for LLM-testing lessons. The decision is
-[ADR 11](ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-docs-rag-service); the
-service is [docs-rag-rs](https://github.com/slawekradzyminski/docs-rag-rs).
+`docs-rag` answers questions about this stack, with citations. Claude Code reads a knowledge
+base of every repository of the stack (this one and every service: documentation, OpenAPI
+specs, Compose files and code), at the versions the release train pins.
+- It is an assistant for students and a system under test for LLM-testing lessons.
+- The decision is
+  [ADR 11](ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-documentation-assistant).
+- The service is [docs-rag-rs](https://github.com/slawekradzyminski/docs-rag-rs).
 
-It runs only on your machine, as an opt-in overlay, and never in production.
+It runs only on your machine, as an opt-in overlay, and never in production. It needs no other
+service of the stack, no database and no port.
 
-## Start it
+## Your key
 
 Put your own Anthropic API key in the git-ignored `.env` file in this directory:
 
@@ -17,102 +19,87 @@ Put your own Anthropic API key in the git-ignored `.env` file in this directory:
 echo 'ANTHROPIC_API_KEY=sk-ant-...' >> .env
 ```
 
-Then add the overlay to either local profile:
+- **How it reaches the container:** Docker Compose reads `.env` and hands the key to the
+  container as an environment variable.
+- **Where it never goes:** it is not in the image, not in `docker-compose.rag.yml`, and not in
+  any log.
+- **Without a key:** `ask` names the missing `ANTHROPIC_API_KEY`, and the keyless options below
+  still work.
 
-```bash
-docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.rag.yml up -d
-```
+## Ask
 
-Without a key, set `RAG_MODE=mock` (in `.env` or the shell): the service runs the
-same retrieval and quotes the best chunks with their citations, without a model.
-In `llm` mode without a key the HTTP service does not start and its log names
-`ANTHROPIC_API_KEY`.
-
-The overlay adds two containers: `docs-rag-db`, a one-shot that creates the
-`docs_rag` database and role on the stack's PostgreSQL
-(`postgres/docs-rag-database.sh`), and `docs-rag` on `127.0.0.1:8095`. The image
-carries the index of the current release train and loads it on start.
-
-## Three ways to ask
-
-**HTTP**, on `http://127.0.0.1:8095` (no gateway route):
-
-```bash
-curl -s localhost:8095/ask -H 'content-type: application/json' \
-  -d '{"question": "How does a card refund reach the payment service?"}' | jq
-curl -s 'localhost:8095/search?q=EVENTS_TRANSPORT&k=5' | jq '.hits[].citation'
-curl -s localhost:8095/sources | jq
-```
-
-`POST /ask` takes `{"question", "mode"?: "llm"|"mock", "strategy"?: "agentic"|"full-context"}`
-and returns the answer with its citations, whether it was refused, the retrieved
-chunks with scores, the tool calls, the token usage and a trace id.
-
-**MCP**, so your own agent (Claude Code, Cursor) searches the docs and does the
-reasoning. From this directory:
-
-```bash
-claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml \
-  -f docker-compose.rag.yml run --rm -T docs-rag mcp
-```
-
-Tools: `search_docs`, `read_document`, `list_sources` (no key needed) and `ask`
-(this service's own answer; needs the key in `llm` mode).
-
-**CLI**:
+`docs-rag` is a one-shot container behind the `docs-rag` profile, so `up` never starts it. Run
+it from this directory:
 
 ```bash
 alias lsrag='docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml run --rm docs-rag'
-lsrag ask "Which test card triggers 3-D Secure?"
-lsrag search "card-refund.requested"
-lsrag ask --json "..."   # the whole answer object
+lsrag ask "How does a card refund reach the payment service?"
+lsrag ask --json "..."    # the documents consulted, tool calls, tokens, cost and a trace id
 ```
 
-## How it answers
+### What happens inside
 
-- **Agentic (default).** Claude gets `search_docs`, `read_document` and
-  `list_sources` and may search several times (up to six rounds) before it
-  answers.
-- **Full-context** (`"strategy": "full-context"` or `RAG_STRATEGY`). The whole
-  corpus in one cached prompt, no tools: the baseline to compare retrieval
-  against. Costly: hundreds of thousands of input tokens per question.
-- Every claim must cite `[repo/path#heading@version]`. Citations to chunks the
-  conversation never retrieved are dropped; an answer left without a supported
-  citation becomes a refusal that names the sources searched.
+1. **Claude Code runs headless** (`claude -p`) in the knowledge base. Its only tools are `Read`,
+   `Grep` and `Glob`.
+2. **It starts with `INDEX.md`,** a map of every document and its sections. Then it searches and
+   reads what it needs, preferring the documentation over the code.
+3. **Every claim is cited** as `[repo/path@version]` or `[repo/path#anchor@version]`. A citation
+   to a file it did not read, or at a wrong version, is removed.
+4. **Refusal:** when no citation is left, the answer says that the documentation does not cover
+   the question.
+
+An answer costs about $0.05–0.15 and takes about 10 seconds. `RAG_MAX_BUDGET_USD` (default 1)
+caps a single answer.
+
+## MCP
+
+Register it with your own agent (Claude Code, Cursor). From this directory:
+
+```bash
+claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml \
+  -f docker-compose.rag.yml run --rm -T docs-rag
+```
+
+Tools:
+- **`ask`:** a complete, cited answer from the assistant. Needs your key.
+- **`search_docs`, `read_document`, `list_sources`:** keyless access to the same knowledge base,
+  so your own agent can do the reasoning.
+
+## Keyless
+
+Two things work without a key:
+- **The MCP tools** `search_docs`, `read_document` and `list_sources`.
+- **The CLI:**
+
+  ```bash
+  lsrag sources                          # repositories and their versions
+  lsrag search EVENTS_TRANSPORT          # best matching files and lines (BM25), with citations
+  lsrag read awesome-localstack/docs/EVENT_FEED.md
+  RAG_MODE=mock lsrag ask "..."          # the best matching lines instead of an answer
+  ```
 
 ## Configuration
 
+Set these in `.env` or the shell:
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | empty | Your key, from `.env` only; never logged |
-| `RAG_MODE` | `llm` | `llm` or `mock` |
+| `ANTHROPIC_API_KEY` | none | Your own key |
+| `RAG_MODE` | `llm` | `llm` (Claude Code answers) or `mock` (no model) |
 | `RAG_MODEL` | `claude-sonnet-5-5` | The answering model |
-| `RAG_LOG` | `info` | Log level (logs go to stderr) |
-| `DOCS_RAG_DB_PASSWORD` | `local-docs-rag-db-password` | Password of the `docs_rag` role |
+| `RAG_MAX_BUDGET_USD` | `1` | The most one answer may cost |
+| `RAG_LOG` | `warn` | Log level (logs go to stderr) |
 
-The service also reads `RAG_STRATEGY`, `RAG_EFFORT`, `RAG_MAX_ROUNDS`,
-`RAG_TOP_K` and `RAG_CITATION_CHECK`; see the
-[docs-rag-rs README](https://github.com/slawekradzyminski/docs-rag-rs#answers).
+## Versions
 
-## Costs and privacy
+**What the image carries:**
+- the knowledge base of the release train it was built for;
+- a pinned Claude Code release, checked against its SHA-256.
 
-You pay for your own questions. An agentic answer with the default model costs a
-few cents; the full-context strategy costs far more. The service sends the
-question and the retrieved documentation to the Anthropic API, nothing else from
-your machine. The index holds documentation and specs only: never `.env` files,
-secrets or Vault configuration.
+`lsrag sources` shows the version of each repository. A new release train needs a new docs-rag
+image, or answers describe the old versions.
 
-## Local only
-
-`scripts/verify-rag-local-only.sh` (CI) fails when docs-rag appears in
-`docker-compose.server.yml`, Ansible or the gateway configuration, when a main
-profile starts it without the overlay, when the overlay publishes a port beyond
-loopback, or when a key is written into a Compose file.
-
-## Keeping the index current
-
-The index is built from `corpus.toml` in docs-rag-rs: each repository at the
-image tag the release train pins, awesome-localstack itself at a commit. After a
-release train, bump `corpus.toml`, publish a new docs-rag-rs image and pin it in
-`docker-compose.rag.yml`.
+**Local only.** `scripts/verify-rag-local-only.sh` runs in CI and fails when either of these
+happens:
+- docs-rag appears in the server profile, Ansible or the gateway;
+- the overlay publishes a port, loses its profile, or holds a key.

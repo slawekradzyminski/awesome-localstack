@@ -227,8 +227,8 @@ jobs:
     - name: Run the lightweight profile with the broker transport
       run: bash ./scripts/verify-event-broker.sh
 
-  # The opt-in docs RAG overlay (ADR 11): every profile combination validates; on the
-  # lightweight profile in mock mode (no key) it answers over HTTP, MCP and the CLI.
+  # The opt-in docs assistant overlay (ADR 11): every profile combination validates, and
+  # keyless the published image answers through the CLI and MCP from its knowledge base.
   verifyDocsRag:
     needs: changes
     if: needs.changes.outputs.stack == 'true'
@@ -236,7 +236,7 @@ jobs:
     timeout-minutes: 15
     steps:
     - uses: actions/checkout@v7.0.1
-    - name: Run the docs RAG overlay in mock mode
+    - name: Run the docs assistant overlay keyless
       run: bash ./scripts/verify-docs-rag.sh
 
   verifyDocsSite:

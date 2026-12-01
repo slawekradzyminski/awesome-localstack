@@ -151,7 +151,7 @@ nav:
       - Tracing a request: operations/tracing.md
       - Fault-injection lab: operations/fault-injection.md
       - Event broker: operations/event-broker.md
-      - Docs RAG assistant: operations/docs-rag.md
+      - Docs assistant: operations/docs-rag.md
       - Backups: operations/backups.md
       - Troubleshooting: operations/troubleshooting.md
       - This documentation site: operations/docs-site.md
@@ -172,7 +172,7 @@ nav:
       - Event feed: reference/EVENT_FEED.md
       - Event broker transport: reference/EVENT_BROKER_CONTRACT.md
       - Architecture decisions: reference/ARCHITECTURE_DECISIONS.md
-      - Docs RAG assistant: reference/DOCS_RAG.md
+      - Docs assistant: reference/DOCS_RAG.md
       - Webhooks: reference/WEBHOOKS.md
       - gRPC inventory: reference/GRPC_INVENTORY.md
       - gRPC training runbook: reference/GRPC_TRAINING_RUNBOOK.md
