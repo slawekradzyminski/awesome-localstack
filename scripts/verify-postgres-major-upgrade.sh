@@ -9,8 +9,8 @@
 #    real Ansible role moves the data (ansible/tests/postgres-major-upgrade.yml);
 # 3. checks: the server is 19, the old volume still holds the 16 data, row
 #    counts match, the service roles keep their passwords, ownership and
-#    isolation, a rerun is a no-op, and backend-rs starts on the new server with
-#    its seeded users.
+#    isolation, a rerun is a no-op, the plain-deploy guard refuses 16 and passes
+#    19, and backend-rs starts on the new server with its seeded users.
 #
 # Needs Docker, ansible-playbook and python3. Uses no host ports.
 set -Eeuo pipefail
@@ -130,6 +130,12 @@ run_role() {
     ansible-playbook -i localhost, "$ROOT/ansible/tests/postgres-major-upgrade.yml" \
     -e "pg_upgrade_fixture=$FIXTURE" "$@"
 }
+if (cd "$ROOT/ansible" && run_role -e pg_upgrade_guard_only=true > "$FIXTURE/guard.log" 2>&1); then
+  bad "a plain deploy is refused while 16 runs" "the guard passed"
+else
+  grep -q "Run make ansible-postgres-major-upgrade instead" "$FIXTURE/guard.log" \
+    && ok "a plain deploy is refused while 16 runs" || { cat "$FIXTURE/guard.log"; bad "a plain deploy is refused while 16 runs"; }
+fi
 (cd "$ROOT/ansible" && run_role > "$FIXTURE/upgrade.log" 2>&1) || { cat "$FIXTURE/upgrade.log"; exit 1; }
 grep -q "carried over to PostgreSQL 19" "$FIXTURE/upgrade.log" && ok "row counts compared by the role" || bad "row counts compared by the role"
 
@@ -151,6 +157,8 @@ check "roles and testdb dumps kept" "$(echo "$dumps" | tr -d ' ')" "2"
 
 (cd "$ROOT/ansible" && run_role > "$FIXTURE/rerun.log" 2>&1) || { cat "$FIXTURE/rerun.log"; exit 1; }
 grep -q "PostgreSQL 19 already runs; nothing to upgrade" "$FIXTURE/rerun.log" && ok "rerun is a no-op" || bad "rerun is a no-op"
+(cd "$ROOT/ansible" && run_role -e pg_upgrade_guard_only=true > "$FIXTURE/guard2.log" 2>&1) \
+  && ok "a plain deploy passes the guard on 19" || { cat "$FIXTURE/guard2.log"; bad "a plain deploy passes the guard on 19"; }
 
 compose up -d --wait --wait-timeout 300 backend >/dev/null && ok "backend-rs starts on PostgreSQL 19" || bad "backend-rs starts on PostgreSQL 19"
 check "seeded users kept" "$(psql_new 'SELECT count(*) FROM app_user' -d testdb)" "$old_users"

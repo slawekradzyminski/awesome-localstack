@@ -34,6 +34,12 @@
         name: app
         tasks_from: prepare
 
+    - name: Refuse a plain deploy across a PostgreSQL major version
+      ansible.builtin.import_role:
+        name: postgres_major_upgrade
+        tasks_from: guard
+      when: not (postgres_major_upgrade | default(false) | bool)
+
     - name: Silence planned deployment warnings
       ansible.builtin.import_role:
         name: deployment_silence

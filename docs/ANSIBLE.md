@@ -229,6 +229,11 @@ the quiesce and `docker compose up`:
 A rerun finds the target major and skips the role. The old volume
 `awesome-server_postgres-data` is never written to.
 
+Every other deploy runs the role's guard before anything stops: while the
+running stable server is older than the pinned major, `make ansible-deploy`
+and `make ansible-deploy-backend-upgrade` refuse, because they would start
+the new major on its empty volume.
+
 **Rollback:** re-pin the previous `postgres` image with
 `postgres-data:/var/lib/postgresql/data` (git revert of the upgrade PR) and
 run `make ansible-deploy`. Anything written after the upgrade is lost. Once
