@@ -27,9 +27,10 @@
 # Environment: COMPOSE_PROJECT_NAME (default chaos-verify), TOXIPROXY_PORT
 # (18474), CHAOS_VERIFY_GATEWAY_PORT (18081), JAEGER_UI_PORT (26686),
 # KEEP_RUNNING=true (no teardown), CHAOS_VERIFY_STOCK_LEDGER=auto|true|false
-# (auto: on when the backend image tag is 3.22.0 or later; set true for a local
-# candidate image without a version tag), CHAOS_VERIFY_RESERVATION_CLAIMS=
-# auto|true|false (auto: on from backend 3.22.2). The run shortens the
+# (auto: on for every backend-rs image, and for the old backend image from tag
+# 3.22.0; set true for a local candidate image without a version tag),
+# CHAOS_VERIFY_RESERVATION_CLAIMS=auto|true|false (auto: on for backend-rs, and
+# from backend 3.22.2). The run shortens the
 # warehouse reaper (WAREHOUSE_RESERVATION_CONFIRM_TIMEOUT=PT20S, interval PT5S).
 # Needs curl and python3.
 set -Eeuo pipefail
@@ -153,8 +154,14 @@ done
 # Stock-ledger assertions need backend 3.22.0+ (warehouse-service 1.6.0+ owns stock).
 backend_image="$("${compose[@]}" config --format json | json 'd["services"]["backend"]["image"]')"
 backend_at_least() {  # major minor patch -> true|false from the image tag
+  # backend-rs restarted at 1.x and has every behaviour of the Java backend
+  # 3.22.2 (stock ledger, reservation claims) since its first release, so any
+  # backend-rs image passes; the old `backend` image keeps the version rule.
   printf '%s' "$backend_image" | python3 -c "import re, sys
-m = re.search(r':(\d+)\.(\d+)\.(\d+)', sys.stdin.read())
+image = sys.stdin.read()
+if re.search(r'(^|/)backend-rs:', image):
+    print('true'); sys.exit()
+m = re.search(r':(\d+)\.(\d+)\.(\d+)', image)
 print('true' if m and tuple(map(int, m.groups())) >= ($1, $2, $3) else 'false')"
 }
 STOCK_LEDGER="${CHAOS_VERIFY_STOCK_LEDGER:-auto}"
