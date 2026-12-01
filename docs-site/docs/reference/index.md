@@ -14,6 +14,7 @@ wiki: contracts, runbooks and release history.
 | [Inventory ownership contract](INVENTORY_OWNERSHIP_CONTRACT.md) | warehouse-service owns the stock ledger; backend stock commands and projection |
 | [Event feed](EVENT_FEED.md) | The backend's pull feed of domain events and how the services consume it |
 | [Architecture decisions](ARCHITECTURE_DECISIONS.md) | ADRs: pull event feed, fulfilment read model, per-service outboxes, one PostgreSQL server, notifications and stock ownership |
+| [Docs assistant](DOCS_RAG.md) | The opt-in, local-only docs assistant: Claude Code over every repository, through the CLI and MCP |
 | [Webhooks](WEBHOOKS.md) | Payment result signatures and user webhooks |
 | [gRPC inventory](GRPC_INVENTORY.md), [gRPC training runbook](GRPC_TRAINING_RUNBOOK.md), [Protocol testing lab](PROTOCOL_TESTING_LAB.md) | REST, GraphQL and gRPC exercises |
 | [Fault-injection lab](FAULT_INJECTION_LAB.md) | Toxiproxy overlay, `scripts/chaos`, scenarios and guided exercises |

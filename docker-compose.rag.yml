@@ -1,0 +1,29 @@
+# Opt-in docs assistant (ADR 11, docs/DOCS_RAG.md): docs-rag answers questions about this
+# stack with citations. Claude Code reads a knowledge base baked into the image: every
+# repository of the stack, whole, at the versions the release train pins. Local only: never
+# part of docker-compose.server.yml, Ansible or the gateway (scripts/verify-rag-local-only.sh).
+#
+# A one-shot container behind the docs-rag profile: `up` never starts it. Ask from the CLI, or
+# register it as an MCP server (the image's default command):
+#
+#   docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml run --rm docs-rag ask "..."
+#   claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml run --rm -T docs-rag
+#
+# Answers need your own Anthropic API key in the git-ignored .env file (ANTHROPIC_API_KEY=...).
+# Without one, RAG_MODE=mock quotes the best matching lines, and the MCP tools search_docs,
+# read_document and list_sources work keyless.
+services:
+  docs-rag:
+    image: slawekradzyminski/docs-rag-rs:0.2.1@sha256:62bf1a31a9254087d1902a5d57068953a32ffa336e92fadcf069afea354b0192
+    profiles: ["docs-rag"]
+    environment:
+      # llm: Claude Code answers with your key; mock: the best matching lines, no key.
+      RAG_MODE: ${RAG_MODE:-llm}
+      # From .env only; never write a key into this file.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      RAG_MODEL: ${RAG_MODEL:-claude-sonnet-5-5}
+      # The most one answer may cost, in dollars.
+      RAG_MAX_BUDGET_USD: ${RAG_MAX_BUDGET_USD:-1}
+      RAG_LOG: ${RAG_LOG:-warn}
+    # No ports: it talks over stdin and stdout only, and needs no other service of the stack.
+    mem_limit: 1g

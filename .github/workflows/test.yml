@@ -106,6 +106,9 @@ jobs:
     - name: Verify all remotely pulled images are immutable
       if: ${{ !cancelled() }}
       run: python3 scripts/verify-image-pins.py
+    - name: Verify the docs RAG service stays local only
+      if: ${{ !cancelled() }}
+      run: bash scripts/verify-rag-local-only.sh
     # The virtual environment holds only the pinned ansible-core; it is tied to
     # the runner's Python, so that version is part of the key. The collections
     # are not pinned and are installed fresh.
@@ -223,6 +226,18 @@ jobs:
     # dead-lettering and redrive, a consumer's backlog, the relay's backlog.
     - name: Run the lightweight profile with the broker transport
       run: bash ./scripts/verify-event-broker.sh
+
+  # The opt-in docs assistant overlay (ADR 11): every profile combination validates, and
+  # keyless the published image answers through the CLI and MCP from its knowledge base.
+  verifyDocsRag:
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Run the docs assistant overlay keyless
+      run: bash ./scripts/verify-docs-rag.sh
 
   verifyDocsSite:
     runs-on: ubuntu-latest

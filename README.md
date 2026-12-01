@@ -420,6 +420,23 @@ backend 3.21.0, warehouse-service 1.5.0, payment-service 1.3.0 and
 notification-service 1.0.0 on; see
 [Tracing a request](docs-site/docs/operations/tracing.md#jaeger-traces).
 
+## Docs assistant (opt-in, local only)
+
+`docker-compose.rag.yml` adds `docs-rag`: Claude Code answers questions about this
+stack with citations, from a knowledge base of every repository at the versions the
+stack runs. Use it from the CLI or as an MCP server. It uses your own Anthropic API
+key from the git-ignored `.env` (`ANTHROPIC_API_KEY=...`). It is never deployed
+([ADR 11](docs/ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-documentation-assistant)).
+
+```bash
+docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml \
+  run --rm docs-rag ask "Which profile uses the broker transport?"
+claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml \
+  -f docker-compose.rag.yml run --rm -T docs-rag
+```
+
+Guide: [docs/DOCS_RAG.md](docs/DOCS_RAG.md).
+
 ## Server Profile
 
 Use this for the deployed production-like environment.
