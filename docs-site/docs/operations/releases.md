@@ -4,7 +4,7 @@
 
 | Source repository | Docker Hub image | Release gate in that repository |
 | --- | --- | --- |
-| `test-secure-backend` | `slawekradzyminski/backend` | Maven verification, integration tests, Docker smoke |
+| `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy, golden behaviour replay and container smoke |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | Unit tests, production build, browser tests, Docker smoke |
 | `warehouse-service` | `slawekradzyminski/warehouse-service` | Maven tests, GraalVM native build, container smoke |
 | `payment-service` | `slawekradzyminski/payment-service` | Maven tests, GraalVM native build, container smoke |

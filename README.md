@@ -52,10 +52,10 @@ This does not mean the profiles can run side by side on the same machine. `light
 Use this most of the time for local work.
 
 It uses the same immutable backend, frontend, and model-mock releases as the
-reviewed server compatibility set; the backend is a GraalVM native image, and
-`warehouse-service`, `payment-service`, `notification-service` and the Ollama
-mock are Rust services (ports of the original Java services with the same APIs
-and database schemas). The
+reviewed server compatibility set. The backend, `warehouse-service`,
+`payment-service`, `notification-service` and the Ollama mock are Rust
+services (ports of the original Java services with the same APIs and database
+schemas). The
 backend (`local` profile), warehouse-service, payment-service and
 notification-service (`docker,demo`) share one small tmpfs PostgreSQL (schemas
 `warehouse`, `payment` and `notification`, each with its own role), so data
@@ -755,13 +755,13 @@ Across the main profiles, the gateway serves:
 
 ## Related Projects
 
-- [test-secure-backend](https://github.com/slawekradzyminski/test-secure-backend)
+- [backend-rs](https://github.com/slawekradzyminski/backend-rs)
 - [vite-react-frontend](https://github.com/slawekradzyminski/vite-react-frontend)
 - [jms-email-consumer](https://github.com/slawekradzyminski/jms-email-consumer)
-- [warehouse-service](https://github.com/slawekradzyminski/warehouse-service)
-- [payment-service](https://github.com/slawekradzyminski/payment-service)
-- [notification-service](https://github.com/slawekradzyminski/notification-service) (first release pending)
-- [ollama-mock](https://github.com/slawekradzyminski/ollama-mock)
+- [warehouse-service-rs](https://github.com/slawekradzyminski/warehouse-service-rs)
+- [payment-service-rs](https://github.com/slawekradzyminski/payment-service-rs)
+- [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs)
+- [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs)
 
 ## Troubleshooting
 

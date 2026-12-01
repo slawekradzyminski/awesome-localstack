@@ -14,6 +14,7 @@ NATIVE_IMAGES = (
     # Rust services and mock: no JVM at all, so no blocklist to mount either.
     'slawekradzyminski/warehouse-service-rs:', 'slawekradzyminski/payment-service-rs:',
     'slawekradzyminski/notification-service-rs:', 'slawekradzyminski/ollama-mock-rs:',
+    'slawekradzyminski/backend-rs:',
 )
 
 

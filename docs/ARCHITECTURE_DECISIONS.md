@@ -428,6 +428,41 @@ core protocol). The backend stays Java.
 - Verified with each port's tests, the Java repositories' contract scripts, the
   full e2e suite (827/827) and the l20 course gate (190/190).
 
+## ADR 9: The backend runs its Rust port; Rust is the baseline
+
+**Status:** accepted, 1 December 2026.
+
+### Context
+
+After ADR 8, the Java backend (a GraalVM native image of about 600 MB using
+100–200 MiB) was the last Java service on the request path. It also bounded
+the e2e suite's duration.
+
+### Decision
+
+Run `backend-rs` (axum, sqlx, async-graphql, tonic). It keeps everything another
+component or the course observes:
+- the REST, GraphQL and gRPC APIs, status codes and error bodies;
+- the database schema and Flyway history;
+- JWT signing keys, refresh tokens and MFA secrets;
+- the event feed and broker queues;
+- the intentional course bugs.
+
+The Rust repositories are the products from now on. Each one is verified by its
+own tests, the e2e suite and the l20 course gate, not by comparison with Java.
+The Java repositories are archived once production has run on Rust for a while.
+
+### Consequences
+
+- All five services use about 39 MiB instead of about 555 MiB. The e2e suite
+  runs in 3.4 instead of 4.4 minutes.
+- Rollback is a re-pin to `backend:3.25.2` with its `-Xmx` arguments, and the
+  schema is shared.
+- JVM-only actuator endpoints (`env`, `beans`, `threaddump`, …) answer 404, and
+  no JVM metrics are published.
+- Verified with the parity harness (about 5,070 checks), the e2e suite (827/827),
+  the l20 course gate (190/190) and the broker check.
+
 ## Reservations saga (note)
 
 Backend 3.21.0 lets a `PENDING` order's stock hold expire

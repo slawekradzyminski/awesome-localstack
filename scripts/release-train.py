@@ -75,9 +75,9 @@ class Repo:
 
 
 REPOS = (
-    Repo("backend", "test-secure-backend", "backend", "pom.xml", "verify.yml", "Backend"),
-    # The three services and ollama-mock run their Rust ports since December 2026
-    # (Cargo.toml carries the version); the Java repositories are archived history.
+    # The backend, the three services and ollama-mock run their Rust ports since
+    # December 2026 (Cargo.toml carries the version); the Java repositories are history.
+    Repo("backend", "backend-rs", "backend-rs", "Cargo.toml", "ci.yml", "Backend"),
     Repo("warehouse-service", "warehouse-service-rs", "warehouse-service-rs", "Cargo.toml", "ci.yml",
          "Warehouse service"),
     Repo("payment-service", "payment-service-rs", "payment-service-rs", "Cargo.toml", "ci.yml",
@@ -251,6 +251,18 @@ def insert_release_section(doc: str, section: str) -> str:
         return doc[:start] + section + doc[start:]
     position = -max(dated)[1]
     return doc[:position] + section + doc[position:]
+
+
+LEGACY_BACKEND_IMAGE = "backend"  # the Java backend, pinned until December 2026
+
+
+def backend_reference(compose_text: str) -> str | None:
+    """`image:version` of the backend pin: the Rust image, else the Java one it replaced."""
+    for image in (REPOS[0].image, LEGACY_BACKEND_IMAGE):
+        pin = current_pin(compose_text, image)
+        if pin:
+            return f"{image}:{pin[0]}"
+    return None
 
 
 def choose_deploy_target(old_backend: str | None, new_backend: str | None) -> str:
@@ -726,10 +738,10 @@ def cmd_deploy(shell, args):
     missing = [link for link in VAULT_LINKS if not os.path.lexists(ROOT / link)]
     if missing:
         raise SystemExit("missing Vault links (deploy from the main checkout): " + ", ".join(missing))
-    new = current_pin((ROOT / SERVER_COMPOSE).read_text(), "backend")
-    old = current_pin(shell.read(["git", "show", f"{args.since}:{SERVER_COMPOSE}"]), "backend")
-    target = choose_deploy_target(old and old[0], new and new[0])
-    print(f"backend {old[0] if old else '-'} -> {new[0]}: make {target}")
+    new = backend_reference((ROOT / SERVER_COMPOSE).read_text())
+    old = backend_reference(shell.read(["git", "show", f"{args.since}:{SERVER_COMPOSE}"]))
+    target = choose_deploy_target(old, new)
+    print(f"backend {old or '-'} -> {new}: make {target}")
     run_preflight(shell)
     # The make target would run the same preflight again.
     shell.act(["make", target, "SKIP_DEPLOY_PREFLIGHT=1"])
