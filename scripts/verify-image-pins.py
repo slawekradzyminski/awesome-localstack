@@ -16,8 +16,6 @@ COMPOSE_PROFILES = (
     ("docker-compose.yml",),
     ("docker-compose.yml", "docker-compose.model-mock.yml"),
     ("lightweight-docker-compose.yml",),
-    ("docker-compose.yml", "docker-compose.monitoring.yml"),
-    ("lightweight-docker-compose.yml", "docker-compose.monitoring.yml"),
     # Fault-injection lab (Toxiproxy) and tracing (Jaeger) overlays.
     ("docker-compose.yml", "docker-compose.chaos.yml", "docker-compose.tracing.yml"),
     ("lightweight-docker-compose.yml", "docker-compose.chaos.yml", "docker-compose.tracing.yml"),

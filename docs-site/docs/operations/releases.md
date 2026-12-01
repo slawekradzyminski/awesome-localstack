@@ -87,9 +87,9 @@ pull request cancels its running CI.
 | `changes` | always | Lists the changed files and decides which of the jobs below are needed |
 | `verifyContracts` | always | Every contract script above, the release-train and adapter unit tests, the Ansible syntax check and the asset mirror; each step runs even when an earlier one failed |
 | `verifyDocsSite` | always | Builds the docs image (`mkdocs build --strict`) and smoke-tests the container |
-| `verifyLightweight` | unless only documentation changed | Lightweight profile with the monitoring overlay: feature smoke test, Grafana dashboards and Prometheus targets, gateway re-resolution |
+| `verifyLightweight` | unless only documentation changed | Lightweight profile: feature smoke test, gateway re-resolution |
 | `verifyEventBroker` | unless only documentation changed | Lightweight profile with the broker transport and the chaos overlay |
-| `runDocker` | unless only documentation changed | Full profile with the Ollama mock and the monitoring overlay |
+| `runDocker` | unless only documentation changed | Full profile with the Ollama mock |
 | `runDocker-Jenkins` | when the Jenkins image inputs change | Builds the root `Dockerfile` and waits for Jenkins |
 
 "Only documentation" means every changed file is under `docs/`, `docs-site/` or

@@ -151,7 +151,7 @@ in-memory storage) and turns OpenTelemetry export on in the Spring services.
 ### Start and stop
 
 ```bash
-make tracing-up        # Jaeger on the running profile (else lightweight); keeps the chaos and monitoring overlays
+make tracing-up        # Jaeger on the running profile (else lightweight); keeps the chaos overlay
 make tracing-down      # tracing off, Jaeger removed
 ```
 
@@ -161,8 +161,7 @@ is the same without make, and `scripts/chaos up lightweight tracing` starts the
 
 ```bash
 docker compose -f lightweight-docker-compose.yml -f docker-compose.tracing.yml up -d
-docker compose -f docker-compose.yml -f docker-compose.chaos.yml \
-  -f docker-compose.monitoring.yml -f docker-compose.tracing.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.chaos.yml -f docker-compose.tracing.yml up -d
 ```
 
 The UI is `http://127.0.0.1:16686` (loopback only; `JAEGER_UI_PORT` moves it).

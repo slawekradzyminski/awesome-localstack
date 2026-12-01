@@ -163,8 +163,7 @@ Use this when you want the local app plus DB, queueing, email testing,
 consumer, and a real GPU-accelerated local model. Commerce events travel
 through ActiveMQ Artemis here (`EVENTS_TRANSPORT=broker`; set
 `EVENTS_TRANSPORT=feed` before `docker compose up` to compare with the HTTP
-feed). Monitoring is an opt-in
-overlay (see [Local monitoring for k6 trainings](#local-monitoring-for-k6-trainings)).
+feed).
 
 Start it with:
 
@@ -178,21 +177,13 @@ Ollama stack (`awesome-full`) from silently replacing the native runtime. The
 backend transport is fixed to the Docker Model Runner adapter, while the model
 itself remains selectable with `OLLAMA_MODEL` or the model field in the UI.
 
-For a clean, verified startup that also removes obsolete services and adds the
-monitoring overlay for k6 trainings (`WITH_MONITORING=false` skips it), use:
+For a clean, verified startup that also removes obsolete services, use:
 
 ```bash
 ./run-docker-compose.sh
 ```
 
-The monitoring overlay uses InfluxDB `1.12.4`. Before starting it against a named
-volume last written by the older `1.8` image, back up the `influxdb-storage`
-volume. InfluxDB 3 is a separate migration target and is not a drop-in image
-replacement for this profile.
-
-InfluxDB `1.12.4` runs as UID/GID `1500`. A volume created by the older image
-may still be owned by UID `999` or root and must be backed up and recursively
-re-owned before the first `1.12.4` startup. The Artemis `2.55.0` image uses the
+The Artemis `2.55.0` image uses the
 explicit `activemq-data` volume; do not attach an anonymous instance volume
 created by the retired `apache/activemq-artemis` image. Drain or export pending
 messages before the first broker upgrade.
@@ -201,10 +192,8 @@ This local full stack intentionally starts the backend with `docker,demo`, so Po
 
 `warehouse-service`, `payment-service` and `notification-service` run against
 the same PostgreSQL database in the `warehouse`, `payment` and `notification`
-schemas (each with its own role, prepared by the one-shot `postgres-roles`);
-with the monitoring overlay, Prometheus scrapes them as
-`spring_warehouse_micrometer`, `spring_payment_micrometer` and
-`spring_notification_micrometer`. notification-service sends commerce emails
+schemas (each with its own role, prepared by the one-shot `postgres-roles`).
+notification-service sends commerce emails
 through ActiveMQ and the consumer to Mailpit, like the backend's own emails.
 
 Main app URL:
@@ -220,8 +209,6 @@ Other useful full-profile URLs:
 - notification-service OpenAPI JSON: `http://localhost:8081/notification/v3/api-docs`
 - commerce email log of the signed-in user: `http://localhost:8081/api/v1/notifications/emails`
 - public parcel tracking: `http://localhost:8081/api/v1/tracking/{trackingNumber}`
-- Prometheus (monitoring overlay): `http://localhost:9090/graph`
-- Grafana (monitoring overlay): `http://localhost:3000/login` (`admin` / `grafana`)
 - Toxiproxy API (fault-injection lab): `http://127.0.0.1:8474`
 - Jaeger UI (tracing overlay): `http://127.0.0.1:16686`
 - ActiveMQ console: `http://localhost:8161`
@@ -328,11 +315,6 @@ flowchart LR
     C --> M
     B --> A
     A --> O
-    P --> B
-    P --> C
-    P --> W
-    GR --> P
-    GR --> I
 ```
 
 Quick verification:
@@ -372,32 +354,6 @@ Stop it with:
 ```bash
 docker compose -f docker-compose.yml down
 ```
-
-## Local monitoring for k6 trainings
-
-`docker-compose.monitoring.yml` is an opt-in overlay for either local profile.
-It adds Prometheus (`9090`), Grafana (`3000`, `admin` / `grafana`), InfluxDB
-(`8086`, database `db0` for `k6 run --out influxdb=http://localhost:8086/db0`),
-cAdvisor and Node Exporter, and provisions the **k6 Load Testing Results**,
-**Spring Boot 3.x Statistics**, **Spring Boot Http (3.x)** and
-**Container Resources** dashboards.
-
-```bash
-# Full profile (./run-docker-compose.sh already includes the overlay)
-docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
-
-# Lightweight profile
-docker compose -f lightweight-docker-compose.yml -f docker-compose.monitoring.yml up -d
-```
-
-Stop it with the same `-f` files and `down`. Move the host ports with
-`GRAFANA_PORT`, `PROMETHEUS_PORT` and `INFLUXDB_PORT` when they are taken.
-Prometheus discovers the application services through Docker DNS, so a service
-the chosen profile does not run (the consumer in the lightweight profile) has
-no target rather than a DOWN one. It also accepts k6 remote write
-(`k6 run -o experimental-prometheus-rw`). `scripts/verify-monitoring-overlay.sh`
-starts a profile with the overlay and checks the dashboards and targets; CI
-runs it for the lightweight profile (job `verifyLightweight`).
 
 ## Fault-injection lab and tracing
 
@@ -532,12 +488,8 @@ flowchart LR
     C[Consumer<br/>internal only]
     M[Mailpit<br/>private only]
     O[Ollama Mock<br/>internal only]
-    N[Node Exporter<br/>host metrics]
-    CA[cAdvisor<br/>container metrics]
-    BB[Blackbox Exporter<br/>public HTTPS probes]
-    P[Prometheus<br/>30 days / 5 GB]
-    AM[Alertmanager<br/>private]
     T[Telegram<br/>operator alerts]
+    WC[Waitcher<br/>external checks]
 
     U --> G
     G -->|awesome.byst.re| F
@@ -570,18 +522,9 @@ flowchart LR
     C --> M
     B --> O
     AB --> O
-    N --> P
-    CA --> P
-    BB -->|public DNS + TLS| G
-    BB --> P
-    B --> P
-    C --> P
-    W --> P
-    PS --> P
-    NS --> P
-    P --> AM
-    AM --> T
+    WC -->|home, health, TLS| G
     WD[Host watchdog<br/>systemd timer] -->|containers, OOM,<br/>disk, backups| T
+    WD -->|heartbeat| WC
 ```
 
 Production hardening in this profile:
@@ -609,31 +552,21 @@ Production hardening in this profile:
 - the gateway answers `/internal/` with `404`; the backend internal API is
   reachable only from warehouse-, payment- and notification-service on the
   Compose network
-- Node Exporter, Blackbox Exporter, Prometheus, and Alertmanager are internal-only (cAdvisor runs only in the
-  local monitoring overlay; production relies on the host watchdog for container state)
-- Prometheus history is persisted and bounded by 30-day and 5 GB retention limits
-- Blackbox Exporter checks the public login, backend OpenAPI,
-  warehouse-service, payment-service and notification-service OpenAPI routes
-  every 30 seconds,
-  including DNS, TLS, HTTP status, and latency
-- Blackbox Exporter also probes the aitesters login and OpenAPI routes
-- Alertmanager sends only sustained critical alerts (no resolved messages,
-  24-hour repeat) to a Vault-configured private Telegram chat; warnings stay
-  in the Prometheus and Alertmanager APIs
-- there is no Grafana in production (lean monitoring phase A frees about
-  450 MiB); `make ansible-tunnel-prometheus` opens the Prometheus UI instead
+- no metrics stack runs in production (lean monitoring phase C, December
+  2026): Waitcher checks the home page, `/actuator/health` and the TLS
+  certificate of both sites from outside
 - a host watchdog (systemd timer, no resident process) reports unhealthy,
   exited, restarting or missing containers, OOM kills, disk and memory
-  exhaustion, failed or stale backups to the same Telegram chat, once per
-  problem and once per recovery, and can ping an external dead-man check
+  exhaustion, failed or stale backups to a Vault-configured private Telegram
+  chat, once per problem and once per recovery, and sends a heartbeat to
+  Waitcher, which alerts when the heartbeats stop
 - every long-running service except the distroless consumer has a Docker
   healthcheck; the watchdog probes the consumer through the gateway
-- the deployment contains a guarded 1 GiB swap role and Prometheus swap alerts,
-  but swap remains disabled on the current MIKR.US LXC host because its
+- the deployment contains a guarded 1 GiB swap role, but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
-- the backends and consumer run as GraalVM native images with explicit heap
-  arguments; warehouse-, payment- and notification-service and the Ollama mock
-  are Rust binaries using a few MiB each; every container has a memory limit
+- the consumer runs as a GraalVM native image with an explicit heap argument;
+  the backends, warehouse-, payment- and notification-service and the Ollama
+  mock are Rust binaries using a few MiB each; every container has a memory limit
 - aitesters backend, frontend, warehouse-, payment- and notification-service are
   internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume
@@ -650,14 +583,9 @@ Production hardening in this profile:
   requires a verified encrypted backup, no attachments, and the same retention
   period before removal
 
-Use `make ansible-tunnel-prometheus` and open `http://localhost:9090` for
-PromQL queries and the firing alerts.
-
-The public probes and the watchdog run on the VPS, so they cannot detect loss
-of the entire VPS. The watchdog's optional dead-man ping
-(`watchdog_healthcheck_url`, for example a Healthchecks.io check) covers that
-once the owner creates the external check; see
-[docs/PRODUCTION_MONITORING_PLAN.md](docs/PRODUCTION_MONITORING_PLAN.md#lean-monitoring-phases-a-b-and-c).
+The watchdog runs on the VPS, so it cannot report the loss of the entire VPS;
+its Waitcher heartbeat (`watchdog_waitcher_heartbeat_token`) covers that. See
+[docs-site/docs/operations/monitoring.md](docs-site/docs/operations/monitoring.md).
 
 Quick public verification:
 

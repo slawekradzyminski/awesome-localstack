@@ -463,6 +463,36 @@ The Java repositories are archived once production has run on Rust for a while.
 - Verified with the parity harness (about 5,070 checks), the e2e suite (827/827),
   the l20 course gate (190/190) and the broker check.
 
+## ADR 10: No metrics stack in production
+
+**Status:** accepted, 1 December 2026.
+
+### Context
+
+After lean phases A and B, production still ran Prometheus, Alertmanager,
+Node Exporter and Blackbox Exporter (about 150 MiB in use, 768 MiB of limits)
+for alerts the host watchdog already sends. Nobody used the Prometheus UI. The
+owner monitors their sites with Waitcher. All services are Rust binaries
+using a few MiB each, so JVM heap alerts no longer apply.
+
+### Decision
+
+Remove the metrics stack from production and from the local profiles,
+including the k6 overlay with Grafana and InfluxDB:
+- The host watchdog keeps reporting container, OOM, disk, memory and backup
+  problems to Telegram.
+- Waitcher checks both sites from outside (home page, `/actuator/health`, TLS)
+  and receives the watchdog's heartbeat as the dead-man check.
+- The services keep `/actuator/prometheus` for ad-hoc reads and the labs.
+
+### Consequences
+
+- No metric history, latency percentiles or warning-tier alerts.
+- Capacity questions use `docker stats` and `free` on the host.
+- The public checks now run from outside the VPS, so a dead VPS is detected.
+- Restoring metrics later means adding an overlay back. The service endpoints
+  are unchanged.
+
 ## Reservations saga (note)
 
 Backend 3.21.0 lets a `PENDING` order's stock hold expire

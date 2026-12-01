@@ -13,7 +13,7 @@ containers when the production PostgreSQL service is running.
 
 Both services declare `OnFailure=awesome-watchdog-notify@%n.service`, so a
 failed backup or restore check sends its result and last log lines to the
-Alertmanager Telegram chat through the host watchdog. A successful restore
+owner's Telegram chat through the host watchdog. A successful restore
 check touches `/var/backups/awesome-localstack/postgres/restore-check.ok`. The
 watchdog also reports when the newest daily archive is older than 26 hours or
 that stamp is older than 8 days, which catches a timer that silently stopped

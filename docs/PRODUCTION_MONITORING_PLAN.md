@@ -10,11 +10,11 @@ This document is both the implementation plan and its rollout record.
 | Phase 2: host/container visibility | Implemented and deployed |
 | Phase 3: Telegram notification delivery | Implemented and deployed |
 | Phase 4: public-path synthetic checks | Implemented and deployed |
-| Phase 4b: independent host-down heartbeat | Deferred; off-server provider required |
+| Phase 4b: independent host-down heartbeat | Done in lean phase C: Waitcher heartbeat |
 | Phase 5: additional safeguards | Observability deployed; emergency swap blocked by LXC |
-| Lean phase A: Grafana removed from production | Implemented in the repository; not yet deployed |
-| Lean phase B: host watchdog and dead-man ping (replaces phase 4b) | Implemented in the repository; not yet deployed |
-| Lean phase C: Prometheus stack removed from production | Planned follow-up |
+| Lean phase A: Grafana removed from production | Deployed |
+| Lean phase B: host watchdog and dead-man ping (replaces phase 4b) | Deployed |
+| Lean phase C: Prometheus stack removed from production | Done, December 2026 (see [Phase C](#phase-c-done-december-2026)) |
 
 The lean phases are described in
 [Lean monitoring](#lean-monitoring-phases-a-b-and-c). The phase 1-5 records
@@ -116,9 +116,9 @@ replacement runs in three phases; A and B are in the repository, C is planned.
 
 | Lean phase | Status |
 | --- | --- |
-| A: remove Grafana from production | Implemented in the repository; not yet deployed |
-| B: host watchdog, healthchecks, backup alerts, aitesters probes | Implemented in the repository; not yet deployed; 1-2 week parallel run pending |
-| C: remove Prometheus, Alertmanager, cAdvisor and exporters | cAdvisor removed on 30 November 2026 (see below); the rest is a planned follow-up |
+| A: remove Grafana from production | Deployed |
+| B: host watchdog, healthchecks, backup alerts, aitesters probes | Deployed |
+| C: remove Prometheus, Alertmanager, cAdvisor and exporters | Done: cAdvisor on 30 November 2026, the rest in December 2026 |
 
 ### cAdvisor removed (30 November 2026)
 
@@ -319,7 +319,31 @@ During the parallel run, compare every Alertmanager Telegram message with the
 watchdog's. Phase C may start only when the watchdog reported everything
 Alertmanager did that the owner cares about.
 
-### Phase C (planned follow-up): remove the Prometheus stack
+### Phase C (done, December 2026)
+
+The owner decided on 1 December 2026 to drop the metrics stack entirely: nobody
+used Prometheus, and the owner monitors the sites with Waitcher
+(`waitcher.dev`). What changed:
+
+- `prometheus`, `alertmanager`, `node-exporter` and `blackbox-exporter` left
+  `docker-compose.server.yml`; the app role removes their deployed
+  directories and the `prometheus-data` and `alertmanager-data` volumes.
+- Waitcher replaces Blackbox Exporter and the dead-man check:
+  - `home`, `health` (every 5 minutes) and `tls` monitors for both sites;
+  - a `watchdog` heartbeat that the watchdog sends every 30 minutes
+    (`watchdog_waitcher_heartbeat_token`).
+
+  The definitions live in `owned-sites-monitoring/awesome-localstack/waitcher.json`.
+- `deployment_silence` only pauses the watchdog's container checks.
+- The verify role requests the seven public routes directly.
+- The local monitoring overlay (Prometheus, Grafana, InfluxDB, cAdvisor and Node
+  Exporter for k6 trainings) was removed too.
+- `scripts/verify-production-monitoring.py` now asserts that no metrics stack
+  is left.
+
+The text below is the original plan, kept as the record.
+
+#### Original plan
 
 Not part of this change. It frees roughly another 400-450 MiB (Prometheus
 about 170 MiB, cAdvisor about 190 MiB, Alertmanager, Node Exporter and

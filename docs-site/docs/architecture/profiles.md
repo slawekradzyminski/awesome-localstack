@@ -12,7 +12,6 @@ the other.
 | **server** | `docker-compose.server.yml` | `awesome-server` | Production on the VPS (deployed by Ansible) |
 | model-mock | `docker-compose.yml` + `docker-compose.model-mock.yml` | `awesome-full-native` | Full profile with `ollama-mock` instead of Docker Model Runner (CI) |
 | grpc | base file + `docker-compose.grpc.yml` | base project | Publishes the backend's native gRPC listener on `127.0.0.1:9091` |
-| monitoring | base file + `docker-compose.monitoring.yml` | base project | Prometheus, Grafana, InfluxDB, cAdvisor, Node Exporter for k6 trainings (lightweight or full) |
 | broker | `lightweight-docker-compose.yml` + `docker-compose.broker.yml` | `awesome-light` | Adds Artemis and switches the services to the [broker transport](../operations/event-broker.md) (the full profile has it already) |
 | chaos | base file + `docker-compose.chaos.yml` | base project | [Fault-injection lab](../operations/fault-injection.md): Toxiproxy between the services, the backend and PostgreSQL (`scripts/chaos`) |
 | tracing | base file + `docker-compose.tracing.yml` | base project | Jaeger with OTLP export from the Spring services ([Tracing a request](../operations/tracing.md#jaeger-traces)) |
@@ -29,7 +28,7 @@ the other.
 | Emails | local outboxes: account emails `GET /api/v1/local/email/outbox` (backend), commerce emails `GET /api/v1/local/notifications/outbox` (notification-service) | ActiveMQ → consumer → Mailpit (`http://localhost:8025`), from the backend and notification-service | stable: ActiveMQ → consumer → Mailpit (private); aitesters: both local outboxes, key-protected |
 | SSO | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) |
 | LLM | `ollama-mock` on `11434` | Docker Model Runner through `ollama-dmr-adapter` | `ollama-mock` (internal) |
-| Monitoring | opt-in overlay | opt-in overlay (included by `./run-docker-compose.sh`) | Prometheus, Alertmanager, cAdvisor, Node Exporter, Blackbox, host watchdog (no Grafana) |
+| Monitoring | none | none | host watchdog (Telegram) and Waitcher external checks and heartbeat; no metrics stack |
 | Rate limiting | off | off | on: raised IP-keyed capacities for parallel course suites, strict per-account MFA and password-forgot limits |
 | Signing key | ephemeral per backend start | ephemeral per backend start | `JWT_SIGNING_KEY` from Ansible Vault |
 | Docs wiki | `/docs/` | `/docs/` | `/docs/` on both hosts |
@@ -51,17 +50,8 @@ the other.
 
     ```bash
     docker compose up -d
-    # or, with readiness checks, cleanup of obsolete services and the
-    # monitoring overlay:
+    # or, with readiness checks and cleanup of obsolete services:
     ./run-docker-compose.sh
-    ```
-
-=== "add monitoring (k6)"
-
-    ```bash
-    docker compose -f lightweight-docker-compose.yml -f docker-compose.monitoring.yml up -d
-    # or with the full profile:
-    docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
     ```
 
 === "full with the LLM mock"

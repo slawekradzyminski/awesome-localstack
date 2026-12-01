@@ -357,9 +357,8 @@ def main() -> int:
             failures,
         )
 
-    # Memory ceilings that a careless edit must not swap: Prometheus replays its WAL
-    # at start-up and is OOM-killed in a loop below 512 MiB; the Rust mock needs a few MiB.
-    for name, limit in (("prometheus", "512m"), ("ollama-mock", "64m")):
+    # Memory ceilings that a careless edit must not swap: the Rust mock needs a few MiB.
+    for name, limit in (("ollama-mock", "64m"),):
         actual = str(server_services.get(name, {}).get("mem_limit"))
         require(
             actual in {limit, str(int(limit[:-1]) * 1024 * 1024)},

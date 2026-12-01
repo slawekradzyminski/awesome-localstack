@@ -112,12 +112,12 @@ default). Shorten it when you start the lab:
 ## Combining overlays
 
 ```bash
-scripts/chaos up lightweight tracing monitoring   # Jaeger and Grafana as well
+scripts/chaos up lightweight tracing   # Jaeger as well
 ```
 
 Traces show a late span under `backend-slow` and an error span under
-`backend-down` (see [Tracing a request](tracing.md#jaeger-traces)); Grafana
-shows the latency and the outbox gauges.
+`backend-down` (see [Tracing a request](tracing.md#jaeger-traces)); the
+outbox gauges are in each service's `/actuator/prometheus`.
 
 `scripts/verify-chaos-overlay.sh` checks every overlay combination with
 `docker compose config` and runs all scenarios against the published images

@@ -11,6 +11,7 @@
     repo_root: "{{ asset_mirror_fixture }}/repo"
     app_dir: "{{ asset_mirror_fixture }}/app"
     app_copy_paths: "{{ asset_mirror_copy_paths }}"
+    app_copy_prune_excludes: "{{ asset_mirror_prune_excludes | default([]) }}"
 
   tasks:
     - name: Mirror the asset directories

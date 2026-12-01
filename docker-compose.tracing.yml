@@ -1,11 +1,10 @@
 # Distributed tracing: Jaeger all-in-one (v2, in-memory storage) receiving OTLP
-# from the Spring services. Add it after a local base profile, alone or with
-# the chaos and monitoring overlays:
+# from the services. Add it after a local base profile, alone or with the
+# chaos overlay:
 #
 #   make tracing-up                       # lightweight + tracing
 #   docker compose -f lightweight-docker-compose.yml -f docker-compose.tracing.yml up -d
-#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml \
-#     -f docker-compose.monitoring.yml -f docker-compose.tracing.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.chaos.yml -f docker-compose.tracing.yml up -d
 #
 # Jaeger UI: http://127.0.0.1:${JAEGER_UI_PORT:-16686} (loopback only). OTLP HTTP
 # (4318) is reachable inside the Compose network only.

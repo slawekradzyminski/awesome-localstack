@@ -1,9 +1,5 @@
 name: awesome-full-native
 
-# Monitoring (Prometheus, Grafana, InfluxDB for k6, cAdvisor, Node Exporter) is an
-# opt-in overlay: add -f docker-compose.monitoring.yml, or use
-# ./run-docker-compose.sh, which includes it by default.
-
 services:
   backend:
     image: slawekradzyminski/backend-rs:1.0.0@sha256:bd9315670dac5af81dff01c7a155cbb744ed565d743c74c51dd163925ae01c58

@@ -17,7 +17,7 @@ the server.
 | `make ansible-cleanup` | Checksum- and retention-guarded container and image cleanup |
 | `make ansible-reset-demo-state` | **Destructive**: delete the PostgreSQL volume and Mailpit state, redeploy |
 | `make ansible-reset-aitesters-state` | Recreate the sandbox database, backend, warehouse-, payment- and notification-service |
-| `make ansible-ssh`, `make ansible-tunnel-prometheus`, `make ansible-tunnel-mailpit` | Shell and SSH tunnels (Prometheus `:9090`, Mailpit `:8025`) |
+| `make ansible-ssh`, `make ansible-tunnel-mailpit` | Shell and the SSH tunnel to Mailpit (`:8025`) |
 | `make ansible-edit-vault` | Edit the encrypted Vault |
 
 ## What `deploy.yml` does
@@ -42,10 +42,10 @@ flowchart TB
 Everything that can fail for a reason unrelated to the database migration
 runs **before** any service is stopped. The `app` role's `prepare.yml`
 validates the Vault keys and the image gates; copies the Compose file;
-mirrors the `nginx`, `prometheus`, `alertmanager`, `postgres`, `docs`,
+mirrors the `nginx`, `artemis`, `postgres`, `docs`,
 `docs-site` and other asset directories (a file the repository tracked and
 has since deleted is deleted on the server; files git never tracked there,
-such as manual backups, and the rendered `alertmanager/secrets` are kept and
+such as manual backups, are kept and
 listed as `untracked files on the server (kept)`); renders
 `.env.runtime`, `.env.warehouse`, `.env.payment`, `.env.notification` and the `.env.aitesters*`
 files from Vault; runs `docker compose config --quiet`; pulls missing images;
@@ -75,8 +75,8 @@ verification is part of the playbook, not a follow-up.
 | `app_mfa_encryption_password`, `app_mfa_encryption_salt` | TOTP secret and webhook secret encryption |
 | `app_bootstrap_admin_*` | the production admin account |
 | `artemis_username`, `artemis_password` | broker account |
-| `alertmanager_telegram_bot_token`, `alertmanager_telegram_chat_id` | Alertmanager and the host watchdog |
-| `watchdog_healthcheck_url` | optional dead-man ping (empty disables it) |
+| `alertmanager_telegram_bot_token`, `alertmanager_telegram_chat_id` | the host watchdog's Telegram bot and chat (names kept from Alertmanager) |
+| `watchdog_waitcher_heartbeat_token` | Waitcher heartbeat of the watchdog (dead-man check; empty disables it) |
 | `backup_encryption_passphrase`, `backup_remote_target` | backups |
 | `local_email_outbox_access_key` | sandbox outbox secondary key |
 | `production_ssh_*` | connection |
@@ -112,8 +112,7 @@ After every deploy and on `make ansible-verify`:
 - direct routes (`http://warehouse-service:4003/...`, `http://payment-service:4004/...`,
   `http://notification-service:4005/...`,
   `http://docs/docs/`) answer from inside the gateway container;
-- Prometheus targets are healthy, rules and Alertmanager are loaded, all seven
-  public HTTPS probes succeed;
+- the seven public HTTPS routes of both sites answer `200`;
 - `awesome-watchdog.timer` is active and a watchdog dry run exits `0`; its
   output and the readable OOM sources (`awesome-watchdog diagnose`) are printed;
 - native-image heaps are bounded;

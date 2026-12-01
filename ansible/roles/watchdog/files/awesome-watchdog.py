@@ -4,8 +4,10 @@
 A systemd timer runs `awesome-watchdog run` every minute. Each run inspects the
 Compose containers, OOM sources, disk, memory and backup freshness, compares the
 result with the previous run (state file) and sends one Telegram message per
-new problem, recovery or event through the bot and chat that Alertmanager uses.
-A persisting problem is reported once; its recovery is reported once.
+new problem, recovery or event through the owner's Telegram bot and chat.
+A persisting problem is reported once; its recovery is reported once. When a
+Waitcher heartbeat token is configured, a run reports itself to Waitcher at
+most once per heartbeat interval, so Waitcher alerts when the watchdog stops.
 
 Only the Python standard library is used, so the script runs on the host's
 python3 without extra packages and keeps no resident process.
@@ -69,7 +71,10 @@ DEFAULTS = {
     "telegram_api_url": "https://api.telegram.org",
     "telegram_bot_token": "",
     "telegram_chat_id": "",
-    "healthcheck_url": "",
+    # Waitcher heartbeat (dead-man check): POST start, then success or failure.
+    "heartbeat_url": "https://waitcher.dev/api/v1/heartbeat/events",
+    "heartbeat_token": "",
+    "heartbeat_interval_seconds": 1800,
 }
 
 
@@ -497,17 +502,36 @@ def telegram_send(config: dict, text: str) -> None:
         raise CheckError(f"Telegram rejected the message: {body.get('description', 'unknown error')}")
 
 
-def ping_healthcheck(config: dict, failed: bool, summary: str) -> None:
-    url = config["healthcheck_url"]
-    if not url:
+def heartbeat_event(config: dict, run_id: str, event: str) -> None:
+    body = json.dumps({"runId": run_id, "event": event,
+                       "sentAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}).encode()
+    request = urllib.request.Request(config["heartbeat_url"], data=body, method="POST", headers={
+        "Authorization": f"Bearer {config['heartbeat_token']}",
+        "Content-Type": "application/json",
+    })
+    with urllib.request.urlopen(request, timeout=10):
+        pass
+
+
+def send_heartbeat(config: dict, state: dict, now: float, failed: bool) -> None:
+    """Report this run to Waitcher at most once per heartbeat interval (dead-man check).
+
+    A run whose checks could not run or whose Telegram delivery failed reports
+    `failure`, so Waitcher alerts on another channel. Never logs the token.
+    """
+    if not config["heartbeat_token"]:
         return
-    target = url.rstrip("/") + ("/fail" if failed else "")
+    # The timer fires every minute; allow half a minute of jitter.
+    if now - float(state.get("heartbeat_sent_at", 0)) < config["heartbeat_interval_seconds"] - 30:
+        return
+    run_id = f"watchdog-{int(now)}"
     try:
-        request = urllib.request.Request(target, data=summary.encode()[:10000])
-        with urllib.request.urlopen(request, timeout=10):
-            pass
+        heartbeat_event(config, run_id, "start")
+        heartbeat_event(config, run_id, "failure" if failed else "success")
     except (urllib.error.URLError, OSError) as error:
-        log(f"Dead-man ping failed: {type(error).__name__}")
+        log(f"Waitcher heartbeat failed: {type(error).__name__}")
+        return
+    state["heartbeat_sent_at"] = now
 
 
 def format_message(config: dict, lines: list) -> str:
@@ -621,11 +645,9 @@ def run(config: dict, dry_run: bool) -> int:
         for key in resolve_keys:
             problems.pop(key, None)
     state["last_run"] = now
+    send_heartbeat(config, state, now, delivery_failed or bool(check_errors))
     save_state(config["state_file"], state)
 
-    failed = delivery_failed or bool(check_errors)
-    summary = "; ".join(f"{name}: {error}" for name, error in check_errors) or "ok"
-    ping_healthcheck(config, failed, summary)
     if not lines:
         log(f"OK: {len(problems)} known problem(s), {len(containers)} container(s)"
             f"{', maintenance active' if in_maintenance else ''}")
@@ -695,7 +717,7 @@ def diagnose(config: dict) -> int:
     for name, path in (("backup directory", config["backup_dir"]),
                        ("restore-check stamp", config["restore_check_stamp"])):
         log(f"{name} {path}: {'present' if os.path.exists(path) else 'absent'}")
-    log(f"Dead-man ping: {'configured' if config['healthcheck_url'] else 'disabled'}")
+    log(f"Waitcher heartbeat: {'configured' if config['heartbeat_token'] else 'disabled'}")
     log(f"Maintenance: {'active' if maintenance_active(config, time.time()) else 'inactive'}")
     return 0
 

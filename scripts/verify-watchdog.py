@@ -3,7 +3,7 @@
 
 The watchdog runs against a fake `docker` CLI (fixture-driven), fake
 `systemctl`/`journalctl`, fake /proc and cgroup trees and a local HTTP server
-standing in for both the Telegram Bot API and the dead-man ping endpoint. No
+standing in for both the Telegram Bot API and the Waitcher heartbeat endpoint. No
 real Docker daemon, network access or secrets are needed.
 
 Run: python3 scripts/verify-watchdog.py [-v]
@@ -59,7 +59,7 @@ FAKE_JOURNALCTL = "#!/bin/sh\necho 'pg_dump: error: connection refused'\n"
 
 
 class FakeEndpoints(http.server.BaseHTTPRequestHandler):
-    """Telegram sendMessage and dead-man ping receiver."""
+    """Telegram sendMessage and Waitcher heartbeat receiver."""
 
     messages: list = []
     pings: list = []
@@ -77,8 +77,9 @@ class FakeEndpoints(http.server.BaseHTTPRequestHandler):
             FakeEndpoints.messages.append({"chat_id": form["chat_id"][0], "text": form["text"][0]})
             payload = b'{"ok": true}'
         else:
-            FakeEndpoints.pings.append({"path": self.path, "body": body})
-            payload = b"OK"
+            FakeEndpoints.pings.append({"path": self.path, "auth": self.headers.get("Authorization"),
+                                        **json.loads(body)})
+            payload = b"{}"
         self.send_response(200)
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
@@ -163,7 +164,9 @@ class WatchdogTest(unittest.TestCase):
             "telegram_api_url": self.base_url,
             "telegram_bot_token": TOKEN,
             "telegram_chat_id": "42",
-            "healthcheck_url": f"{self.base_url}/ping/check-uuid",
+            "heartbeat_url": f"{self.base_url}/api/v1/heartbeat/events",
+            "heartbeat_token": "wh_test",
+            "heartbeat_interval_seconds": 0,
         }
         self.env = dict(os.environ, PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
                         FAKE_DOCKER_FIXTURE=str(self.fixture_path), FAKE_DOCKER_LOG=str(self.docker_log))
@@ -198,11 +201,25 @@ class WatchdogTest(unittest.TestCase):
 
     # -- tests -------------------------------------------------------------
 
-    def test_healthy_stack_sends_nothing_and_pings_success(self):
+    def events(self):
+        return [ping["event"] for ping in FakeEndpoints.pings]
+
+    def test_healthy_stack_sends_nothing_and_reports_heartbeat_success(self):
         self.run_once()
         self.run_once()
         self.assertEqual(FakeEndpoints.messages, [])
-        self.assertEqual([ping["path"] for ping in FakeEndpoints.pings], ["/ping/check-uuid"] * 2)
+        self.assertEqual(self.events(), ["start", "success"] * 2)
+        self.assertEqual({ping["path"] for ping in FakeEndpoints.pings}, {"/api/v1/heartbeat/events"})
+        self.assertEqual({ping["auth"] for ping in FakeEndpoints.pings}, {"Bearer wh_test"})
+        start, success = FakeEndpoints.pings[0], FakeEndpoints.pings[1]
+        self.assertEqual(start["runId"], success["runId"], "start and success share a run id")
+        self.assertTrue(start["runId"].startswith("watchdog-") and start["sentAt"].endswith("Z"))
+
+    def test_heartbeat_waits_for_its_interval(self):
+        self.config["heartbeat_interval_seconds"] = 1800
+        self.run_once()
+        self.run_once()
+        self.assertEqual(self.events(), ["start", "success"], "one heartbeat per interval")
 
     def test_exited_container_reported_once_after_confirmation_then_resolved_once(self):
         self.set_service("backend", status="exited", health=None, exit_code=137, oom=True)
@@ -344,22 +361,22 @@ class WatchdogTest(unittest.TestCase):
                       if json.loads(line)[0] == "exec"]
         self.assertTrue(all(call[1] == container("gateway")["Id"] and call[2] == "curl" for call in exec_calls))
 
-    def test_docker_daemon_down_is_reported_and_pings_fail(self):
+    def test_docker_daemon_down_is_reported_and_heartbeat_fails(self):
         self.fixture["daemon_down"] = True
         self.run_once()
         self.run_once()
         self.assertEqual(len(FakeEndpoints.messages), 1)
         self.assertIn("Watchdog check 'docker' could not run", self.texts()[0])
-        self.assertEqual(FakeEndpoints.pings[-1]["path"], "/ping/check-uuid/fail")
+        self.assertEqual(self.events()[-1], "failure")
 
-    def test_failed_delivery_is_retried_and_pings_fail(self):
+    def test_failed_delivery_is_retried_and_heartbeat_fails(self):
         self.fixture["containers"] = [c for c in self.fixture["containers"]
                                       if c["Config"]["Labels"]["com.docker.compose.service"] != "backend"]
         FakeEndpoints.telegram_status = 500
         self.run_once()
         result = self.run_once(expect_rc=1)
         self.assertNotIn(TOKEN, result.stdout + result.stderr, "the bot token must never be logged")
-        self.assertEqual(FakeEndpoints.pings[-1]["path"], "/ping/check-uuid/fail")
+        self.assertEqual(self.events()[-1], "failure")
         FakeEndpoints.telegram_status = 200
         self.run_once()
         self.assertEqual(len(FakeEndpoints.messages), 1)
@@ -419,8 +436,8 @@ class WatchdogTest(unittest.TestCase):
         self.assertIn("Result=exit-code", text)
         self.assertIn("pg_dump: error: connection refused", text)
 
-    def test_disabled_ping_and_missing_credentials(self):
-        self.config["healthcheck_url"] = ""
+    def test_disabled_heartbeat_and_missing_credentials(self):
+        self.config["heartbeat_token"] = ""
         self.run_once()
         self.assertEqual(FakeEndpoints.pings, [])
         self.config["telegram_bot_token"] = ""

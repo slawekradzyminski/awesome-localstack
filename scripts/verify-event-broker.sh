@@ -124,7 +124,7 @@ section "Compose configurations"
 for files in "docker-compose.yml" "docker-compose.yml docker-compose.chaos.yml" \
              "lightweight-docker-compose.yml docker-compose.broker.yml" \
              "lightweight-docker-compose.yml docker-compose.broker.yml docker-compose.chaos.yml" \
-             "lightweight-docker-compose.yml docker-compose.broker.yml docker-compose.chaos.yml docker-compose.tracing.yml docker-compose.monitoring.yml"; do
+             "lightweight-docker-compose.yml docker-compose.broker.yml docker-compose.chaos.yml docker-compose.tracing.yml"; do
   args=(); for f in $files; do args+=(-f "$f"); done
   if docker compose "${args[@]}" config --quiet; then ok "$files"; else bad "$files" "config failed"; fi
 done

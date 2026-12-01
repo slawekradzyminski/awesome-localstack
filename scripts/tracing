@@ -5,7 +5,7 @@
 #   scripts/tracing down [full|lightweight]   turn tracing off and remove Jaeger (make tracing-down)
 #
 # Default profile: the one that runs, else lightweight. The fault-injection lab
-# (docker-compose.chaos.yml) and the monitoring overlay are kept when they run.
+# (docker-compose.chaos.yml) is kept when it runs.
 # Environment: JAEGER_UI_PORT (default 16686), COMPOSE_PROJECT_NAME.
 # Docs: docs-site/docs/operations/tracing.md
 set -euo pipefail
@@ -39,7 +39,6 @@ project="$(project_of "$profile")"
 
 files=(-f "$base")
 running "$project" toxiproxy && files+=(-f docker-compose.chaos.yml)
-running "$project" prometheus && files+=(-f docker-compose.monitoring.yml)
 [ "$action" = up ] && files+=(-f docker-compose.tracing.yml)
 for extra in ${CHAOS_EXTRA_FILES:-}; do files+=(-f "$extra"); done
 

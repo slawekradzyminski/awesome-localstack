@@ -27,11 +27,6 @@
 | `mailpit` | `axllent/mailpit:v1.30.0` | host `8025` UI, `1025` SMTP (full); `127.0.0.1:8025` (server) | full, server | Fake SMTP inbox |
 | `ollama-mock` | `slawekradzyminski/ollama-mock-rs` | host `11434` (lightweight), internal (server) | lightweight, server, model-mock override | Deterministic Ollama-compatible LLM mock |
 | `ollama-dmr-adapter` | built locally | internal `11434` | full | Adapter in front of Docker Model Runner (the real local model) |
-| `prometheus` | `prom/prometheus:v3.13.2` | host `9090` (monitoring overlay), `127.0.0.1:9090` (server) | monitoring overlay, server | Metrics; production keeps 30 days / 5 GB |
-| `grafana` | `grafana/grafana:13.1.1` | host `3000` | monitoring overlay | Dashboards (k6, Spring, container resources); not in production |
-| `influxdb` | `influxdb:1.12.4` | host `8086` | monitoring overlay | k6 load-test results |
-| `node-exporter`, `cadvisor` | Prometheus ecosystem | internal | monitoring overlay, server | Host and container metrics |
-| `blackbox-exporter`, `alertmanager` | Prometheus ecosystem | internal | server | Public HTTPS probes, Telegram alerts |
 
 ## The aitesters sandbox (server profile)
 
@@ -59,8 +54,7 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | postgres / aitesters-postgres | 512m / 160m | |
 | activemq | 512m | JVM, `-Xmx192M` |
 | ollama-mock | 64m | Rust, about 2–6 MiB |
-| prometheus | 512m | (Grafana's 640m left production in lean phase A) |
 | gateway / edge | 128m each | |
 | frontend / aitesters-frontend | 64m each | |
 | docs | 32m | nginx, one worker |
-| alertmanager / node-exporter / blackbox / mailpit | 128m / 64m / 64m / 64m | (cAdvisor left production on 30 November 2026) |
+| mailpit | 64m | (the metrics stack left production in December 2026) |
