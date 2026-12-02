@@ -78,9 +78,11 @@ public hosts, use the read-only curl smoke test, `scripts/smoke-features.sh <url
 
 The repository's `Commerce e2e` workflow checks out awesome-localstack, starts
 the lightweight profile with the pinned images and runs all three projects. The
-suite is split into four jobs, each with its own stack: `api-1` and `api-2` halve
-the API project, `ui-1` and `ui-2` halve the browser projects. A run takes about
-three and a half minutes. A final job merges the four results into one HTML report
+suite is split into six jobs, each with its own stack: `api-1` to `api-3` split
+the API project in three, `ui-1` to `ui-3` the browser projects. CI starts the
+stack with shorter background timers (card settlement after 3 s, event-feed polls
+every second), so the waiting tests finish sooner; the tests pass with the default
+timers too. A run takes about four minutes. A final job merges the six results into one HTML report
 with traces and screenshots of failed tests. Every run of `main` (a push, the
 nightly run or a manual run) publishes it as the
 [latest test report](https://slawekradzyminski.github.io/awesome-localstack-e2e-tests/),
