@@ -2,7 +2,7 @@
 name: awesome-compatibility
 
 x-backend: &backend
-  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512}
+  image: ${COMPAT_BACKEND_IMAGE:-slawekradzyminski/backend-rs:1.2.1@sha256:4531c909d4ae8f67529b1c196a2b7768d66db1f6c1abc3cbf30b2a239f669c09}
   environment: &backend-environment
     SPRING_PROFILES_ACTIVE: local,server
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb
@@ -55,7 +55,7 @@ x-backend: &backend
 x-warehouse: &warehouse
   # The stock owner next to each backend (schema and role `warehouse` in that
   # backend's database), prepared by the matching *-postgres-roles one-shot.
-  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4}
+  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865}
   environment: &warehouse-environment
     SPRING_PROFILES_ACTIVE: docker
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=warehouse
@@ -122,7 +122,7 @@ x-postgres: &postgres
 
 x-llm: &llm
   # The Ollama API next to each backend, with that backend's settings.
-  image: ${COMPAT_LLM_IMAGE:-slawekradzyminski/llm-service-rs:1.0.0@sha256:79398a1b75e84e3c52a2b13d6b2d8bc897c9b3bdb2a9be978f56594862a5a5d3}
+  image: ${COMPAT_LLM_IMAGE:-slawekradzyminski/llm-service-rs:1.0.1@sha256:6cbfdf7aaab1ed9e36fe6b9ef078979a409557f1f5ca490fca67ce6072ef0969}
   environment: &llm-environment
     SPRING_PROFILES_ACTIVE: local,server
     OLLAMA_BASE_URL: http://ollama-mock:11434

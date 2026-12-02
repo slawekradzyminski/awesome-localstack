@@ -206,6 +206,22 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: backend 1.2.1, warehouse-service 1.1.1, payment-service 1.1.1, notification-service 1.1.1, llm-service 1.0.1 — 3 December 2026
+
+Published by `scripts/release-train.py`. TODO: what changes, LocalStack
+changes, upgrade order and rollback.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.2.1@sha256:4531c909d4ae8f67529b1c196a2b7768d66db1f6c1abc3cbf30b2a239f669c09` | [PR #11](https://github.com/slawekradzyminski/backend-rs/pull/11), `982d4da` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/46989401863) |
+| `slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865` | [PR #5](https://github.com/slawekradzyminski/warehouse-service-rs/pull/5), `d387059` | [run](https://github.com/slawekradzyminski/warehouse-service-rs/actions/runs/46989406029) |
+| `slawekradzyminski/payment-service-rs:1.1.1@sha256:a17d8782c7ebebacd687c7b7056774b678c3b30b71f9d99ea133081b3f08e330` | [PR #4](https://github.com/slawekradzyminski/payment-service-rs/pull/4), `8d15e93` | [run](https://github.com/slawekradzyminski/payment-service-rs/actions/runs/46989410557) |
+| `slawekradzyminski/notification-service-rs:1.1.1@sha256:d8a1501c64b89a83e3164df386807ef8e621e74448b96f6e68edc939eef7e166` | [PR #4](https://github.com/slawekradzyminski/notification-service-rs/pull/4), `0f65d90` | [run](https://github.com/slawekradzyminski/notification-service-rs/actions/runs/46989414736) |
+| `slawekradzyminski/llm-service-rs:1.0.1@sha256:6cbfdf7aaab1ed9e36fe6b9ef078979a409557f1f5ca490fca67ce6072ef0969` | [PR #4](https://github.com/slawekradzyminski/llm-service-rs/pull/4), `c5468b3` | [run](https://github.com/slawekradzyminski/llm-service-rs/actions/runs/46989420733) |
+| `slawekradzyminski/delivery-service-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.16.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: frontend 3.16.0 — 1 December 2026
 
 Published by `scripts/release-train.py`.
@@ -1727,18 +1743,18 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: frontend 3.16.0, released 1 December 2026:
+Release train: backend 1.2.1, warehouse-service 1.1.1, payment-service 1.1.1, notification-service 1.1.1, llm-service 1.0.1, released 3 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.2.0@sha256:b8d8c292f494495e9173e9d2b3551178404631ea62dd8bfeb1c44870fe5ea512` |
+| Backend | `slawekradzyminski/backend-rs:1.2.1@sha256:4531c909d4ae8f67529b1c196a2b7768d66db1f6c1abc3cbf30b2a239f669c09` |
 | Frontend | `slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
-| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.0@sha256:fb09157257e94bd22ad0973b3e25d1fa9637cf70d735b697444ba734bf57a6d4` |
-| Payment service | `slawekradzyminski/payment-service-rs:1.1.0@sha256:ef195b39e4365e90dd6997aac8d0dea3b8609f6a54afadc9eaf97d3a9684434c` |
-| Notification service | `slawekradzyminski/notification-service-rs:1.1.0@sha256:496a4d8256ac2f80fb7385c5d6be02d7bf555e6a00a263ff227b71245a23b2f6` |
-| LLM service | `slawekradzyminski/llm-service-rs:1.0.0@sha256:79398a1b75e84e3c52a2b13d6b2d8bc897c9b3bdb2a9be978f56594862a5a5d3` |
+| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865` |
+| Payment service | `slawekradzyminski/payment-service-rs:1.1.1@sha256:a17d8782c7ebebacd687c7b7056774b678c3b30b71f9d99ea133081b3f08e330` |
+| Notification service | `slawekradzyminski/notification-service-rs:1.1.1@sha256:d8a1501c64b89a83e3164df386807ef8e621e74448b96f6e68edc939eef7e166` |
+| LLM service | `slawekradzyminski/llm-service-rs:1.0.1@sha256:6cbfdf7aaab1ed9e36fe6b9ef078979a409557f1f5ca490fca67ce6072ef0969` |
 | Delivery service | `slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b` |
 
 ## Backend 3.9.1 traffic preview patch
