@@ -115,14 +115,14 @@ if [[ "${1:-}" == --live ]]; then
 import json, sys
 env = dict(json.loads(sys.argv[1]).get("environment") or {})
 env["APP_DEPLOYMENT"] = "production"
-sys.stdout.write("".join(f"{k}={v or \"\"}\0" for k, v in env.items()))' "$spec")
+sys.stdout.write("".join(k + "=" + str(v or str()) + chr(0) for k, v in env.items()))' "$spec")
     # At most 60 s: a service that ignores the guard keeps running. `timeout` is GNU only, so
     # macOS falls back to perl's alarm (exit 142); the container is removed by name either way.
     name="bug-mode-guard-$app-$$"
     limit=(timeout 60)
     command -v timeout >/dev/null || limit=(perl -e 'alarm shift; exec @ARGV' 60)
     set +e
-    output=$("${limit[@]}" docker run --rm --name "$name" --network none "${env_args[@]}" "$image" 2>&1)
+    output=$("${limit[@]}" docker run --rm --name "$name" --network none ${env_args[@]+"${env_args[@]}"} "$image" 2>&1)
     status=$?
     set -e
     docker rm -f "$name" >/dev/null 2>&1 || true
@@ -139,7 +139,7 @@ sys.stdout.write("".join(f"{k}={v or \"\"}\0" for k, v in env.items()))' "$spec"
   for mode in on off; do
     env_args=()
     [[ $mode == on ]] && env_args=(-e APP_BUG_MODE=true)
-    id=$(docker run -d "${env_args[@]}" "$frontend_image")
+    id=$(docker run -d ${env_args[@]+"${env_args[@]}"} "$frontend_image")
     config=""
     for _ in $(seq 1 20); do
       config=$(docker exec "$id" cat /usr/share/nginx/html/config.js 2>/dev/null || true)
