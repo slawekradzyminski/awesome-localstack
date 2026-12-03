@@ -52,6 +52,7 @@ CONTRACT_SCRIPTS = (
     ["python3", "scripts/verify-backend-upgrade.py"],
     ["python3", "scripts/verify-production-monitoring.py"],
     ["python3", "scripts/verify-correlation-ids.py"],
+    ["bash", "scripts/verify-bug-mode-local-only.sh"],
     ["python3", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_release_train.py"],
 )
 MAX_CLOCK_DRIFT_SECONDS = 5
