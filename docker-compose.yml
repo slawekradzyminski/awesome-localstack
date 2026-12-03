@@ -2,7 +2,7 @@ name: awesome-full-native
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.2.1@sha256:4531c909d4ae8f67529b1c196a2b7768d66db1f6c1abc3cbf30b2a239f669c09
+    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
     restart: always
     expose:
       - "4001"
@@ -67,7 +67,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c
+    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
     restart: always
     expose:
       - "4003"
@@ -112,7 +112,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.1.1@sha256:a17d8782c7ebebacd687c7b7056774b678c3b30b71f9d99ea133081b3f08e330
+    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
     restart: always
     expose:
       - "4004"
@@ -148,7 +148,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.1.1@sha256:d8a1501c64b89a83e3164df386807ef8e621e74448b96f6e68edc939eef7e166
+    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
     restart: always
     expose:
       - "4005"
@@ -186,7 +186,7 @@ services:
       - my-private-ntwk
 
   llm-service:
-    image: slawekradzyminski/llm-service-rs:1.0.1@sha256:6cbfdf7aaab1ed9e36fe6b9ef078979a409557f1f5ca490fca67ce6072ef0969
+    image: slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d
     restart: always
     hostname: llm-service
     environment:
@@ -223,7 +223,7 @@ services:
     # docs/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
     # the commerce events and moves it with a simulated courier. It never writes to
     # the backend. Serves its web components at /mfe/delivery/remote.js.
-    image: slawekradzyminski/delivery-service-rs:1.0.0@sha256:69270d04c6a438449c092f6daf1887d6ff15b8c2338f6adcd6286c51d309e26b
+    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
     restart: always
     expose:
       - "4006"
@@ -284,7 +284,7 @@ services:
       - my-private-ntwk
 
   frontend:
-    image: slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699
+    image: slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a
     restart: always
     expose:
       - "80"

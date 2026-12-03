@@ -116,11 +116,17 @@ import json, sys
 env = dict(json.loads(sys.argv[1]).get("environment") or {})
 env["APP_DEPLOYMENT"] = "production"
 sys.stdout.write("".join(f"{k}={v or \"\"}\0" for k, v in env.items()))' "$spec")
+    # At most 60 s: a service that ignores the guard keeps running. `timeout` is GNU only, so
+    # macOS falls back to perl's alarm (exit 142); the container is removed by name either way.
+    name="bug-mode-guard-$app-$$"
+    limit=(timeout 60)
+    command -v timeout >/dev/null || limit=(perl -e 'alarm shift; exec @ARGV' 60)
     set +e
-    output=$(timeout 60 docker run --rm --network none "${env_args[@]}" "$image" 2>&1)
+    output=$("${limit[@]}" docker run --rm --name "$name" --network none "${env_args[@]}" "$image" 2>&1)
     status=$?
     set -e
-    if [[ $status -eq 0 || $status -eq 124 ]]; then
+    docker rm -f "$name" >/dev/null 2>&1 || true
+    if [[ $status -eq 0 || $status -eq 124 || $status -eq 142 ]]; then
       fail "$app ($image) did not refuse bug mode in production (exit $status)"
     elif ! grep -q "$guard_message" <<<"$output"; then
       fail "$app ($image) exited $status without the guard message:"$'\n'"$(tail -5 <<<"$output")"
