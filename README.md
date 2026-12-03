@@ -98,6 +98,12 @@ Other useful lightweight URLs:
 - image through gateway: `http://localhost:8081/images/iphone.png`
 - mocked LLM generate endpoint: `http://localhost:11434/api/generate`
 
+Database for manual testers ([STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md#look-into-the-database)):
+
+- pgweb, a read-only database UI in the browser: `http://localhost:8081/db/`
+- database clients (DBeaver, DataGrip, psql): `127.0.0.1:15432`, database `testdb`,
+  `tester` / `tester` (read-only) or `postgres` / `postgres` (`DB_HOST_PORT` moves the port)
+
 Password-login demo users:
 
 - `admin` / `LocalDemoAdmin123!`
@@ -236,6 +242,7 @@ Other useful full-profile URLs:
 - consumer metrics: `http://localhost:4002/actuator/prometheus`
 - Docker Model Runner status: `docker model status`
 - Postgres: `localhost:5432`
+- pgweb (read-only database UI): `http://localhost:8081/db/`
 
 If you need to refresh seeded PostgreSQL demo data after fixture or credential changes:
 

@@ -380,6 +380,52 @@ services:
     networks:
       - my-private-ntwk
 
+  db-tester-role:
+    # One-shot: the read-only tester login for pgweb and database clients
+    # (postgres/tester-role.sh).
+    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    entrypoint: ["bash", "/scripts/tester-role.sh"]
+    restart: "no"
+    environment:
+      PGHOST: postgres
+      PGDATABASE: testdb
+      PGUSER: postgres
+      PGPASSWORD: postgres
+      TESTER_ROLE: tester
+      TESTER_DB_PASSWORD: ${DB_TESTER_PASSWORD:-tester}
+    volumes:
+      - ./postgres:/scripts:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    mem_limit: 64m
+    networks:
+      - my-private-ntwk
+
+  pgweb:
+    # Database UI in the browser at /db/ through the gateway, for manual testers.
+    # Read-only twice over: pgweb's --readonly mode and a role that cannot write.
+    # --lock-session keeps the UI on this connection (no switching to the superuser).
+    # Local profiles only: never in the server profile (scripts/verify-db-access.sh).
+    image: sosedoff/pgweb:0.17.0@sha256:a5256d416e2e8b92d69a4459058e3eca33a9f075d8325491644411d0bc3bd70b
+    restart: unless-stopped
+    command: ["--readonly", "--lock-session", "--prefix=db"]
+    environment:
+      PGWEB_DATABASE_URL: postgres://tester:${DB_TESTER_PASSWORD:-tester}@postgres:5432/testdb?sslmode=disable
+    expose:
+      - "8081"
+    depends_on:
+      db-tester-role:
+        condition: service_completed_successfully
+    mem_limit: 64m
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--output", "/dev/null", "http://127.0.0.1:8081/db/api/info"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    networks:
+      - my-private-ntwk
+
   activemq:
     image: apache/artemis:2.55.0@sha256:a192eee9c46e6352625ca9dbf0beebe4a34c363111c628bbb10c4aff1227341d
     restart: always

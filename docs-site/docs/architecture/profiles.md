@@ -25,7 +25,7 @@ the other.
 | Backend profile (`SPRING_PROFILES_ACTIVE`) | `local` (demo seed, emails to the in-memory local outbox) | `docker,demo` (demo seed, emails over JMS) | `docker,server` + `graphql,grpc` (no demo data; bootstrap admin and catalog) |
 | warehouse-, payment-, notification-service profile | `docker,demo` | `docker,demo` | `docker` |
 | delivery-service courier step | 15 s | 15 s | 1 min |
-| PostgreSQL | tmpfs, 384 MiB (data and WAL count against it), data lost on recreate | named volume `postgres19-data`, host port 5432 | named volume, Vault password, nightly encrypted backups |
+| PostgreSQL | tmpfs, 384 MiB (data and WAL count against it), data lost on recreate; `127.0.0.1:15432` and pgweb at `/db/` (read-only `tester`) | named volume `postgres19-data`, host port 5432; pgweb at `/db/` | named volume, Vault password, nightly encrypted backups |
 | Commerce events (warehouse-, payment-, notification-, delivery-service) | HTTP feed (`EVENTS_TRANSPORT=feed`); broker with `docker-compose.broker.yml` | Artemis ([broker transport](../operations/event-broker.md)) | Artemis, one address per site |
 | Emails | local outboxes: account emails `GET /api/v1/local/email/outbox` (backend), commerce emails `GET /api/v1/local/notifications/outbox` (notification-service) | ActiveMQ → consumer → Mailpit (`http://localhost:8025`), from the backend and notification-service | stable: ActiveMQ → consumer → Mailpit (private); aitesters: both local outboxes, key-protected |
 | SSO | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) |
