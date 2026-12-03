@@ -48,7 +48,7 @@ names are short: `backend` = backend-rs, `frontend` = vite-react-frontend, `ware
 | B16 | backend | boundary | four-letter first name rejected at sign-up |
 | B17 | frontend | boundary | cart "+" allows stock + 1 |
 | B18 | frontend | error handling | failed quantity update keeps the rejected value |
-| B19 | frontend | time zone | reservation countdown wrong outside UTC |
+| B19 | frontend | time zone | expired reservation not reported east of UTC |
 | B20 | frontend | rounding | non-USD prices one cent too low |
 | B21 | frontend | equivalence | ZIP+4 postcode rejected at checkout |
 | B22 | frontend | formatting | "Pay $1029.9" button |
@@ -205,11 +205,14 @@ change what they see:
 - **Expected:** error toast and the row back at the saved quantity. **Bug:** the row keeps the
   rejected value and disagrees with the summary until reload.
 
-### B19 · Reservation countdown time zone
-- **Where:** `src/lib/reservation.ts` `parseInstant`. Planted: the `Z` suffix is not added, so
-  the UTC timestamp is read as local time.
-- **Repro:** browser on Europe/Warsaw; place an order (30-minute hold); open it.
-- **Expected:** about 30:00 left. **Bug:** already expired in winter (UTC+1); correct in a UTC
+### B19 · Reservation expiry time zone
+- **Where:** `src/lib/reservation.ts` `parseInstant`. Planted: the `Z` suffix is not added, so a
+  UTC timestamp without an offset is read as browser-local time. `reservationExpiresAt` carries
+  `Z` and is unaffected; the order's `updatedAt` (the cancellation time) has no offset.
+- **Repro:** browser on Europe/Warsaw; place an order and let its reservation expire (or expire
+  it with the admin time control); open the cancelled order.
+- **Expected:** "Reservation expired. The order was not paid in time…". **Bug:** the note is
+  missing east of UTC (the cancellation looks earlier than the deadline); correct in a UTC
   browser. Switch the OS time zone to show the difference.
 
 ### B20 · Display currency rounding
