@@ -18,6 +18,7 @@ ADD --checksum=sha256:581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35
     /mermaid/mermaid.min.js
 COPY mkdocs.yml ./
 COPY hooks ./hooks
+COPY overrides ./overrides
 COPY docs ./docs
 COPY --from=repo-docs . /repo-docs
 RUN mkdir -p docs/assets/javascripts \

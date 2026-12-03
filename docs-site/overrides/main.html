@@ -1,0 +1,9 @@
+{#- A page's `robots` front matter (for example `noindex, nofollow`) becomes a robots meta tag. -#}
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {{ super() }}
+  {%- if page and page.meta and page.meta.robots %}
+  <meta name="robots" content="{{ page.meta.robots }}">
+  {%- endif %}
+{% endblock %}
