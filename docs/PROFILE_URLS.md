@@ -199,7 +199,7 @@ Published host ports:
 | Service | Host URL / Port | Notes |
 | --- | --- | --- |
 | Gateway | `http://localhost:8081` | Main app entrypoint |
-| Postgres | `localhost:5432` | Direct DB access |
+| Postgres | `localhost:5432` | Direct DB access (`postgres` / `postgres`, read-only `tester` / `tester`); pgweb at `http://localhost:8081/db/` |
 | ActiveMQ console | `http://localhost:8161` | Admin console |
 | ActiveMQ JMS | `localhost:61616` | Broker port |
 | ActiveMQ AMQP | `localhost:5672` | AMQP port |
@@ -250,19 +250,20 @@ Recommended app URLs:
 - Toxiproxy API (with the [fault-injection lab](FAULT_INJECTION_LAB.md), `scripts/chaos up`): `http://127.0.0.1:8474`
 - Jaeger UI (with the tracing overlay, `make tracing-up`): `http://127.0.0.1:16686`
 - Artemis console (with the broker transport overlay, `docker-compose.broker.yml`): `http://127.0.0.1:8161/console`, `admin` / `admin` (`ARTEMIS_CONSOLE_PORT` moves it)
+- pgweb, the read-only database UI: `http://localhost:8081/db/`
 - images through gateway: `http://localhost:8081/images/iphone.png`
 
 Published host ports:
 
 | Service | Host URL / Port | Notes |
 | --- | --- | --- |
-| Gateway | `http://localhost:8081` | Main app entrypoint |
+| Gateway | `http://localhost:8081` | Main app entrypoint; pgweb (read-only database UI) at `/db/` |
+| Postgres | `127.0.0.1:15432` | Database clients: `testdb`, `tester` / `tester` (read-only) or `postgres` / `postgres`; `DB_HOST_PORT` moves it |
 | Ollama mock | `http://localhost:11434` | Mocked LLM API |
 
 What is not included:
 
-- Postgres
-- ActiveMQ
+- ActiveMQ (`docker-compose.broker.yml` adds it)
 - Mailpit
 - consumer
 

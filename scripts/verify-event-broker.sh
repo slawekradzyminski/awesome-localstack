@@ -43,6 +43,8 @@ services:
       - "127.0.0.1:$GATEWAY_PORT:80"
   ollama-mock:
     ports: !reset []
+  postgres:
+    ports: !reset []
   docs:
     profiles: ["verify-skip"]
 EOF

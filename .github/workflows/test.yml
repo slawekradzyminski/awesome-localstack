@@ -109,6 +109,9 @@ jobs:
     - name: Verify the docs RAG service stays local only
       if: ${{ !cancelled() }}
       run: bash scripts/verify-rag-local-only.sh
+    - name: Verify database access for testers stays local and read-only
+      if: ${{ !cancelled() }}
+      run: bash scripts/verify-db-access.sh
     # The virtual environment holds only the pinned ansible-core; it is tied to
     # the runner's Python, so that version is part of the key. The collections
     # are not pinned and are installed fresh.
@@ -195,6 +198,15 @@ jobs:
         curl --fail --silent --show-error http://127.0.0.1:8081/warehouse/v3/api-docs >/dev/null
         curl --fail --silent --show-error http://127.0.0.1:8081/payment/v3/api-docs >/dev/null
         curl --fail --silent --show-error http://127.0.0.1:8081/notification/v3/api-docs >/dev/null
+        # pgweb, the read-only database UI, through the gateway with every schema migrated.
+        curl --fail --silent --show-error http://127.0.0.1:8081/db/api/query \
+          --data-urlencode 'query=SELECT count(*) FROM public.products' | grep -F '"rows":[[' >/dev/null
+        # The testers' table reference (wiki) follows the pinned images' migrations. A schema
+        # change only warns, so a release PR is never blocked: regenerate it in a follow-up.
+        if ! python3 scripts/generate-db-tables.py --check > "$RUNNER_TEMP/db-tables.diff"; then
+          cat "$RUNNER_TEMP/db-tables.diff"
+          echo "::warning file=docs-site/docs/testers/database-tables.md::The table reference is stale: run scripts/generate-db-tables.py against a running lightweight stack and commit the page"
+        fi
         curl --fail --silent --show-error --request POST http://127.0.0.1:11434/api/generate \
           --header 'Content-Type: application/json' \
           --data '{"model":"qwen3.5:2b","prompt":"Provide a motivational quote","stream":false}' \
@@ -238,6 +250,18 @@ jobs:
     - uses: actions/checkout@v7.0.1
     - name: Run the docs assistant overlay keyless
       run: bash ./scripts/verify-docs-rag.sh
+
+  # Database access for testers: the read-only tester login and pgweb at /db/ against
+  # the lightweight Postgres (writes refused, superuser still reachable on 127.0.0.1).
+  verifyDbAccess:
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Run database access for testers
+      run: bash ./scripts/verify-db-access.sh --live
 
   verifyDocsSite:
     runs-on: ubuntu-latest

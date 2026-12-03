@@ -184,6 +184,8 @@ Useful lightweight URLs:
 - your commerce emails (signed in): `http://localhost:8081/api/v1/notifications/emails`
 - commerce emails of everyone, as sent (lightweight only): `http://localhost:8081/api/v1/local/notifications/outbox`
 - GraphiQL: `http://localhost:8081/api/v1/graphiql`
+- database UI (pgweb, read-only): `http://localhost:8081/db/`
+- database for your own client: `127.0.0.1:15432` (`testdb`, `tester` / `tester`)
 - sample image through gateway: `http://localhost:8081/images/iphone.png`
 - mocked LLM generate endpoint: `http://localhost:11434/api/generate`
 
@@ -544,6 +546,37 @@ docker compose -f lightweight-docker-compose.yml -f docker-compose.broker.yml up
 
 Stop it with the same two `-f` files. Details:
 [EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md).
+
+## Look Into The Database
+
+Checking what the UI or the API really stored is part of testing. The profile
+gives you two ways in:
+
+- pgweb, a database UI in the browser: `http://localhost:8081/db/`. It is
+  read-only: browse tables, run `SELECT` queries, export results.
+- your own client (DBeaver, DataGrip, `psql`): host `127.0.0.1`, port `15432`,
+  database `testdb`
+  - `tester` / `tester`: reads every table, changes nothing (safe for exploring)
+  - `postgres` / `postgres`: superuser, can change data (for preparing test data)
+
+Each service keeps its tables in its own schema: `public` (backend: users,
+products, carts, orders), `warehouse`, `payment`, `notification` and `delivery`.
+In pgweb pick the schema in the table list on the left, or write it in the query,
+for example `SELECT * FROM warehouse.shipments`.
+
+The port listens on `127.0.0.1` only and is `15432`, not `5432`, so a PostgreSQL
+of your own does not get in the way; `DB_HOST_PORT=25432 docker compose ... up -d`
+moves it. Without any client:
+
+```bash
+docker compose -f lightweight-docker-compose.yml exec postgres psql -U postgres -d testdb
+```
+
+The data is still temporary (see [Your Data Is Temporary](#your-data-is-temporary)).
+
+Client setup step by step, diagrams of the tables and ready-made queries that
+check totals, stock and the state of an order in every service:
+[Database for testers](../docs-site/docs/testers/database.md).
 
 ## Fault Injection (Chaos Lab)
 
