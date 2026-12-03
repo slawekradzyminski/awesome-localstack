@@ -1,7 +1,9 @@
 # Bug mode: design and implementation plan
 
-Status: **approved by the owner on 2026-12-03 and being implemented** in every repository at
-once (all 52 bugs, no MVP cut). The decisions are in [section 11](#11-decisions).
+Status: **approved by the owner on 2026-12-03 and implemented** in every repository at once
+(all 52 bugs, no MVP cut): backend-rs 1.3.0, frontend 3.17.0, warehouse-, payment- and
+notification-service-rs 1.2.0, delivery- and llm-service-rs 1.1.0. The decisions are in
+[section 11](#11-decisions); the e2e suite checks both modes ([section 13](#13-the-e2e-reference-suite-in-two-modes)).
 
 ## 1. Goal and constraints
 
@@ -351,59 +353,33 @@ in the same PRs, in their own commits:
 - vite-react-frontend `src/components/orders/OrderList.tsx`: a one-item order shows "1 items".
 - vite-react-frontend `src/components/cart/AddToCartButton.tsx` is not used anywhere.
 
-## 13. The e2e reference suite in two modes (proposal, not built)
+## 13. The e2e reference suite in two modes
 
 Owner request (2026-12-03): the reference suite (`awesome-localstack-e2e-tests`) must also prove
-that a stack started with `docker-compose.bugs.yml` really has the planted bugs.
+that a stack started with `docker-compose.bugs.yml` really has the planted bugs. Built the same
+day; the owner accepted public specs and running them in normal mode too.
 
-### Design
-
-- **Normal mode stays exactly as today** and must stay green: same jobs, same report on GitHub
-  Pages, bug mode off.
-- **One spec per planted bug**, in a new project `planted` (`tests/planted/`, files named by ID:
-  `b01.spec.ts` … `b52.spec.ts`, titles by ID only). Each spec sets up its data through the API,
-  performs the repro and checks **both** expectations from one source:
-
-  ```ts
-  const tier = await loyaltyTierAfterSpending(1000);
-  expect(tier).toBe(BUG_MODE ? planted : correct);
-  ```
-
-  In normal mode the spec is an ordinary edge-case test of the correct behaviour (extra coverage
-  at exactly the edges the bugs sit on); in bug mode it asserts the exact planted symptom. This is
-  better than `test.fail()`, which would also pass on an unrelated failure (a broken stack or a
-  bad selector).
-- **`BUG_MODE` is read from the stack, not from an environment variable of the runner.** The
-  `stack-health` setup project reads `/config.js` and fails when it disagrees with the job's
-  declared mode (`E2E_MODE=normal|bugs`), so a normal run can never pass against a bugged stack
-  or the other way round.
-- **The normal suite does not run in bug mode.** Many normal tests would fail for planted reasons;
-  marking each as skipped or inverted would duplicate the answer key in hundreds of places. The
-  bug-mode job runs only `stack-health` and `planted`.
-- **Time-zone bugs** (B19, B49) run in a browser context with `timezoneId: 'Europe/Warsaw'`; their
-  correct-behaviour branch holds in every zone.
-- **CI** (`commerce-e2e.yml`): a second matrix group `bugs-1`, `bugs-2` with
-  `COMPOSE_FILE=lightweight-docker-compose.yml:docker-compose.bugs.yml:../ci/fast-timers.compose.yml`
-  and `--project=planted`, on the same triggers (pull requests, main, nightly, manual with
-  `localstack_ref`). The normal jobs also run `planted` (correct branch).
-- **Reports:** the bug-mode jobs upload their HTML report as a short-lived workflow artifact
-  (7 days) and are never merged into the published GitHub Pages report.
-- **Release gate:** before pinning new images, the release train runs both modes (today it runs the
-  normal suite), so a refactor that silently removes a planted bug, or leaks one into off mode,
-  blocks the release.
-- **Which repository triggers it:** the e2e repository, as today, for both modes. The service
-  repositories already prove each bug with unit tests; awesome-localstack changes reach the suite
-  through its nightly run and the release gate. A `repository_dispatch` from awesome-localstack
-  pull requests can come later if needed.
-
-Effort: about half a day for the mode plumbing (setup check, project, CI matrix, report
-separation) and three to four days for the 52 specs.
-
-### Open questions
-
-1. **Public specs.** The suite is public, and the `planted` specs are an executable answer key
-   (as the services' unit tests already are, less readably). Accept that, or keep the `planted`
-   project in a private repository that checks out the public suite? Private Actions minutes were
-   the reason the suite went public, so a private repo would run it locally or with a small budget.
-2. **Normal-mode coverage.** Keep running `planted` in normal mode (recommended: it tests the exact
-   edges), or only in bug mode?
+- **Normal mode is unchanged** and stays green: same jobs, same report on GitHub Pages.
+- **One spec per planted bug** in the project `planted` (`tests/planted/b01.spec.ts` …
+  `b52.spec.ts`, tag `@planted`). Each sets up its own data, performs the repro and takes its
+  expected value from `expected({ normal, planted })` (`support/bug-mode.ts`), so the assertion
+  is unconditional: on the normal stack it is an edge-case test of the correct behaviour, on the
+  bug-mode stack it asserts the exact planted symptom. A defect that leaks into normal mode, or
+  disappears from bug mode, fails it. Better than `test.fail()`, which also passes on an unrelated
+  failure.
+- **The mode is checked against the stack.** `E2E_MODE=normal|bugs` (default `normal`) declares
+  it; `stack-health` reads the frontend's `/config.js` and fails when the stack runs in the other
+  mode.
+- **The normal suite does not run in bug mode**: with `E2E_MODE=bugs`, `playwright.config.ts`
+  keeps only `stack-health` and `planted`.
+- **Time-zone bugs** (B19, B49) run with `timezoneId: 'Europe/Warsaw'`.
+- **CI** (`commerce-e2e.yml`): two more matrix jobs, `bugs-1` and `bugs-2`, with
+  `COMPOSE_FILE=lightweight-docker-compose.yml:docker-compose.bugs.yml:../ci/fast-timers.compose.yml`,
+  on the same triggers. The three normal browser jobs also run `planted`.
+- **Reports:** one per mode. The bug-mode report is a 7-day workflow artifact
+  (`playwright-report-bugs`) and is never published to GitHub Pages.
+- **Release check:** before a release, run the suite against a normal and a bug-mode stack (the
+  release train does not start stacks itself). The first run, on 2026-12-03 with the images
+  above: 908 tests green on the normal stack, the 52 planted specs green on the bug-mode stack.
+- **Shared test data:** generated test users have names of at least five letters, so they also
+  sign up with B16 on.
