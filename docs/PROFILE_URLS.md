@@ -645,8 +645,8 @@ curl -i -X POST http://localhost:11434/api/generate \
 
 Expected:
 
-- 11 services are `Up` and the one-shot `postgres-roles` is `Exited (0)`
-  (`docker compose ps -a` shows it)
+- 12 services are `Up` and the one-shots `postgres-roles` and `db-tester-role` are
+  `Exited (0)` (`docker compose ps -a` shows them)
 - `login` returns `200`
 - `v3/api-docs` returns `200`
 - image request returns `200`

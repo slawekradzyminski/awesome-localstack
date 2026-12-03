@@ -11,8 +11,8 @@ docker compose -f lightweight-docker-compose.yml up -d
 docker compose -f lightweight-docker-compose.yml ps -a
 ```
 
-Long-running containers should be `Up`; the one-shot `postgres-roles` shows
-`Exited (0)`. Stop with
+Long-running containers should be `Up`; the one-shots `postgres-roles` and
+`db-tester-role` show `Exited (0)`. Stop with
 `docker compose -f lightweight-docker-compose.yml down`. Data lives in tmpfs
 and is gone after the stack is recreated.
 
@@ -20,6 +20,7 @@ and is gone after the stack is recreated.
 | --- | --- |
 | `http://localhost:8081/login` | The shop |
 | `http://localhost:8081/docs/` | This wiki |
+| `http://localhost:8081/db/` | Read-only database UI (pgweb); clients connect to `127.0.0.1:15432` ([Database for testers](../testers/database.md)) |
 | `http://localhost:8081/swagger-ui/index.html` | Swagger UI (backend, payment, warehouse, notification and delivery definitions) |
 | `http://localhost:8081/v3/api-docs` | Backend OpenAPI |
 | `http://localhost:8081/warehouse/v3/api-docs` | warehouse-service OpenAPI |

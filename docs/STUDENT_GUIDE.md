@@ -46,15 +46,18 @@ Use that URL for:
   `/api/v1/ollama/...` paths are still served by the backend
 - Swagger UI and the OpenAPI documents
 - the documentation wiki (`/docs/`)
+- a read-only database UI, pgweb (`/db/`)
 - product images
 
 Do not think in terms of “frontend on one port and backend on another port” for normal usage. The gateway on `8081` is the intended entrypoint; the backend, warehouse-service, payment-service, notification-service, delivery-service and llm-service are not published on host ports.
 
-Only one other host port is published:
+Two other host ports are published:
 
 - `11434` for the mocked LLM
+- `15432` for the database, on `127.0.0.1` only, for clients such as DBeaver
+  (see [Look Into The Database](#look-into-the-database))
 
-Make sure `8081` and `11434` are free before you start.
+Make sure `8081`, `11434` and `15432` are free before you start.
 
 ## Lightweight Architecture
 
@@ -146,14 +149,16 @@ Long-running services, expected state `Up`:
 - `delivery-service` (`healthy`, courier deliveries and the tracking micro-frontend)
 - `llm-service` (`healthy`, the LLM generate and chat API)
 - `docs` (`healthy` after about 30 seconds, the documentation wiki)
+- `pgweb` (`healthy`, the read-only database UI at `/db/`)
 
-One-shot setup container, expected state `Exited (0)`:
+One-shot setup containers, expected state `Exited (0)`:
 
 - `postgres-roles` creates the warehouse, payment, notification and delivery database roles
+- `db-tester-role` creates the read-only `tester` database login
 
-That is 11 services `Up` and one `Exited (0)`.
+That is 12 services `Up` and two `Exited (0)`.
 
-`Exited (0)` is correct for it. Without `-a`, `docker compose ps` hides it.
+`Exited (0)` is correct for them. Without `-a`, `docker compose ps` hides them.
 
 ## Your Data Is Temporary
 
@@ -368,7 +373,7 @@ docker compose -f lightweight-docker-compose.yml logs -f postgres-roles warehous
 
 ### `port is already allocated`
 
-Another program already uses `8081` or `11434`. A locally installed
+Another program already uses `8081`, `11434` or `15432`. A locally installed
 Ollama on `11434` is the most common case. Stop it, or find the owner:
 
 ```bash
@@ -376,6 +381,12 @@ lsof -i :11434
 ```
 
 On Windows: `netstat -ano | findstr 11434`.
+
+The database port moves with `DB_HOST_PORT`:
+
+```bash
+DB_HOST_PORT=25432 docker compose -f lightweight-docker-compose.yml up -d
+```
 
 ### Login Page Loads But Images Are Missing
 
