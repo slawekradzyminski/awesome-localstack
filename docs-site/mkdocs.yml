@@ -22,8 +22,9 @@ hooks:
   # Pages with `robots: noindex` in their front matter stay out of sitemap.xml.
   - hooks/hidden_pages.py
 
-# Reachable only by URL: kept out of the navigation (and, by their front matter, out of
-# search and the sitemap). The trainer's bug mode answer key (docs/BUG_MODE_PLAN.md).
+# Trainer pages (docs-site/trainer, copied in only for local bug-mode builds, see the
+# Dockerfile): reachable only by URL, kept out of the navigation and, by their front matter,
+# out of search and the sitemap.
 not_in_nav: |
   /t-33f1f1f5/
 
@@ -170,6 +171,7 @@ nav:
       - End-to-end tests of the commerce features: testers/e2e-commerce.md
       - Database for testers: testers/database.md
       - Table reference: testers/database-tables.md
+      - Training stack with planted bugs: testers/bug-mode.md
   - Glossary: glossary.md
   - Reference:
       - reference/index.md

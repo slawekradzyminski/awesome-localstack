@@ -7,6 +7,9 @@ Want to see what the application really stored? [Database for testers](database.
 shows how to connect (pgweb at `/db/`, DBeaver, DataGrip, psql), diagrams of the
 tables and ready-made queries that check totals, stock and cross-service state.
 
+Want to practise on defects that are there on purpose? The [training stack with planted
+bugs](bug-mode.md) starts the same shop locally with about fifty bugs to find.
+
 Test ideas per feature, chosen because each one exercises a real rule in the
 code. Every scenario names the expected result so it can become an automated
 check. Use the lightweight profile unless a scenario says otherwise.

@@ -594,6 +594,23 @@ Client setup step by step, diagrams of the tables and ready-made queries that
 check totals, stock and the state of an order in every service:
 [Database for testers](../docs-site/docs/testers/database.md).
 
+## Practise On Planted Bugs
+
+The stack has a second mode for manual-testing practice: the same images with
+about fifty defects planted on purpose, across the shop, checkout, payments,
+the warehouse, deliveries, emails, webhooks and the AI assistant. Start it by
+adding the bug mode overlay:
+
+```bash
+docker compose -f lightweight-docker-compose.yml -f docker-compose.bugs.yml up -d
+```
+
+The shop then shows a **Training mode** badge next to the logo. Run `up -d`
+without the overlay to go back. Bug mode exists only on your laptop; the public
+sites never run it. Nothing in the documentation says which bugs are planted:
+finding them is the exercise. Details:
+[Training stack with planted bugs](../docs-site/docs/testers/bug-mode.md).
+
 ## Fault Injection (Chaos Lab)
 
 To see how the services behave when a link between them breaks, start the same

@@ -1,7 +1,7 @@
 # Bug mode: design and implementation plan
 
-Status: **plan only, nothing implemented.** Implementation starts after the owner approves this
-document (see [Open questions](#11-open-questions-for-the-owner)).
+Status: **approved by the owner on 2026-12-03 and being implemented** in every repository at
+once (all 52 bugs, no MVP cut). The decisions are in [section 11](#11-decisions).
 
 ## 1. Goal and constraints
 
@@ -17,9 +17,11 @@ students can practise test techniques on a realistic shop with defects the train
 - **Local Docker only.** Production (awesome.byst.re, aitesters.byst.re) and the compatibility
   stack that gates the l20 course suite never run with bugs.
 - **Bugs stay hidden.** They are in the code (all repositories are public), but not in this
-  plan and not in the wiki's navigation or search. The trainer's answer key is a wiki page that
-  is reachable only by its URL, which the owner hands to trainers. Agents with repository access
-  can still find it; that is accepted.
+  plan and not in the wiki. The trainer's answer key is built only into the wiki of a local
+  bug-mode stack, as an unlisted page reachable by its URL; the production wiki never has it.
+  Agents with repository access can still find it; that is accepted. The public wiki does say
+  that a bugged version exists and how to start it locally
+  ([Training stack with planted bugs](../docs-site/docs/testers/bug-mode.md)).
 - **Visible mode.** The frontend shows a "Training mode" badge and every service logs one
   `WARN` line at start-up, so nobody has to investigate which mode a stack is in.
 - **The existing course bugs are not part of bug mode.** The ai-testers-api bugs (l15–l20 bug
@@ -254,8 +256,12 @@ Why an overlay rather than `APP_BUG_MODE: ${APP_BUG_MODE:-false}` passthrough in
 
 Switching modes is `up -d` with or without the overlay; Compose recreates only the app services.
 The databases are shared between modes, so data created in one mode is visible in the other.
-Documentation for students: a short "Bug mode" section in `docs/STUDENT_GUIDE.md` and on the wiki's
-"Running locally" page that says how to start it and that bugs are planted, never which ones.
+The overlay also builds the wiki with the trainer pages (`TRAINER_PAGES=true`, its own image tag
+`awesome-localstack/docs:bugs`), so the answer key exists only in a local bug-mode stack.
+
+Documentation for students: the wiki page "Training stack with planted bugs" (For testers), a
+pointer on "Running locally", and a section in `docs/STUDENT_GUIDE.md`. They say how to start it
+and that bugs are planted, never which ones.
 
 ## 8. Bug catalogue (summary only)
 
@@ -265,16 +271,16 @@ expected behaviour. Bugs that would mask each other (two bugs on the same field 
 amount) were dropped while choosing. The full catalogue is the trainer's answer key; it is not
 in this document or the wiki navigation.
 
-| Component | Bugs | MVP |
-|-----------|-----:|----:|
-| backend-rs | 16 | 8 |
-| frontend | 11 | 5 |
-| warehouse-service-rs | 7 | 4 |
-| payment-service-rs | 6 | 3 |
-| notification-service-rs | 4 | 0 |
-| delivery-service-rs (incl. micro-frontend) | 5 | 0 |
-| llm-service-rs | 3 | 0 |
-| **Total** | **52** | **20** |
+| Component | Bugs |
+|-----------|-----:|
+| backend-rs | 16 |
+| frontend | 11 |
+| warehouse-service-rs | 7 |
+| payment-service-rs | 6 |
+| notification-service-rs | 4 |
+| delivery-service-rs (incl. micro-frontend) | 5 |
+| llm-service-rs | 3 |
+| **Total** | **52** |
 
 Techniques covered: boundary values (11), data consistency across the order flow (8), state
 transitions (7), equivalence classes (7), sorting, filtering and pagination (6), rounding and
@@ -285,32 +291,31 @@ or the effects of the order flow (stock, refunds, deliveries).
 
 ### The answer key page
 
-- Source: `docs-site/docs/<hidden-path>/index.md` (the path is in the repository, as accepted).
-- In `mkdocs.yml`: listed under `not_in_nav`, so the strict build accepts a page outside the nav.
-- Front matter `search: exclude: true` (Material), so it is not in the search index.
-- A `noindex, nofollow` robots meta (front matter `robots`, rendered by `docs-site/overrides/main.html`),
-  and `docs-site/hooks/hidden_pages.py` removes such pages from `sitemap.xml`.
-- No page links to it. The owner gives the URL to trainers.
+- Source: `docs-site/trainer/<hidden-path>/index.md`, outside the wiki's `docs/` directory.
+- The wiki image copies it in only with the build argument `TRAINER_PAGES=true`, which only
+  `docker-compose.bugs.yml` sets. The production wiki (built from `docker-compose.server.yml`)
+  never contains it; the contract script and CI check that.
+- In the bug-mode wiki it is listed under `not_in_nav`, excluded from search (front matter),
+  marked `noindex, nofollow` (`docs-site/overrides/main.html`) and removed from `sitemap.xml`
+  (`docs-site/hooks/hidden_pages.py`). No page links to it.
 
-## 9. Phasing and effort
+## 9. Delivery plan
 
-Estimates are for one developer who knows the repositories, including unit tests and review.
+The owner chose to go straight to the finished product: all 52 bugs in one release of every
+repository, no MVP phase.
 
-| Phase | Scope | Effort |
-|-------|-------|--------|
-| **0. Switch and guards** | `bugs.rs`, switch, production marker check and `WARN` in six Rust services; frontend `config.js`, `isBugMode`, badge; micro-frontend flag; `APP_DEPLOYMENT` in `docker-compose.server.yml`; overlay; contract script and CI step; hidden wiki page skeleton | 3 days |
-| **1. MVP: 20 bugs** | the core shopping and order flow: backend, frontend, warehouse, payment (counts in section 8) | 4 days |
-| **1. Release** | backend-rs, frontend, warehouse, payment through the release train; e2e suite and l20 gate with bugs off; one manual walkthrough of all 20 with the overlay | 1.5 days |
-| **2. The other 32** | remaining backend, frontend, warehouse and payment bugs; notification, delivery (with micro-frontend) and llm bugs | 6 days |
-| **2. Release** | the remaining images; full walkthrough; answer key complete | 1.5 days |
+1. **One PR per repository** (backend-rs, vite-react-frontend, warehouse-, payment-,
+   notification-, delivery- and llm-service-rs): switch, guard, `WARN`, `bugs.rs` / `bugOn`, all
+   of that repository's bugs with their unit tests, a minor version bump. Real defects found
+   while surveying (section 12) are fixed in their own commits of the same PRs.
+2. **awesome-localstack**: the overlay, the production marker, the contract script with its
+   `--live` image checks, CI steps, the trainer wiki build and the student documentation.
+3. **Release**: tag and publish every image, pin them through the release train, run the e2e
+   reference suite and the l20 gate with bug mode off, run every bug of the answer key with
+   bug mode on, then deploy (production gets the new images dormant, plus the marker).
 
-MVP: about **8.5 working days**. Everything: about **16 working days**.
-
-Phase 0 ships first, in its own PRs per repository: planted code never exists in a service whose
-production guard is not released yet.
-
-Optional later: a CI job that starts the lightweight stack with the overlay and checks the `WARN`
-lines and `/config.js`.
+Estimated at about 16 developer-days of work; with agents working on the repositories in
+parallel, the elapsed time is mostly CI, image publishing and the walkthrough.
 
 ## 10. Rejected alternative: separate images built with a Cargo feature
 
@@ -326,18 +331,20 @@ production binaries entirely. That is its real advantage. It loses on everything
 - **The guard is not simpler.** A wrong tag pinned in production is as easy a mistake as a stray
   variable; the runtime flag's start-up refusal catches it wherever the variable came from.
 
-## 11. Open questions for the owner
+## 11. Decisions
 
-1. **Hidden page path.** Is an unlisted wiki page on the production wiki (awesome.byst.re/docs)
-   acceptable, or should the answer key be served only by the local docs container?
-2. **MVP cut.** The MVP is the core shop and order flow (20 bugs). Should the first release
-   include a notification or delivery bug, so every course module has something?
-3. **Authorization.** Two bugs touch access rules (one with the backend still protecting the
-   data). Keep them, or leave authorization out of a manual-testing course?
+Owner, 2026-12-03:
 
-## 12. Side findings (real defects, to fix separately)
+1. **Answer key** only in local builds, never on the production wiki; the production wiki only
+   says that the bugged version exists and how to start it.
+2. **No MVP cut**: all 52 bugs at once.
+3. **Catalogue** approved as proposed, authorization bugs included.
+4. **Badge** in the frontend and a `WARN` line in every service.
 
-Found while reading code for the catalogue; per the quality policy they get fixed, not planted:
+## 12. Side findings (real defects, fixed with this work)
+
+Found while reading code for the catalogue; per the quality policy they are fixed (not planted)
+in the same PRs, in their own commits:
 
 - delivery-service-rs `src/domain.rs` `steps_to_delivery`: after the last failed attempt the next
   step is RETURNING, but the page still shows an estimated delivery.

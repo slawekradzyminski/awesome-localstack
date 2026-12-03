@@ -20,6 +20,8 @@ services:
       - path: .env.runtime
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker,server
       SPRING_PROFILES_INCLUDE: graphql,grpc
       GRPC_HOST: 0.0.0.0
@@ -116,6 +118,8 @@ services:
       - path: .env.warehouse
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=warehouse
       SPRING_DATASOURCE_USERNAME: warehouse
@@ -171,6 +175,8 @@ services:
       - path: .env.aitesters-warehouse
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=warehouse
       SPRING_DATASOURCE_USERNAME: warehouse
@@ -225,6 +231,8 @@ services:
       - path: .env.payment
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=payment
       SPRING_DATASOURCE_USERNAME: payment
@@ -271,6 +279,8 @@ services:
       - path: .env.aitesters-payment
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=payment
       SPRING_DATASOURCE_USERNAME: payment
@@ -318,6 +328,8 @@ services:
       - path: .env.notification
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=notification
       SPRING_DATASOURCE_USERNAME: notification
@@ -369,6 +381,8 @@ services:
       - path: .env.aitesters-notification
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=notification
       SPRING_DATASOURCE_USERNAME: notification
@@ -418,6 +432,8 @@ services:
       - path: .env.llm
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       # The Ollama API behind the gateway. It reads the backend's own settings,
       # so these repeat that backend's values (profile, forwarding, logging,
       # CORS, the Ollama rate limits); LLM_SERVICE_TOKEN comes from the env file.
@@ -458,6 +474,8 @@ services:
       - path: .env.aitesters-llm
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       # The Ollama API behind the gateway. It reads the backend's own settings,
       # so these repeat that backend's values (profile, forwarding, logging,
       # CORS, the Ollama rate limits); LLM_SERVICE_TOKEN comes from the env file.
@@ -505,6 +523,8 @@ services:
       - path: .env.delivery
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       DATABASE_URL: postgres://postgres:5432/testdb
       DATABASE_USERNAME: delivery
       DATABASE_SCHEMA: delivery
@@ -546,6 +566,8 @@ services:
       - path: .env.aitesters-delivery
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       DATABASE_URL: postgres://aitesters-postgres:5432/aitesters
       DATABASE_USERNAME: delivery
       DATABASE_SCHEMA: delivery
@@ -665,6 +687,9 @@ services:
       - my-private-ntwk
   frontend:
     image: slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699
+    environment:
+      # Production marker: the frontend refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
     restart: unless-stopped
     logging: *default-logging
     expose:
@@ -690,6 +715,8 @@ services:
       - path: .env.aitesters
         required: false
     environment:
+      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: aitesters
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters
       SPRING_DATASOURCE_USERNAME: aitesters
@@ -777,6 +804,9 @@ services:
 
   aitesters-frontend:
     image: slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699
+    environment:
+      # Production marker: the frontend refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      APP_DEPLOYMENT: production
     restart: unless-stopped
     logging: *default-logging
     expose:

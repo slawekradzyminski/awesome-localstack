@@ -7,8 +7,8 @@ robots: noindex, nofollow
 # Bug mode: trainer's answer key
 
 !!! warning "For trainers only"
-    This page is not linked from the wiki and not in its search. Do not share the URL with
-    students. Bug mode is **planned, not implemented yet**: the design is in the
+    This page exists only in the wiki of a local bug-mode stack. It is not linked from the wiki
+    and not in its search. Do not share the URL with students. The design is in the
     [bug mode plan](../reference/BUG_MODE_PLAN.md). Line numbers refer to the code read on
     2026-12-03 and will move; the function names are the stable reference. The symptoms were
     derived from reading the code; each one is confirmed in the release walkthrough.
@@ -22,66 +22,66 @@ docker compose -f lightweight-docker-compose.yml -f docker-compose.bugs.yml up -
 The header shows "Training mode" and every service logs
 `Bug mode is ON: planted defects are active (training only)`.
 
-**Legend.** *MVP*: in the first release. *Where*: repository and injection point. Repository
+**Legend.** *Where*: repository and injection point. Repository
 names are short: `backend` = backend-rs, `frontend` = vite-react-frontend, `warehouse`,
 `payment`, `notification`, `delivery`, `llm` = the `*-service-rs` repositories.
 
 ## Overview
 
-| ID | MVP | Component | Technique | One-line symptom |
-|----|:---:|-----------|-----------|------------------|
-| B01 | ✓ | backend | boundary | exactly 1000 loyalty points is still BRONZE |
-| B02 | ✓ | backend | boundary | stock equal to the threshold shows "In stock" |
-| B03 | ✓ | backend | boundary | max price filter excludes a product at exactly the max |
-| B04 | ✓ | backend | pagination | search pages skip one product at each boundary |
-| B05 | ✓ | backend | rounding | percentage coupon rounds the discount down |
-| B06 |   | backend | time | coupon expires one hour early |
-| B07 | ✓ | backend | state | DELIVERED order can go back to SHIPPED |
-| B08 | ✓ | backend | consistency | adding a product already in the cart replaces its quantity |
-| B09 |   | backend | equivalence | cart badge counts products, not units |
-| B10 |   | backend | authorization | a customer can open another customer's order |
-| B11 |   | backend | filtering | "PENDING" order filter also shows cancelled orders |
-| B12 |   | backend | equivalence | lower-case gift card code is rejected |
-| B13 | ✓ | backend | consistency | order VAT differs from the checkout preview |
-| B14 |   | backend | sorting | wishlist shows the newest item last |
-| B15 |   | backend | state | password reset link works twice |
-| B16 |   | backend | boundary | four-letter first name rejected at sign-up |
-| B17 | ✓ | frontend | boundary | cart "+" allows stock + 1 |
-| B18 | ✓ | frontend | error handling | failed quantity update keeps the rejected value |
-| B19 | ✓ | frontend | time zone | reservation countdown wrong outside UTC |
-| B20 |   | frontend | rounding | non-USD prices one cent too low |
-| B21 | ✓ | frontend | equivalence | ZIP+4 postcode rejected at checkout |
-| B22 |   | frontend | formatting | "Pay $1029.9" button |
-| B23 |   | frontend | pagination | "Showing 1–12 of 5" |
-| B24 |   | frontend | pagination | admin order filter keeps the old page |
-| B25 |   | frontend | error handling | unknown VAT country reported as an outage |
-| B26 | ✓ | frontend | consistency | product card not refreshed after "Add to cart" |
-| B27 |   | frontend | authorization | customer can open admin pages (data still refused) |
-| B28 | ✓ | warehouse | boundary | buying exactly the remaining stock fails |
-| B29 | ✓ | warehouse | consistency | cancelling restores one unit per product |
-| B30 | ✓ | warehouse | consistency | the same item can be returned twice |
-| B31 |   | warehouse | equivalence | damaged returns go back into stock |
-| B32 | ✓ | warehouse | rounding | return refund ignores the coupon |
-| B33 |   | warehouse | boundary | receiving exactly the outstanding PO quantity fails |
-| B34 |   | warehouse | time | PO expected date uses hours instead of days |
-| B35 | ✓ | payment | boundary | card expiring this month is "expired" |
-| B36 | ✓ | payment | boundary | four-digit CVC rejected |
-| B37 | ✓ | payment | equivalence | insufficient-funds test card succeeds |
-| B38 |   | payment | state | any 3-D Secure code is accepted |
-| B39 |   | payment | state | full refund stays "Partially refunded" |
-| B40 |   | payment | rounding | partial refund drops the cents |
-| B41 |   | notification | state | re-enabled webhook keeps its failures |
-| B42 |   | notification | equivalence | webhook gets events it did not subscribe to |
-| B43 |   | notification | consistency | shipping email swaps carrier and tracking number |
-| B44 |   | notification | sorting | My notifications oldest first |
-| B45 |   | delivery | boundary | courier makes one attempt too many |
-| B46 |   | delivery | state | parcel skips "In transit" |
-| B47 |   | delivery | state | paused courier keeps moving |
-| B48 |   | delivery | consistency | tracking shows the country as the city |
-| B49 |   | delivery | time zone | tracking times labelled UTC are local |
-| B50 |   | llm | equivalence | "in stock" tool lists out-of-stock products |
-| B51 |   | llm | boundary | product tool returns one product fewer than asked |
-| B52 |   | llm | consistency | product snapshot describes the wrong product |
+| ID | Component | Technique | One-line symptom |
+|----|-----------|-----------|------------------|
+| B01 | backend | boundary | exactly 1000 loyalty points is still BRONZE |
+| B02 | backend | boundary | stock equal to the threshold shows "In stock" |
+| B03 | backend | boundary | max price filter excludes a product at exactly the max |
+| B04 | backend | pagination | search pages skip one product at each boundary |
+| B05 | backend | rounding | percentage coupon rounds the discount down |
+| B06 | backend | time | coupon expires one hour early |
+| B07 | backend | state | DELIVERED order can go back to SHIPPED |
+| B08 | backend | consistency | adding a product already in the cart replaces its quantity |
+| B09 | backend | equivalence | cart badge counts products, not units |
+| B10 | backend | authorization | a customer can open another customer's order |
+| B11 | backend | filtering | "PENDING" order filter also shows cancelled orders |
+| B12 | backend | equivalence | lower-case gift card code is rejected |
+| B13 | backend | consistency | order VAT differs from the checkout preview |
+| B14 | backend | sorting | wishlist shows the newest item last |
+| B15 | backend | state | password reset link works twice |
+| B16 | backend | boundary | four-letter first name rejected at sign-up |
+| B17 | frontend | boundary | cart "+" allows stock + 1 |
+| B18 | frontend | error handling | failed quantity update keeps the rejected value |
+| B19 | frontend | time zone | reservation countdown wrong outside UTC |
+| B20 | frontend | rounding | non-USD prices one cent too low |
+| B21 | frontend | equivalence | ZIP+4 postcode rejected at checkout |
+| B22 | frontend | formatting | "Pay $1029.9" button |
+| B23 | frontend | pagination | "Showing 1–12 of 5" |
+| B24 | frontend | pagination | admin order filter keeps the old page |
+| B25 | frontend | error handling | unknown VAT country reported as an outage |
+| B26 | frontend | consistency | product card not refreshed after "Add to cart" |
+| B27 | frontend | authorization | customer can open admin pages (data still refused) |
+| B28 | warehouse | boundary | buying exactly the remaining stock fails |
+| B29 | warehouse | consistency | cancelling restores one unit per product |
+| B30 | warehouse | consistency | the same item can be returned twice |
+| B31 | warehouse | equivalence | damaged returns go back into stock |
+| B32 | warehouse | rounding | return refund ignores the coupon |
+| B33 | warehouse | boundary | receiving exactly the outstanding PO quantity fails |
+| B34 | warehouse | time | PO expected date uses hours instead of days |
+| B35 | payment | boundary | card expiring this month is "expired" |
+| B36 | payment | boundary | four-digit CVC rejected |
+| B37 | payment | equivalence | insufficient-funds test card succeeds |
+| B38 | payment | state | any 3-D Secure code is accepted |
+| B39 | payment | state | full refund stays "Partially refunded" |
+| B40 | payment | rounding | partial refund drops the cents |
+| B41 | notification | state | re-enabled webhook keeps its failures |
+| B42 | notification | equivalence | webhook gets events it did not subscribe to |
+| B43 | notification | consistency | shipping email swaps carrier and tracking number |
+| B44 | notification | sorting | My notifications oldest first |
+| B45 | delivery | boundary | courier makes one attempt too many |
+| B46 | delivery | state | parcel skips "In transit" |
+| B47 | delivery | state | paused courier keeps moving |
+| B48 | delivery | consistency | tracking shows the country as the city |
+| B49 | delivery | time zone | tracking times labelled UTC are local |
+| B50 | llm | equivalence | "in stock" tool lists out-of-stock products |
+| B51 | llm | boundary | product tool returns one product fewer than asked |
+| B52 | llm | consistency | product snapshot describes the wrong product |
 
 **Bugs that meet.** Some bugs touch the same flow; when students report one, the other can
 change what they see:
