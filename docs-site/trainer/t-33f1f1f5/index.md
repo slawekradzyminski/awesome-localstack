@@ -331,7 +331,8 @@ change what they see:
 - **Expected:** "Refunded". **Bug:** "Partially refunded" with the full amount refunded.
 
 ### B40 · Partial refund cents
-- **Where:** `src/refunds.rs` `refund`. Planted: the amount is floored to whole units.
+- **Where:** `src/refunds.rs` `refund`. Planted: a partial refund (less than what is still
+  refundable) is floored to whole units; a full refund is not, so B39 stays visible.
 - **Repro:** pay an order without a coupon; deliver; return one item priced with cents
   (e.g. $12.99); wait about 5 s.
 - **Expected:** $12.99 refunded. **Bug:** $12.00.
@@ -366,6 +367,7 @@ change what they see:
 
 ### B45 · One attempt too many
 - **Where:** `src/domain.rs` `courier_step`. Planted: `attempts < max_attempts` → `<=`.
+  (`APP_BUG_MODE` must be `true`/`false` for this service; the overlay sets `true`.)
 - **Repro:** ship an order; tracking page → "Next attempt fails" → "Advance" until attempt 2
   failed → "Advance" once more.
 - **Expected:** RETURNING after 2 of 2. **Bug:** "Out for delivery again (attempt 3 of 2)".
