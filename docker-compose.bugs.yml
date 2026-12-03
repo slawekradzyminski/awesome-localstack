@@ -1,0 +1,36 @@
+# Opt-in bug mode for manual-testing training (docs/BUG_MODE_PLAN.md): the same images with
+# planted defects switched on. Local only: never part of docker-compose.server.yml,
+# docker-compose.compatibility.yml, Ansible or the gateway (scripts/verify-bug-mode-local-only.sh),
+# and every service refuses to start with it when APP_DEPLOYMENT=production.
+#
+#   docker compose -f lightweight-docker-compose.yml -f docker-compose.bugs.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.bugs.yml up -d
+#
+# Without this file the stack has no planted defects; `up -d` with or without it switches
+# modes (only the app services and the wiki are recreated). The shop shows a "Training mode"
+# badge and every service logs "Bug mode is ON" at start-up.
+x-bug-mode: &bug-mode
+  APP_BUG_MODE: "true"
+
+services:
+  backend:
+    environment: *bug-mode
+  warehouse-service:
+    environment: *bug-mode
+  payment-service:
+    environment: *bug-mode
+  notification-service:
+    environment: *bug-mode
+  delivery-service:
+    environment: *bug-mode
+  llm-service:
+    environment: *bug-mode
+  frontend:
+    environment: *bug-mode
+  # The wiki of this stack also carries the trainer pages (unlisted, reachable by URL only).
+  # A tag of its own, so the plain wiki image is never replaced by this build.
+  docs:
+    image: awesome-localstack/docs:bugs
+    build:
+      args:
+        TRAINER_PAGES: "true"

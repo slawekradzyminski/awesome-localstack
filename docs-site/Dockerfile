@@ -18,8 +18,14 @@ ADD --checksum=sha256:581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35
     /mermaid/mermaid.min.js
 COPY mkdocs.yml ./
 COPY hooks ./hooks
+COPY overrides ./overrides
 COPY docs ./docs
 COPY --from=repo-docs . /repo-docs
+# Trainer pages (bug mode answer key) are built only for local bug-mode stacks
+# (docker-compose.bugs.yml sets TRAINER_PAGES=true); the production wiki never has them.
+ARG TRAINER_PAGES=false
+COPY trainer /trainer
+RUN if [ "$TRAINER_PAGES" = "true" ]; then cp -R /trainer/. docs/; fi; rm -rf /trainer
 RUN mkdir -p docs/assets/javascripts \
     && cp /mermaid/mermaid.min.js docs/assets/javascripts/mermaid.min.js \
     && REPO_DOCS_DIR=/repo-docs mkdocs build --strict --site-dir /out/docs

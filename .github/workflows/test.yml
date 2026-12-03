@@ -112,6 +112,9 @@ jobs:
     - name: Verify database access for testers stays local and read-only
       if: ${{ !cancelled() }}
       run: bash scripts/verify-db-access.sh
+    - name: Verify bug mode stays out of production
+      if: ${{ !cancelled() }}
+      run: bash scripts/verify-bug-mode-local-only.sh
     # The virtual environment holds only the pinned ansible-core; it is tied to
     # the runner's Python, so that version is part of the key. The collections
     # are not pinned and are installed fresh.
@@ -263,6 +266,18 @@ jobs:
     - name: Run database access for testers
       run: bash ./scripts/verify-db-access.sh --live
 
+  # Bug mode (docs/BUG_MODE_PLAN.md): every pinned application image refuses the switch with the
+  # production marker, and the frontend serves its runtime config in both modes.
+  verifyBugMode:
+    needs: changes
+    if: needs.changes.outputs.stack == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@v7.0.1
+    - name: Run the bug mode guard against the pinned images
+      run: bash ./scripts/verify-bug-mode-local-only.sh --live
+
   verifyDocsSite:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -286,6 +301,25 @@ jobs:
         curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/docs/assets/javascripts/mermaid.min.js
         test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/docs/no-such-page/)" = 404
         test "$(curl --silent --output /dev/null --write-out '%{http_code} %header{location}' http://127.0.0.1:8090/docs)" = "301 /docs/"
+        # The production wiki has no trainer pages.
+        test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/docs/t-33f1f1f5/)" = 404
+    # The bug-mode wiki (docker-compose.bugs.yml) carries the unlisted trainer pages: strict build,
+    # reachable by URL, marked noindex, absent from the sitemap and the search index.
+    - name: Build the bug-mode docs image with the trainer pages
+      shell: bash
+      run: |
+        set -Eeuo pipefail
+        docker build --build-context repo-docs=docs --build-arg TRAINER_PAGES=true -t awesome-localstack/docs:bugs docs-site
+        id=$(docker create awesome-localstack/docs:bugs)
+        trap 'docker rm -f "$id" >/dev/null' EXIT
+        docker cp "$id":/usr/share/nginx/html/docs site
+        grep -F '<meta name="robots" content="noindex, nofollow">' site/t-33f1f1f5/index.html >/dev/null
+        if grep -F 't-33f1f1f5' site/sitemap.xml site/search/search_index.json; then
+          echo "trainer pages leak into the sitemap or the search index" >&2; exit 1
+        fi
+        if grep -rlF 't-33f1f1f5' site --include='*.html' | grep -v '^site/t-33f1f1f5/'; then
+          echo "a wiki page links to the trainer pages" >&2; exit 1
+        fi
 
   runDocker-Jenkins:
     needs: changes

@@ -101,6 +101,13 @@ on machines without Docker Model Runner.
 
 `scripts/chaos up lightweight broker tracing` starts the chaos, broker and tracing overlays together.
 
+## Training stack with planted bugs (opt-in, either profile)
+
+`docker compose -f lightweight-docker-compose.yml -f docker-compose.bugs.yml up -d` runs the same
+images with about fifty planted defects switched on, for manual-testing practice; the shop shows a
+"Training mode" badge. Never in production. See
+[Training stack with planted bugs](../testers/bug-mode.md).
+
 ## Demo users
 
 | Username | Password | Role | Where |

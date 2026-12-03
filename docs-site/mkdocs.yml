@@ -19,9 +19,19 @@ hooks:
   # Publishes this repository's docs/*.md as the "Reference" section and rewrites
   # their links to files outside docs/ into GitHub links.
   - hooks/repo_docs.py
+  # Pages with `robots: noindex` in their front matter stay out of sitemap.xml.
+  - hooks/hidden_pages.py
+
+# Trainer pages (docs-site/trainer, copied in only for local bug-mode builds, see the
+# Dockerfile): reachable only by URL, kept out of the navigation and, by their front matter,
+# out of search and the sitemap.
+not_in_nav: |
+  /t-33f1f1f5/
 
 theme:
   name: material
+  # main.html renders a page's `robots` front matter as a robots meta tag.
+  custom_dir: overrides
   # Self-hosted: no Google Fonts request; mermaid is served from this site.
   font: false
   language: en
@@ -161,6 +171,7 @@ nav:
       - End-to-end tests of the commerce features: testers/e2e-commerce.md
       - Database for testers: testers/database.md
       - Table reference: testers/database-tables.md
+      - Training stack with planted bugs: testers/bug-mode.md
   - Glossary: glossary.md
   - Reference:
       - reference/index.md
@@ -184,6 +195,7 @@ nav:
       - Protocol testing lab: reference/PROTOCOL_TESTING_LAB.md
       - Fault-injection lab: reference/FAULT_INJECTION_LAB.md
       - Course compatibility: reference/COURSE_COMPATIBILITY.md
+      - Bug mode plan: reference/BUG_MODE_PLAN.md
       - Ansible: reference/ANSIBLE.md
       - Container releases: reference/CONTAINER_RELEASES.md
       - Production monitoring plan: reference/PRODUCTION_MONITORING_PLAN.md
