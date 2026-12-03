@@ -362,6 +362,7 @@ COMPOSE_OVERLAYS = {
     "docker-compose.broker.yml": ("lightweight-docker-compose.yml",),
     "docker-compose.chaos.yml": ("docker-compose.yml", "lightweight-docker-compose.yml"),
     "docker-compose.tracing.yml": ("docker-compose.yml", "lightweight-docker-compose.yml"),
+    "docker-compose.bugs.yml": ("docker-compose.yml", "lightweight-docker-compose.yml"),
 }
 
 
