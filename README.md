@@ -163,7 +163,7 @@ curl -i -X POST http://localhost:11434/api/generate \
 
 Expected:
 
-- long-running containers are `Up`; the one-shot `postgres-roles` shows `Exited (0)`
+- long-running containers are `Up`; the one-shots `postgres-roles` and `db-tester-role` show `Exited (0)`
 - login page loads
 - Swagger and the five OpenAPI documents (backend, warehouse, payment, notification and delivery) respond with `200`
 - product image responds with `200`

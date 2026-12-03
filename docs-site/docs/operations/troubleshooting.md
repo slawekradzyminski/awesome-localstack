@@ -11,7 +11,7 @@
 | `401` from warehouse/payment with a token that works on the backend | Token signed by a key the service cannot fetch, or an old token after a backend restart (ephemeral key) | Sign in again; check the service can reach `/internal/v1/jwks.json` |
 | Order stays `PENDING` although the payment is `CAPTURED` | Result notification rejected (signature or secret mismatch) or backend down — the outbox retries | payment-service logs; `PAYMENT_WEBHOOK_SECRET` must match on both sides |
 | warehouse-service or payment-service restarts at start | `postgres-roles` failed or the role password differs | `docker compose ... logs postgres-roles` |
-| `port is already allocated` | Another profile (or tool) uses 8081 or 11434 | Stop the other profile first |
+| `port is already allocated` | Another profile (or tool) uses 8081, 11434 or 15432 | Stop the other profile first; move the database port with `DB_HOST_PORT=25432` |
 | Images missing in the shop | Wrong origin; images come from the gateway | Open `http://localhost:8081/images/iphone.png` |
 | Swagger "Try it out" calls the wrong host | `servers[0].url` in `/v3/api-docs` | Use the gateway URL, not the service port |
 | nginx changes not applied | The gateway still runs the old config | `docker compose ... up -d --force-recreate gateway` |
