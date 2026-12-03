@@ -114,6 +114,11 @@ Behind the gateway the services also talk to each other:
 
 ## Start The Profile
 
+On Windows, use Docker Desktop with the WSL2 backend and clone the repository
+inside the WSL2 filesystem. See
+[Windows and WSL2](../docs-site/docs/operations/running-locally.md#windows-and-wsl2)
+for the setup and the known Windows issues.
+
 From the `awesome-localstack` directory run:
 
 ```bash

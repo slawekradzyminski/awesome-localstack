@@ -2,7 +2,45 @@
 
 Requirements: Docker Desktop (or Docker Engine with Compose v2). The full
 profile's real LLM additionally needs Docker Model Runner
-(`docker desktop enable model-runner`).
+(`docker desktop enable model-runner`). On Windows, read
+[Windows and WSL2](#windows-and-wsl2) first.
+
+## Windows and WSL2
+
+All services run in Linux containers, so the stacks run on Docker Desktop for
+Windows with the **WSL2 backend**. The helper tooling is bash and zsh
+(`run-docker-compose.sh`, `scripts/chaos`, everything else in `scripts/`, the
+`Makefile` and `ansible/`), so it needs a Linux shell. Use WSL2 for all of it:
+
+1. Install WSL2 with a distribution such as Ubuntu (`wsl --install`), then
+   Docker Desktop. In **Settings → Resources → WSL integration**, turn on
+   integration for that distribution.
+2. Inside the WSL2 shell, install the tools the docs use:
+   `sudo apt install git jq make zsh python3`.
+3. Clone the repository **inside the WSL2 filesystem** (for example
+   `~/awesome-localstack`), not under `/mnt/c/...`. Bind mounts from the WSL2
+   filesystem are much faster, and Git there checks files out with LF line
+   endings.
+4. Run every command on this page from that WSL2 shell. The URLs open in the
+   Windows browser as usual, because Docker Desktop forwards `localhost`.
+
+Plain `docker compose ... up -d` also works from PowerShell or cmd in a
+Windows clone. Keep `*.sh` files with LF line endings: `.gitattributes` forces
+that, so don't override it with your own Git settings. In PowerShell use
+`curl.exe` instead of `curl`, which can be an alias for `Invoke-WebRequest`.
+
+Known Windows issues:
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `bind: An attempt was made to access a socket in a way forbidden by its access permissions` when the full profile starts `activemq` | Port `61616` is in the Windows dynamic port range, where Hyper-V/WinNAT may reserve blocks. Check with `netsh interface ipv4 show excludedportrange protocol=tcp`. Restarting the NAT service (`net stop winnat` then `net start winnat`, as administrator) usually releases the reservation. The services reach the broker over the Compose network, so the host port only matters for clients you run on Windows. |
+| `port is already allocated` on `11434` | A locally installed Ollama. Find the owner with `netstat -ano \| findstr 11434`. |
+| The full profile's real LLM does not start | Docker Model Runner on Windows depends on your Docker Desktop version and GPU. Use the lightweight profile or add `-f docker-compose.model-mock.yml`. |
+| Clock skew errors (JWT, MFA codes) | See [Troubleshooting](troubleshooting.md). |
+
+The monitoring overlay's cAdvisor and node-exporter report the Docker Desktop
+VM, as on macOS. `docker-compose.server.yml` is the production profile
+(`network_mode: host`) and is for Linux servers only.
 
 ## Lightweight (recommended)
 
