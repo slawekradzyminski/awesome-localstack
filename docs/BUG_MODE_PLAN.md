@@ -350,3 +350,60 @@ in the same PRs, in their own commits:
   step is RETURNING, but the page still shows an estimated delivery.
 - vite-react-frontend `src/components/orders/OrderList.tsx`: a one-item order shows "1 items".
 - vite-react-frontend `src/components/cart/AddToCartButton.tsx` is not used anywhere.
+
+## 13. The e2e reference suite in two modes (proposal, not built)
+
+Owner request (2026-12-03): the reference suite (`awesome-localstack-e2e-tests`) must also prove
+that a stack started with `docker-compose.bugs.yml` really has the planted bugs.
+
+### Design
+
+- **Normal mode stays exactly as today** and must stay green: same jobs, same report on GitHub
+  Pages, bug mode off.
+- **One spec per planted bug**, in a new project `planted` (`tests/planted/`, files named by ID:
+  `b01.spec.ts` … `b52.spec.ts`, titles by ID only). Each spec sets up its data through the API,
+  performs the repro and checks **both** expectations from one source:
+
+  ```ts
+  const tier = await loyaltyTierAfterSpending(1000);
+  expect(tier).toBe(BUG_MODE ? planted : correct);
+  ```
+
+  In normal mode the spec is an ordinary edge-case test of the correct behaviour (extra coverage
+  at exactly the edges the bugs sit on); in bug mode it asserts the exact planted symptom. This is
+  better than `test.fail()`, which would also pass on an unrelated failure (a broken stack or a
+  bad selector).
+- **`BUG_MODE` is read from the stack, not from an environment variable of the runner.** The
+  `stack-health` setup project reads `/config.js` and fails when it disagrees with the job's
+  declared mode (`E2E_MODE=normal|bugs`), so a normal run can never pass against a bugged stack
+  or the other way round.
+- **The normal suite does not run in bug mode.** Many normal tests would fail for planted reasons;
+  marking each as skipped or inverted would duplicate the answer key in hundreds of places. The
+  bug-mode job runs only `stack-health` and `planted`.
+- **Time-zone bugs** (B19, B49) run in a browser context with `timezoneId: 'Europe/Warsaw'`; their
+  correct-behaviour branch holds in every zone.
+- **CI** (`commerce-e2e.yml`): a second matrix group `bugs-1`, `bugs-2` with
+  `COMPOSE_FILE=lightweight-docker-compose.yml:docker-compose.bugs.yml:../ci/fast-timers.compose.yml`
+  and `--project=planted`, on the same triggers (pull requests, main, nightly, manual with
+  `localstack_ref`). The normal jobs also run `planted` (correct branch).
+- **Reports:** the bug-mode jobs upload their HTML report as a short-lived workflow artifact
+  (7 days) and are never merged into the published GitHub Pages report.
+- **Release gate:** before pinning new images, the release train runs both modes (today it runs the
+  normal suite), so a refactor that silently removes a planted bug, or leaks one into off mode,
+  blocks the release.
+- **Which repository triggers it:** the e2e repository, as today, for both modes. The service
+  repositories already prove each bug with unit tests; awesome-localstack changes reach the suite
+  through its nightly run and the release gate. A `repository_dispatch` from awesome-localstack
+  pull requests can come later if needed.
+
+Effort: about half a day for the mode plumbing (setup check, project, CI matrix, report
+separation) and three to four days for the 52 specs.
+
+### Open questions
+
+1. **Public specs.** The suite is public, and the `planted` specs are an executable answer key
+   (as the services' unit tests already are, less readably). Accept that, or keep the `planted`
+   project in a private repository that checks out the public suite? Private Actions minutes were
+   the reason the suite went public, so a private repo would run it locally or with a small budget.
+2. **Normal-mode coverage.** Keep running `planted` in normal mode (recommended: it tests the exact
+   edges), or only in bug mode?
