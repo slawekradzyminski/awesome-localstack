@@ -115,8 +115,17 @@ trap cleanup EXIT
 
 # Through the published port, as a tester's database client would connect.
 host_psql() {
-  docker run --rm --add-host host.docker.internal:host-gateway "$psql_image" \
-    psql "postgresql://$1@host.docker.internal:$DB_HOST_PORT/testdb" -v ON_ERROR_STOP=1 -Atc "$2"
+  local url="postgresql://$1@127.0.0.1:$DB_HOST_PORT/testdb"
+  if command -v psql >/dev/null; then
+    psql "$url" -v ON_ERROR_STOP=1 -Atc "$2"
+  elif [[ "$(uname -s)" == Linux ]]; then
+    # The port listens on the host's 127.0.0.1 only, which a bridged container cannot reach.
+    docker run --rm --network host "$psql_image" psql "$url" -v ON_ERROR_STOP=1 -Atc "$2"
+  else
+    # Docker Desktop forwards host.docker.internal to the host's loopback.
+    docker run --rm "$psql_image" \
+      psql "postgresql://$1@host.docker.internal:$DB_HOST_PORT/testdb" -v ON_ERROR_STOP=1 -Atc "$2"
+  fi
 }
 
 "${compose[@]}" exec -T postgres psql -U postgres -d testdb -v ON_ERROR_STOP=1 -q -c \
