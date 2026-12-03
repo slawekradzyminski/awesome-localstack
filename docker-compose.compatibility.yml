@@ -55,7 +55,7 @@ x-backend: &backend
 x-warehouse: &warehouse
   # The stock owner next to each backend (schema and role `warehouse` in that
   # backend's database), prepared by the matching *-postgres-roles one-shot.
-  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865}
+  image: ${COMPAT_WAREHOUSE_IMAGE:-slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c}
   environment: &warehouse-environment
     SPRING_PROFILES_ACTIVE: docker
     SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=warehouse

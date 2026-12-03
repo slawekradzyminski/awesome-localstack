@@ -206,6 +206,22 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: warehouse-service 1.1.2 — 3 December 2026
+
+Published by `scripts/release-train.py`. TODO: what changes, LocalStack
+changes, upgrade order and rollback.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c` | [PR #7](https://github.com/slawekradzyminski/warehouse-service-rs/pull/7), `d52ea79` | [run](https://github.com/slawekradzyminski/warehouse-service-rs/actions/runs/47073694542) |
+| `slawekradzyminski/backend-rs:1.2.1` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.1.1` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.1.1` | unchanged | unchanged |
+| `slawekradzyminski/llm-service-rs:1.0.1` | unchanged | unchanged |
+| `slawekradzyminski/delivery-service-rs:1.0.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.16.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: backend 1.2.1, warehouse-service 1.1.1, payment-service 1.1.1, notification-service 1.1.1, llm-service 1.0.1 — 3 December 2026
 
 Published by `scripts/release-train.py`. TODO: what changes, LocalStack
@@ -1743,7 +1759,7 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 1.2.1, warehouse-service 1.1.1, payment-service 1.1.1, notification-service 1.1.1, llm-service 1.0.1, released 3 December 2026:
+Release train: warehouse-service 1.1.2, released 3 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
@@ -1751,7 +1767,7 @@ Release train: backend 1.2.1, warehouse-service 1.1.1, payment-service 1.1.1, no
 | Frontend | `slawekradzyminski/frontend:3.16.0@sha256:b8c423471e1cceaf2c2096cfa142bdc3358060771eedfbc79213de872b213699` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
-| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865` |
+| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.1.1@sha256:a17d8782c7ebebacd687c7b7056774b678c3b30b71f9d99ea133081b3f08e330` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.1.1@sha256:d8a1501c64b89a83e3164df386807ef8e621e74448b96f6e68edc939eef7e166` |
 | LLM service | `slawekradzyminski/llm-service-rs:1.0.1@sha256:6cbfdf7aaab1ed9e36fe6b9ef078979a409557f1f5ca490fca67ce6072ef0969` |
