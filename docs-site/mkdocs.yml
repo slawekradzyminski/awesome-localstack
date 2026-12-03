@@ -159,6 +159,8 @@ nav:
   - For testers:
       - testers/index.md
       - End-to-end tests of the commerce features: testers/e2e-commerce.md
+      - Database for testers: testers/database.md
+      - Table reference: testers/database-tables.md
   - Glossary: glossary.md
   - Reference:
       - reference/index.md

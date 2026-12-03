@@ -574,6 +574,10 @@ docker compose -f lightweight-docker-compose.yml exec postgres psql -U postgres 
 
 The data is still temporary (see [Your Data Is Temporary](#your-data-is-temporary)).
 
+Client setup step by step, diagrams of the tables and ready-made queries that
+check totals, stock and the state of an order in every service:
+[Database for testers](../docs-site/docs/testers/database.md).
+
 ## Fault Injection (Chaos Lab)
 
 To see how the services behave when a link between them breaks, start the same

@@ -98,7 +98,7 @@ and `V7` (stock ledger). The services' repositories hold the full lists.
 
 warehouse-, payment- and notification-service keep small connection pools of
 3 connections (delivery-service: 4). The lightweight PostgreSQL runs
-with `max_connections=40` and `shared_buffers=32MB` inside a 256 MiB limit.
+with `max_connections=40` and `shared_buffers=32MB` inside a 384 MiB limit.
 
 ## Data lifetime per environment
 
@@ -109,6 +109,9 @@ with `max_connections=40` and `shared_buffers=32MB` inside a 256 MiB limit.
 | awesome.byst.re | named volume, encrypted daily backups | `make ansible-reset-demo-state` (destructive) |
 | aitesters.byst.re | `aitesters-postgres` volume | nightly `aitesters-reset` timer, or `make ansible-reset-aitesters-state`; both then clear the broker's duplicate-ID cache of `aitesters.commerce.events` |
 
-Database access in the full profile: `localhost:5432`, database `testdb`,
-user and password `postgres`, or
-`docker compose exec postgres psql -U postgres -d testdb`.
+Database access on the local profiles: pgweb at `http://localhost:8081/db/`
+(read-only), or a client on `127.0.0.1:15432` (lightweight) or `localhost:5432`
+(full), database `testdb`, with the read-only `tester` / `tester` or the superuser
+`postgres` / `postgres`. How to connect, diagrams and sample queries:
+[Database for testers](../testers/database.md); every table and column:
+[Table reference](../testers/database-tables.md).

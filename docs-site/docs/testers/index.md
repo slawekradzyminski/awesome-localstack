@@ -3,6 +3,10 @@
 Looking for automated examples? The [reference Playwright suite](e2e-commerce.md) tests every
 commerce feature through the API, the browser and cross-service journeys.
 
+Want to see what the application really stored? [Database for testers](database.md)
+shows how to connect (pgweb at `/db/`, DBeaver, DataGrip, psql), diagrams of the
+tables and ready-made queries that check totals, stock and cross-service state.
+
 Test ideas per feature, chosen because each one exercises a real rule in the
 code. Every scenario names the expected result so it can become an automated
 check. Use the lightweight profile unless a scenario says otherwise.
@@ -46,6 +50,7 @@ check. Use the lightweight profile unless a scenario says otherwise.
     | Swagger UI (backend, warehouse, payment) | [localhost:8081/swagger-ui/index.html](http://localhost:8081/swagger-ui/index.html) |
     | GraphiQL | [localhost:8081/api/v1/graphiql](http://localhost:8081/api/v1/graphiql) |
     | Mailpit inbox (full profile) | [localhost:8025](http://localhost:8025/) |
+    | Database (pgweb, read-only) | [localhost:8081/db/](http://localhost:8081/db/) |
 
 ### API documents
 

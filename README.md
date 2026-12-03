@@ -103,6 +103,8 @@ Database for manual testers ([STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md#look-into-
 - pgweb, a read-only database UI in the browser: `http://localhost:8081/db/`
 - database clients (DBeaver, DataGrip, psql): `127.0.0.1:15432`, database `testdb`,
   `tester` / `tester` (read-only) or `postgres` / `postgres` (`DB_HOST_PORT` moves the port)
+- client setup, table diagrams and sample queries: the wiki's
+  [Database for testers](docs-site/docs/testers/database.md)
 
 Password-login demo users:
 

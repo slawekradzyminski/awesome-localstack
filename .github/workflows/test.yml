@@ -201,6 +201,12 @@ jobs:
         # pgweb, the read-only database UI, through the gateway with every schema migrated.
         curl --fail --silent --show-error http://127.0.0.1:8081/db/api/query \
           --data-urlencode 'query=SELECT count(*) FROM public.products' | grep -F '"rows":[[' >/dev/null
+        # The testers' table reference (wiki) follows the pinned images' migrations. A schema
+        # change only warns, so a release PR is never blocked: regenerate it in a follow-up.
+        if ! python3 scripts/generate-db-tables.py --check > "$RUNNER_TEMP/db-tables.diff"; then
+          cat "$RUNNER_TEMP/db-tables.diff"
+          echo "::warning file=docs-site/docs/testers/database-tables.md::The table reference is stale: run scripts/generate-db-tables.py against a running lightweight stack and commit the page"
+        fi
         curl --fail --silent --show-error --request POST http://127.0.0.1:11434/api/generate \
           --header 'Content-Type: application/json' \
           --data '{"model":"qwen3.5:2b","prompt":"Provide a motivational quote","stream":false}' \
