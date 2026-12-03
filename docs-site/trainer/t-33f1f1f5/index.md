@@ -33,7 +33,7 @@ names are short: `backend` = backend-rs, `frontend` = vite-react-frontend, `ware
 | B01 | backend | boundary | exactly 1000 loyalty points is still BRONZE |
 | B02 | backend | boundary | stock equal to the threshold shows "In stock" |
 | B03 | backend | boundary | max price filter excludes a product at exactly the max |
-| B04 | backend | pagination | search pages skip one product at each boundary |
+| B04 | backend | pagination | search page 2 starts one product late |
 | B05 | backend | rounding | percentage coupon rounds the discount down |
 | B06 | backend | time | coupon expires one hour early |
 | B07 | backend | state | DELIVERED order can go back to SHIPPED |
@@ -118,7 +118,8 @@ change what they see:
   the first.
 - **Repro:** search results over two pages; compare page 1 + page 2 with the full list
   (or `GET /api/v1/products/search?size=2&page=0`, then `page=1`).
-- **Expected:** contiguous pages. **Bug:** one product at each page boundary is never shown.
+- **Expected:** contiguous pages. **Bug:** every page after the first starts one product
+  late, so the first product of page 2 is never shown (later pages only shift).
 
 ### B05 · Percentage coupon rounding
 - **Where:** `src/cart/coupons.rs` `discount`. Planted: round down to cents instead of half-up.
@@ -184,8 +185,8 @@ change what they see:
 - **Expected:** "Invalid password reset token". **Bug:** accepted; Y now works.
 
 ### B16 · Sign-up name length
-- **Where:** `src/users/dto.rs` `Register::bind`. Planted: `size_min(5, …)` with the message
-  still saying 4 (profile edit is unchanged).
+- **Where:** `src/users/dto.rs` `Register::bind`. Planted: `size_min(5, …)` for first and last
+  name with the message still saying 4 (profile edit is unchanged).
 - **Repro:** register with first name "Anna".
 - **Expected:** accepted. **Bug:** "Minimum firstName length: 4 characters", which contradicts
   the input; the client check (minimum 4) let it through.
