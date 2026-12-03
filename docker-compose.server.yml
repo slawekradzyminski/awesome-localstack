@@ -105,7 +105,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865
+    image: slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c
     restart: unless-stopped
     hostname: warehouse-service
     logging: *default-logging
@@ -160,7 +160,7 @@ services:
   aitesters-warehouse-service:
     # The sandbox's own warehouse-service, paired with aitesters-backend and sharing
     # its database (schema warehouse), like warehouse-service on the stable site.
-    image: slawekradzyminski/warehouse-service-rs:1.1.1@sha256:f014b22fe02106027da47568b67d29ca8d834913c1f6c042c236e6f989a52865
+    image: slawekradzyminski/warehouse-service-rs:1.1.2@sha256:b22d5408f95039bf6d22768f0ff88c887f3053b5ad3a4bd2f8ff733d22de7e5c
     restart: unless-stopped
     hostname: aitesters-warehouse-service
     logging: *default-logging
