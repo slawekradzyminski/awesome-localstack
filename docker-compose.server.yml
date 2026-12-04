@@ -8,7 +8,7 @@ x-default-logging: &default-logging
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
+    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
     restart: unless-stopped
     hostname: backend
     logging: *default-logging
@@ -103,7 +103,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
+    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
     restart: unless-stopped
     hostname: warehouse-service
     logging: *default-logging
@@ -153,7 +153,7 @@ services:
   aitesters-warehouse-service:
     # The sandbox's own warehouse-service, paired with aitesters-backend and sharing
     # its database (schema warehouse), like warehouse-service on the stable site.
-    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
+    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
     restart: unless-stopped
     hostname: aitesters-warehouse-service
     logging: *default-logging
@@ -202,7 +202,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
+    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
     restart: unless-stopped
     hostname: payment-service
     logging: *default-logging
@@ -243,7 +243,7 @@ services:
   aitesters-payment-service:
     # The sandbox's own payment-service, paired with aitesters-backend and sharing
     # its database (schema payment), like payment-service on the stable site.
-    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
+    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
     restart: unless-stopped
     hostname: aitesters-payment-service
     logging: *default-logging
@@ -284,7 +284,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
+    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
     restart: unless-stopped
     hostname: notification-service
     logging: *default-logging
@@ -335,7 +335,7 @@ services:
     # The sandbox's own notification-service, paired with aitesters-backend and
     # sharing its database (schema notification), like notification-service on the
     # stable site. Same image reference as notification-service.
-    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
+    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
     restart: unless-stopped
     hostname: aitesters-notification-service
     logging: *default-logging
@@ -470,7 +470,7 @@ services:
     # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
     # its own commerce event queue and moves it with a simulated courier; it never
     # writes to the backend.
-    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
+    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
     restart: unless-stopped
     hostname: delivery-service
     logging: *default-logging
@@ -507,7 +507,7 @@ services:
   aitesters-delivery-service:
     # The sandbox's own delivery-service, paired with aitesters-backend and sharing
     # its database (schema delivery). Same image reference as delivery-service.
-    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
+    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
     restart: unless-stopped
     hostname: aitesters-delivery-service
     logging: *default-logging
@@ -652,7 +652,7 @@ services:
       - my-private-ntwk
 
   aitesters-backend:
-    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
+    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
     restart: unless-stopped
     hostname: aitesters-backend
     logging: *default-logging
