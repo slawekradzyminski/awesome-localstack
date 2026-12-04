@@ -9,7 +9,7 @@ PORT="${TOXIPROXY_PORT:-8474}"
 API="http://127.0.0.1:${PORT}"
 SERVICES="warehouse payment notification delivery llm"
 DB_CLIENTS="backend warehouse payment notification delivery"
-BROKER_CLIENTS="backend warehouse payment notification delivery"
+BROKER_CLIENTS="backend notification"
 
 if [ -t 1 ]; then
   BOLD=$'\033[1m'; RED=$'\033[31m'; GREEN=$'\033[32m'; YELLOW=$'\033[33m'; DIM=$'\033[2m'; OFF=$'\033[0m'
@@ -24,9 +24,8 @@ usage() {
   cat <<EOF
 ${BOLD}scripts/chaos${OFF} - break the links between the services on purpose (Toxiproxy)
 
-  scripts/chaos up [full|lightweight] [broker] [tracing]
-                               start the profile with the lab (default: the running profile, else lightweight);
-                               broker adds the Artemis event transport to lightweight (full always has it)
+  scripts/chaos up [full|lightweight] [tracing]
+                               start the profile with the lab (default: the running profile, else lightweight)
   scripts/chaos down           stop the whole stack started with the lab
   scripts/chaos list           scenarios with one-line descriptions
   scripts/chaos status         proxies and active faults
@@ -38,12 +37,13 @@ Examples:
   scripts/chaos backend-slow 5000 payment   payment-service waits 5 s for every backend answer
   scripts/chaos postgres-stall              every service's database connections hang
   scripts/chaos warehouse-down              the backend cannot reach warehouse-service (checkout 503)
-  scripts/chaos broker-down backend         the backend's event relay cannot reach Artemis (broker transport)
+  scripts/chaos broker-down backend         the backend cannot put emails on Artemis (full profile)
   scripts/chaos backend-down llm            llm-service cannot reach the backend (Ollama endpoints fail)
   scripts/chaos heal
 
-Targets: warehouse, payment, notification, delivery, llm (also backend for the postgres-* and broker-* scenarios);
-default all. llm has only the backend link, so it is not a postgres-* or broker-* target.
+Targets: warehouse, payment, notification, delivery, llm (also backend for the postgres-* scenarios);
+default all. llm has only the backend link, so it is not a postgres-* target. The broker-* scenarios
+take backend, notification or all: only they put emails on Artemis (full profile).
 The warehouse-* scenarios take no target: only the backend calls warehouse-service.
 Environment: TOXIPROXY_PORT (default 8474), COMPOSE_PROJECT_NAME, CHAOS_EXTRA_FILES (extra -f files for up).
 Guide: docs-site/docs/reference/FAULT_INJECTION_LAB.md
@@ -67,14 +67,14 @@ ${BOLD}Scenarios${OFF} (value and target are optional; target defaults to all)
                                   (backend 3.22.0+, warehouse-service 1.6.0+)
   warehouse-slow [ms]             every warehouse-service answer to the backend arrives ms later
                                   (default 3000); from 5000 on the backend's read timeout turns it into 503
-  broker-down [target]            the target loses Artemis (broker transport): the backend's relay backs off
-                                  and events wait in the outbox; a consumer's queue fills up (target may be backend)
+  broker-down [target]            the target (backend or notification) cannot put emails on Artemis
+                                  (full profile): they wait in its email outbox and are retried
   broker-slow [ms] [target]       every Artemis answer to the target arrives ms later (default 3000)
   partition-warehouse             warehouse-service loses the backend and its database,
                                   and the backend loses warehouse-service
   partition-payment               payment-service loses the backend and its database
   partition-notification          notification-service loses the backend and its database
-  partition-delivery              delivery-service loses the backend, its database and Artemis
+  partition-delivery              delivery-service loses the backend and its database
   partition-llm                   llm-service loses the backend (its model link stays direct)
   partition-backend               nobody reaches the backend, the backend loses PostgreSQL
                                   and warehouse-service
@@ -119,13 +119,12 @@ running_profile() {
 
 up() {
   require_docker
-  local profile="" tracing=false broker=false arg
+  local profile="" tracing=false arg
   for arg in "$@"; do
     case "$arg" in
       full|lightweight|light) profile="$arg" ;;
-      broker) broker=true ;;
       tracing) tracing=true ;;
-      *) die "unknown option '$arg' for up" "Usage: scripts/chaos up [full|lightweight] [broker] [tracing]" ;;
+      *) die "unknown option '$arg' for up" "Usage: scripts/chaos up [full|lightweight] [tracing]" ;;
     esac
   done
   [ -n "$profile" ] || profile="$(running_profile)"
@@ -134,12 +133,8 @@ up() {
   project="$(project_of "$profile")"
   # Keep overlays that already run in this project.
   running "$project" jaeger && tracing=true
-  # The full profile has the broker already; for lightweight keep a running broker overlay.
-  if [ "$base" = docker-compose.yml ]; then broker=false; else running "$project" activemq && broker=true; fi
 
-  # The broker overlay goes before the lab: the lab re-points SPRING_ARTEMIS_BROKER_URL at Toxiproxy.
   local files=(-f "$base")
-  $broker && files+=(-f docker-compose.broker.yml)
   files+=(-f docker-compose.chaos.yml)
   $tracing && files+=(-f docker-compose.tracing.yml)
   local extra
@@ -175,8 +170,8 @@ up() {
   say ""
   say "App: $(app_url "$project" "${files[@]}")   Toxiproxy API: $API"
   $tracing && say "Jaeger: http://127.0.0.1:${JAEGER_UI_PORT:-16686}"
-  if $broker || [ "$base" = docker-compose.yml ]; then
-    say "Artemis console: http://127.0.0.1:${ARTEMIS_CONSOLE_PORT:-8161}/console   queues: ${BOLD}scripts/broker stat${OFF}"
+  if [ "$base" = docker-compose.yml ]; then
+    say "Artemis console (email queue): http://127.0.0.1:${ARTEMIS_CONSOLE_PORT:-8161}/console"
   fi
   say "Next: ${BOLD}scripts/chaos list${OFF}, then e.g. ${BOLD}scripts/chaos backend-down warehouse${OFF}"
 }
@@ -289,8 +284,8 @@ broker_links() {
   t="$(normalise_target "$1")"
   case "$t" in
     all) for s in $BROKER_CLIENTS; do echo "$s-to-activemq"; done ;;
-    llm) die "llm-service does not use Artemis." "Targets: backend, warehouse, payment, notification, delivery or all." ;;
-    *) echo "$t-to-activemq" ;;
+    backend|notification) echo "$t-to-activemq" ;;
+    *) die "$t does not use Artemis." "Targets: backend, notification or all (they put emails on Artemis)." ;;
   esac
 }
 

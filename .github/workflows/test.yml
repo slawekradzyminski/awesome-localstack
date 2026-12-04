@@ -229,19 +229,6 @@ jobs:
           sleep 2
         done
 
-  verifyEventBroker:
-    needs: changes
-    if: needs.changes.outputs.stack == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-    - uses: actions/checkout@v7.0.1
-    # The broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md) on lightweight +
-    # docker-compose.broker.yml + the chaos overlay: delivery through Artemis,
-    # dead-lettering and redrive, a consumer's backlog, the relay's backlog.
-    - name: Run the lightweight profile with the broker transport
-      run: bash ./scripts/verify-event-broker.sh
-
   # The opt-in docs assistant overlay (ADR 11): every profile combination validates, and
   # keyless the published image answers through the CLI and MCP from its knowledge base.
   verifyDocsRag:

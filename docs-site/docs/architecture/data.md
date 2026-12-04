@@ -107,7 +107,7 @@ with `max_connections=40` and `shared_buffers=32MB` inside a 384 MiB limit.
 | lightweight | tmpfs | every `docker compose ... up` that recreates `postgres` |
 | full | named volume `postgres19-data` (the PostgreSQL 16 volume `postgres-data` of older checkouts is no longer used; remove it with `docker volume rm awesome-full-native_postgres-data`) | `docker compose down -v` |
 | awesome.byst.re | named volume, encrypted daily backups | `make ansible-reset-demo-state` (destructive) |
-| aitesters.byst.re | `aitesters-postgres` volume | nightly `aitesters-reset` timer, or `make ansible-reset-aitesters-state`; both then clear the broker's duplicate-ID cache of `aitesters.commerce.events` |
+| aitesters.byst.re | `aitesters-postgres` volume | nightly `aitesters-reset` timer, or `make ansible-reset-aitesters-state` |
 
 Database access on the local profiles: pgweb at `http://localhost:8081/db/`
 (read-only), or a client on `127.0.0.1:15432` (lightweight) or `localhost:5432`

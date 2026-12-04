@@ -2,7 +2,7 @@ name: awesome-full-native
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
+    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
     restart: always
     expose:
       - "4001"
@@ -45,10 +45,6 @@ services:
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
       NOTIFICATIONS_DELIVERY: feed
       WEBHOOKS_ENABLED: "false"
-      # Broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md): the outbox
-      # relay also publishes every commerce event to Artemis; the feed stays served.
-      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
     models:
       local_llm:
         endpoint_var: DMR_MODEL_ENDPOINT
@@ -67,7 +63,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
+    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
     restart: always
     expose:
       - "4003"
@@ -83,13 +79,7 @@ services:
       WAREHOUSE_SERVICE_TOKEN: ${WAREHOUSE_SERVICE_TOKEN:-local-warehouse-service-token-change-me}
       # Checks the backend's stock-command calls.
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
-      # Broker transport: commerce events from its Artemis queue.
-      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_started
       backend:
         condition: service_healthy
       postgres-roles:
@@ -112,7 +102,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
+    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
     restart: always
     expose:
       - "4004"
@@ -127,13 +117,7 @@ services:
       BACKEND_BASE_URL: http://backend:4001
       PAYMENT_SERVICE_TOKEN: ${PAYMENT_SERVICE_TOKEN:-local-payment-service-token-change-me}
       PAYMENT_WEBHOOK_SECRET: ${PAYMENT_WEBHOOK_SECRET:-local-payment-webhook-secret-change-me}
-      # Broker transport: card refunds from its Artemis queue.
-      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_started
       backend:
         condition: service_healthy
       postgres-roles:
@@ -148,7 +132,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
+    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
     restart: always
     expose:
       - "4005"
@@ -166,9 +150,6 @@ services:
       NOTIFICATION_SERVICE_TOKEN: ${NOTIFICATION_SERVICE_TOKEN:-local-notification-service-token-change-me}
       NOTIFICATION_EMAIL_TRANSPORT: jms
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
-      # Broker transport: commerce events from its Artemis queue.
-      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
     depends_on:
       activemq:
         condition: service_started
@@ -223,7 +204,7 @@ services:
     # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
     # the commerce events and moves it with a simulated courier. It never writes to
     # the backend. Serves its web components at /mfe/delivery/remote.js.
-    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
+    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
     restart: always
     expose:
       - "4006"
@@ -235,17 +216,9 @@ services:
       DATABASE_SCHEMA: delivery
       BACKEND_BASE_URL: http://backend:4001
       DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
-      # Broker transport: commerce events from its Artemis queue.
-      EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      BROKER_URL: amqp://activemq:61616
-      BROKER_USER: admin
-      BROKER_PASSWORD: admin
       # A courier step every 15 s locally (one minute on the server).
       DELIVERY_COURIER_STEP_INTERVAL: PT15S
     depends_on:
-      activemq:
-        condition: service_started
       backend:
         condition: service_healthy
       postgres-roles:
@@ -432,15 +405,14 @@ services:
       ARTEMIS_PASSWORD: admin
       ANONYMOUS_LOGIN: "true"
       EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 512M
-    # The commerce event addresses, queues and dead-letter queues (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md),
-    # applied on top of the instance's broker.xml on every start.
-    command: ["run", "--properties", "/var/lib/artemis-config/commerce-events.properties"]
+    # The broker carries only the email queue; the commerce events reach the services
+    # through the backend's feed (docs-site/docs/reference/EVENT_FEED.md).
+    command: ["run"]
     ports:
       - "61616:61616"
       - "8161:8161"
       - "5672:5672"
     volumes:
-      - ./artemis/commerce-events.properties:/var/lib/artemis-config/commerce-events.properties:ro
       - type: bind
         source: ./security/java/blocked-2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10.certs
         target: /opt/java/openjdk/lib/security/blocked.certs

@@ -160,7 +160,6 @@ nav:
       - Monitoring and alerts: operations/monitoring.md
       - Tracing a request: operations/tracing.md
       - Fault-injection lab: operations/fault-injection.md
-      - Event broker: operations/event-broker.md
       - Docs assistant: operations/docs-rag.md
       - Backups: operations/backups.md
       - Troubleshooting: operations/troubleshooting.md
@@ -185,7 +184,6 @@ nav:
       - Distributed lab contracts: reference/DISTRIBUTED_LAB_CONTRACTS.md
       - Inventory ownership contract: reference/INVENTORY_OWNERSHIP_CONTRACT.md
       - Event feed: reference/EVENT_FEED.md
-      - Event broker transport: reference/EVENT_BROKER_CONTRACT.md
       - Architecture decisions: reference/ARCHITECTURE_DECISIONS.md
       - Docs assistant: reference/DOCS_RAG.md
       - Webhooks: reference/WEBHOOKS.md

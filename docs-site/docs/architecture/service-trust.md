@@ -23,8 +23,8 @@ warehouse-service checks the token against its own `BACKEND_SERVICE_TOKEN` in
 constant time; the Compose files share the development default
 `local-backend-service-token-change-me`, production takes
 `backend_service_token` / `aitesters_backend_service_token` from Ansible Vault.
-Everything else flows the other way: the services poll the backend's event feed
-(or read their own Artemis queue with the broker transport). payment-service
+Everything else flows the other way: the services poll the backend's event
+feed. payment-service
 has no internal API of its own any more.
 
 ## Internal API (`/internal/v1` on the backend)

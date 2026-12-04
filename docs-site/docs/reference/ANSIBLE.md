@@ -300,43 +300,20 @@ export pending messages and retain a backup of the anonymous volume. The first
 convergent deployment creates the new named volume; do not delete the old
 anonymous volume until the Artemis-to-consumer delivery check has passed.
 
-### Commerce event broker
+### Artemis carries only emails
 
-Both sites run the broker transport ([EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md)):
-`awesome.commerce.events` and `aitesters.commerce.events` on the shared Artemis,
-one durable queue and one dead-letter queue per consuming service. The
-topology lives in `artemis/commerce-events.properties`, which `app_copy_paths`
-mirrors to the server and `activemq` loads with
-`artemis run --properties` on every start, on top of the instance's
-`broker.xml` in the `activemq-data` volume (so nothing inside the volume is
-edited for it).
+Commerce events travel through the backend's event feed on both sites
+([EVENT_FEED.md](EVENT_FEED.md),
+[ADR 12](ARCHITECTURE_DECISIONS.md#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails));
+the shared Artemis carries only the `email` queue to the consumer. Only the
+backend (`SPRING_ARTEMIS_*`), the awesome notification-service and the
+consumer get broker credentials.
 
-- When the file changes, `converge.yml` restarts `activemq` and `consumer`
-  (the same task as for changed broker credentials). The services reconnect on
-  their own: the backend's relay retries with backoff and the listeners
-  recover every 5 seconds; nothing is lost, events wait in `domain_events`.
-- warehouse-, payment- and notification-service of both sites and
-  `aitesters-backend` get `SPRING_ARTEMIS_USER` / `SPRING_ARTEMIS_PASSWORD`
-  (`artemis_username` / `artemis_password`, the account the backend already
-  used for the `email` queue) through their env files; delivery-service of
-  both sites gets the same account as `BROKER_USER` / `BROKER_PASSWORD`. No
-  new Vault variable.
-- The first deployment recreates `activemq` (its `command` changes) and starts
-  publishing: migration V27 marks events older than one hour as published, so
-  the relay sends at most the last hour once, and the consumers skip what they
-  already handled through the feed by event id.
-- Rollback to the feed without a new image: set `EVENTS_TRANSPORT: feed` on
-  every backend and service of a site and deploy. The consumers resume the
-  feed from their cursors and skip what the broker delivered.
-- Dead letters on the server (`scripts/` is not mirrored there; the broker
-  container holds its own credentials):
-
-  ```bash
-  cd /opt/awesome-localstack
-  docker compose exec activemq bash -c \
-    './bin/artemis queue stat --user "$ARTEMIS_USER" --password "$ARTEMIS_PASSWORD" --maxColumnSize 80' \
-    | grep commerce.events
-  ```
+`converge.yml` deletes the queues and addresses of the retired broker
+transport (`<site>.commerce.events.*`, their `DLQ.` queues and
+`commerce.events.DLA`) from the running broker with the `artemis` CLI; a
+queue that no longer exists is skipped, so the task is safe to repeat. It
+also removes the old `aitesters-broker-dedupe-reset` helper.
 
 ### Verification as part of deploy
 

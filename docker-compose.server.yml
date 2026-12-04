@@ -8,7 +8,7 @@ x-default-logging: &default-logging
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
+    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
     restart: unless-stopped
     hostname: backend
     logging: *default-logging
@@ -66,10 +66,6 @@ services:
       # calls it synchronously for stock commands with BACKEND_SERVICE_TOKEN
       # (from the env file).
       WAREHOUSE_URL: http://warehouse-service:4003
-      # Broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md): the outbox
-      # relay also publishes every commerce event to Artemis; the feed stays served.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
     # No depends_on warehouse-service, on purpose: it needs this backend's JWKS to
     # start and waits for a healthy backend. Until it is up, stock commands
     # answer 503 "Inventory service unavailable".
@@ -107,7 +103,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
+    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
     restart: unless-stopped
     hostname: warehouse-service
     logging: *default-logging
@@ -128,14 +124,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
       BACKEND_BASE_URL: http://backend:4001
-      # Broker transport: commerce events from its own Artemis queue;
-      # broker credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_healthy
       postgres-roles:
         condition: service_completed_successfully
       backend:
@@ -164,7 +153,7 @@ services:
   aitesters-warehouse-service:
     # The sandbox's own warehouse-service, paired with aitesters-backend and sharing
     # its database (schema warehouse), like warehouse-service on the stable site.
-    image: slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2
+    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
     restart: unless-stopped
     hostname: aitesters-warehouse-service
     logging: *default-logging
@@ -185,14 +174,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info
       BACKEND_BASE_URL: http://aitesters-backend:4001
-      # Broker transport: commerce events from its own Artemis queue;
-      # broker credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_healthy
       aitesters-postgres-roles:
         condition: service_completed_successfully
         restart: true
@@ -220,7 +202,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
+    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
     restart: unless-stopped
     hostname: payment-service
     logging: *default-logging
@@ -241,14 +223,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info,prometheus
       BACKEND_BASE_URL: http://backend:4001
-      # Broker transport: commerce events from its own Artemis queue;
-      # broker credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_healthy
       postgres-roles:
         condition: service_completed_successfully
       backend:
@@ -268,7 +243,7 @@ services:
   aitesters-payment-service:
     # The sandbox's own payment-service, paired with aitesters-backend and sharing
     # its database (schema payment), like payment-service on the stable site.
-    image: slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7
+    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
     restart: unless-stopped
     hostname: aitesters-payment-service
     logging: *default-logging
@@ -289,14 +264,7 @@ services:
       LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
       MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE: health,info
       BACKEND_BASE_URL: http://aitesters-backend:4001
-      # Broker transport: commerce events from its own Artemis queue;
-      # broker credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_healthy
       aitesters-postgres-roles:
         condition: service_completed_successfully
         restart: true
@@ -316,7 +284,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
+    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
     restart: unless-stopped
     hostname: notification-service
     logging: *default-logging
@@ -344,9 +312,6 @@ services:
       # delivers them to Mailpit.
       NOTIFICATION_EMAIL_TRANSPORT: jms
       SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
-      # Broker transport: commerce events from its own queue.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
     depends_on:
       postgres-roles:
         condition: service_completed_successfully
@@ -370,7 +335,7 @@ services:
     # The sandbox's own notification-service, paired with aitesters-backend and
     # sharing its database (schema notification), like notification-service on the
     # stable site. Same image reference as notification-service.
-    image: slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540
+    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
     restart: unless-stopped
     hostname: aitesters-notification-service
     logging: *default-logging
@@ -397,14 +362,7 @@ services:
       # in memory, readable with the protected local outbox
       # (GET /api/v1/local/notifications/outbox, LOCAL_EMAIL_OUTBOX_ACCESS_KEY).
       NOTIFICATION_EMAIL_TRANSPORT: local-outbox
-      # Broker transport: commerce events from its own
-      # queue; emails stay in the local outbox. Broker credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     depends_on:
-      activemq:
-        condition: service_healthy
       aitesters-postgres-roles:
         condition: service_completed_successfully
         restart: true
@@ -512,14 +470,13 @@ services:
     # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
     # its own commerce event queue and moves it with a simulated courier; it never
     # writes to the backend.
-    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
+    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
     restart: unless-stopped
     hostname: delivery-service
     logging: *default-logging
     env_file:
-      # Only DELIVERY_SERVICE_TOKEN, the delivery role's DATABASE_PASSWORD and the
-      # broker credentials (BROKER_USER / BROKER_PASSWORD), rendered by Ansible from
-      # Vault. Access tokens are verified with the backend's JWKS.
+      # Only DELIVERY_SERVICE_TOKEN and the delivery role's DATABASE_PASSWORD,
+      # rendered by Ansible from Vault. Access tokens are verified with the backend's JWKS.
       - path: .env.delivery
         required: false
     environment:
@@ -529,13 +486,8 @@ services:
       DATABASE_USERNAME: delivery
       DATABASE_SCHEMA: delivery
       BACKEND_BASE_URL: http://backend:4001
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: awesome.commerce.events
-      BROKER_URL: amqp://activemq:61616
       LOG_FORMAT: json
     depends_on:
-      activemq:
-        condition: service_healthy
       postgres-roles:
         condition: service_completed_successfully
       backend:
@@ -555,14 +507,13 @@ services:
   aitesters-delivery-service:
     # The sandbox's own delivery-service, paired with aitesters-backend and sharing
     # its database (schema delivery). Same image reference as delivery-service.
-    image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
+    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
     restart: unless-stopped
     hostname: aitesters-delivery-service
     logging: *default-logging
     env_file:
-      # Only DELIVERY_SERVICE_TOKEN, the delivery role's DATABASE_PASSWORD and the
-      # broker credentials (BROKER_USER / BROKER_PASSWORD), rendered by Ansible from
-      # Vault. Access tokens are verified with aitesters-backend's JWKS.
+      # Only DELIVERY_SERVICE_TOKEN and the delivery role's DATABASE_PASSWORD,
+      # rendered by Ansible from Vault. Access tokens are verified with aitesters-backend's JWKS.
       - path: .env.aitesters-delivery
         required: false
     environment:
@@ -572,13 +523,8 @@ services:
       DATABASE_USERNAME: delivery
       DATABASE_SCHEMA: delivery
       BACKEND_BASE_URL: http://aitesters-backend:4001
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
-      BROKER_URL: amqp://activemq:61616
       LOG_FORMAT: json
     depends_on:
-      activemq:
-        condition: service_healthy
       aitesters-postgres-roles:
         condition: service_completed_successfully
         restart: true
@@ -706,7 +652,7 @@ services:
       - my-private-ntwk
 
   aitesters-backend:
-    image: slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9
+    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
     restart: unless-stopped
     hostname: aitesters-backend
     logging: *default-logging
@@ -761,17 +707,10 @@ services:
       # calls it synchronously for stock commands with BACKEND_SERVICE_TOKEN
       # (from the env file).
       WAREHOUSE_URL: http://aitesters-warehouse-service:4003
-      # Broker transport: the sandbox has its own address on the shared
-      # broker, so its events never reach the stable site. Credentials from the env file.
-      EVENTS_TRANSPORT: broker
-      EVENTS_BROKER_ADDRESS: aitesters.commerce.events
-      SPRING_ARTEMIS_BROKER_URL: tcp://activemq:61616
     # No depends_on aitesters-warehouse-service, on purpose: it needs this backend's JWKS to
     # start and waits for a healthy backend. Until it is up, stock commands
     # answer 503 "Inventory service unavailable".
     depends_on:
-      activemq:
-        condition: service_healthy
       aitesters-postgres:
         condition: service_healthy
       ollama-mock:
@@ -936,7 +875,7 @@ services:
         required: false
     environment:
       ANONYMOUS_LOGIN: "false"
-      # Sized for a few thousand ~1 KB events a day (docs-site/docs/reference/PRODUCTION_MONITORING_PLAN.md):
+      # Sized for the email queue (docs-site/docs/reference/PRODUCTION_MONITORING_PLAN.md):
       # past 64 MB of unacknowledged messages Artemis pages to disk instead of growing.
       EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 64M
       MALLOC_ARENA_MAX: "2"
@@ -958,15 +897,13 @@ services:
         -Dhawtio.http.strictTransportSecurity=max-age=31536000;includeSubDomains;preload
         -Djolokia.policyLocation=file:/var/lib/artemis-instance/etc/jolokia-access.xml
         -Dlog4j2.disableJmx=true
-    # The commerce event addresses, queues and dead-letter queues of both sites
-    # (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md), applied on top of the instance's broker.xml on
-    # every start. Ansible restarts the broker when the file changes.
-    command: ["run", "--properties", "/var/lib/artemis-config/commerce-events.properties"]
+    # The broker carries only the email queue; the commerce events reach the services
+    # through the backend's feed (docs-site/docs/reference/EVENT_FEED.md).
+    command: ["run"]
     expose:
       - "61616"
       - "8161"
     volumes:
-      - ./artemis/commerce-events.properties:/var/lib/artemis-config/commerce-events.properties:ro
       - type: bind
         source: ./security/java/blocked-2596bb6dda83c66d96c5a252d7b2ae1f24cc1ae3f1890223b4f3591a8d52bf10.certs
         target: /opt/java/openjdk/lib/security/blocked.certs

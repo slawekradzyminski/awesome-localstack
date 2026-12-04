@@ -59,7 +59,7 @@ ansible-tunnel-kill-mailpit:
 	pkill -f 'ssh .*8025:127.0.0.1:8025' || true
 
 # Fault-injection lab (docs-site/docs/reference/FAULT_INJECTION_LAB.md). PROFILE: lightweight (default
-# when nothing runs) or full; WITH: extra overlays, e.g. WITH="tracing broker".
+# when nothing runs) or full; WITH: extra overlays, e.g. WITH="tracing monitoring".
 #   make chaos-up PROFILE=full
 #   make chaos SCENARIO=backend-down TARGET=warehouse
 #   make chaos SCENARIO=backend-slow VALUE=5000 TARGET=payment

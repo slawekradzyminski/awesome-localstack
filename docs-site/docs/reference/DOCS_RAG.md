@@ -73,7 +73,7 @@ Two things work without a key:
 
   ```bash
   lsrag sources                          # repositories and their versions
-  lsrag search EVENTS_TRANSPORT          # best matching files and lines (BM25), with citations
+  lsrag search feed_position             # best matching files and lines (BM25), with citations
   lsrag read awesome-localstack/docs/EVENT_FEED.md
   RAG_MODE=mock lsrag ask "..."          # the best matching lines instead of an answer
   ```

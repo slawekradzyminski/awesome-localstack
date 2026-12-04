@@ -206,6 +206,54 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: backend 1.4.0, warehouse-service 1.3.0, payment-service 1.3.0, notification-service 1.3.0, delivery-service 1.2.0 — 4 December 2026
+
+Published by `scripts/release-train.py`. The event feed is the only commerce
+event transport
+([ADR 12](ARCHITECTURE_DECISIONS.md#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails),
+superseding ADR 7); ActiveMQ Artemis carries only the outgoing emails.
+
+- **backend 1.4.0:** the outbox relay to Artemis, `EVENTS_TRANSPORT` and the
+  `events_relay_*` metrics are gone. No migration; `domain_events.published_at`
+  stays, unused. Emails over Artemis are unchanged.
+- **warehouse-service 1.3.0, payment-service 1.3.0, notification-service
+  1.3.0, delivery-service 1.2.0:** the broker listeners are gone; each service
+  polls the feed. An event a service can never handle is **parked** in its new
+  `parked_events` table (warehouse V8, payment V5, notification V2, delivery
+  sqlx 0002) with the reason, instead of only being logged; outages and bugs
+  still stop the run and retry on the next poll
+  ([EVENT_FEED.md](EVENT_FEED.md#consumer-pattern)). delivery-service's health
+  JSON no longer has `components.broker`.
+- Public REST, GraphQL and gRPC bodies are unchanged.
+
+LocalStack changes: every profile and both production sites on the feed;
+`docker-compose.broker.yml`, `artemis/commerce-events.properties`,
+`scripts/broker` and `scripts/verify-event-broker.sh` removed; the chaos lab
+keeps only the two email links to Artemis and gets parked-event exercises;
+Ansible deletes the retired commerce queues and addresses from the running
+broker and stops passing broker credentials to the event consumers.
+
+Upgrade: all five images in one train with
+`make ansible-deploy-backend-upgrade` (service migrations, pre-deploy backup).
+The consumers resume the feed from their cursors (they kept them while the
+broker delivered) and skip by event id what the broker already handled.
+
+Rollback: re-pin backend-rs 1.3.0, warehouse/payment/notification-service-rs
+1.2.0 and delivery-service-rs 1.1.0. Those images default to the feed and do
+not read `parked_events`, so the extra tables are harmless; the broker
+transport itself is not restored without reverting the LocalStack change.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff` | [PR #13](https://github.com/slawekradzyminski/backend-rs/pull/13), `73c9af0` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/47334604084) |
+| `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` | [PR #9](https://github.com/slawekradzyminski/warehouse-service-rs/pull/9), `213db56` | [run](https://github.com/slawekradzyminski/warehouse-service-rs/actions/runs/47334609442) |
+| `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` | [PR #6](https://github.com/slawekradzyminski/payment-service-rs/pull/6), `907e8ac` | [run](https://github.com/slawekradzyminski/payment-service-rs/actions/runs/47334613529) |
+| `slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5` | [PR #6](https://github.com/slawekradzyminski/notification-service-rs/pull/6), `c262004` | [run](https://github.com/slawekradzyminski/notification-service-rs/actions/runs/47334618496) |
+| `slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c` | [PR #3](https://github.com/slawekradzyminski/delivery-service-rs/pull/3), `224e528` | [run](https://github.com/slawekradzyminski/delivery-service-rs/actions/runs/47334622355) |
+| `slawekradzyminski/llm-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.17.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: backend 1.3.0, warehouse-service 1.2.0, payment-service 1.2.0, notification-service 1.2.0, llm-service 1.1.0, delivery-service 1.1.0, frontend 3.17.0 — 3 December 2026
 
 Published by `scripts/release-train.py`. TODO: what changes, LocalStack
@@ -757,8 +805,9 @@ Published by `scripts/release-train.py` and deployed to awesome.byst.re and
 aitesters.byst.re on 16 November 2026. Commerce events can travel through
 ActiveMQ Artemis next to the HTTP feed: the same events, JSON and ids, chosen
 per stack with `EVENTS_TRANSPORT=feed|broker`
-([EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md),
-[ADR 7](ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed)).
+([ADR 7](ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed);
+retired later, see
+[ADR 12](ARCHITECTURE_DECISIONS.md#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails)).
 
 - **backend 3.23.0:** an outbox relay publishes new `domain_events` rows to
   the site's multicast address every second in one transacted JMS session
@@ -791,7 +840,7 @@ LocalStack changes ([PR #107](https://github.com/slawekradzyminski/awesome-local
 - Lab: Toxiproxy proxies to the broker, scenarios `broker-down`,
   `broker-slow` and `partition-broker`, `scripts/broker`
   (stat, poison, dlq, redrive, purge-dlq), broker exercises in
-  [FAULT_INJECTION_LAB.md](FAULT_INJECTION_LAB.md#broker-transport), the docs-site
+  FAULT_INJECTION_LAB.md, the docs-site
   page *Event broker*, and `scripts/verify-event-broker.sh` in CI.
 - Ansible: `artemis/` is mirrored and the broker restarted when the topology
   changes; every consumer gets `SPRING_ARTEMIS_USER`/`_PASSWORD` from the
@@ -808,8 +857,7 @@ Rollback, in order of preference:
 
 1. Transport only, no image change: set `EVENTS_TRANSPORT: feed` on every
    backend and service of a site and deploy. The consumers resume the feed from
-   their cursors and skip by event id what the broker delivered
-   ([ANSIBLE.md](ANSIBLE.md#commerce-event-broker)).
+   their cursors and skip by event id what the broker delivered.
 2. Images: re-pin backend 3.22.2, warehouse-service 1.6.0, payment-service
    1.3.1 and notification-service 1.0.1 and redeploy. These images ignore
    `EVENTS_TRANSPORT` and poll the feed; backend 3.22.2 tolerates the extra
@@ -1775,19 +1823,19 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 1.3.0, warehouse-service 1.2.0, payment-service 1.2.0, notification-service 1.2.0, llm-service 1.1.0, delivery-service 1.1.0, frontend 3.17.0, released 3 December 2026:
+Release train: backend 1.4.0, warehouse-service 1.3.0, payment-service 1.3.0, notification-service 1.3.0, delivery-service 1.2.0, released 4 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.3.0@sha256:677af800de62e1b364bba2c58cc7bf54bd0454e881e233ca990d966149dd91b9` |
+| Backend | `slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff` |
 | Frontend | `slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
-| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.2.0@sha256:bf74873640090963e0bcaa08b28a4dd8b9e7902b3fd2501f5774048682d8dda2` |
-| Payment service | `slawekradzyminski/payment-service-rs:1.2.0@sha256:702fc48f1ccd1f398cd585205d4dfbec4a261135e5a35232a8d943a2e3094bc7` |
-| Notification service | `slawekradzyminski/notification-service-rs:1.2.0@sha256:e3942038c803a150626c734237dbececd8a5b577451dde511e3b616c23c8d540` |
+| Warehouse service | `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` |
+| Payment service | `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` |
+| Notification service | `slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5` |
 | LLM service | `slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d` |
-| Delivery service | `slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371` |
+| Delivery service | `slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c` |
 
 ## Backend 3.9.1 traffic preview patch
 

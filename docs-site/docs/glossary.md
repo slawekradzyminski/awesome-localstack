@@ -16,9 +16,9 @@
     database, reset every night.
 
 **Artemis**
-:   Apache ActiveMQ Artemis, the message broker carrying emails (queue `email`)
-    and, with the [broker transport](operations/event-broker.md), the commerce
-    events (`awesome.commerce.events`).
+:   Apache ActiveMQ Artemis, the message broker carrying the outgoing
+    emails (queue `email`) to the consumer and Mailpit. Commerce events do not
+    use it; they travel through the [event feed](reference/EVENT_FEED.md).
 
 **Bootstrap admin / catalog**
 :   Production has no demo seed; it creates one admin from Vault values and a

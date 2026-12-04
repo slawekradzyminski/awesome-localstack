@@ -4,8 +4,9 @@ The backend never calls payment-, notification- or delivery-service, and calls
 warehouse-service only for stock commands
 ([ADR 6](ARCHITECTURE_DECISIONS.md#adr-6-warehouse-service-owns-the-stock-ledger)).
 The services learn about commerce events by polling a durable **pull feed** on
-the backend's internal API (or, with the broker transport, from their own
-Artemis queue). Dependencies point one way: warehouse-service → backend,
+the backend's internal API; it is their only event transport
+([ADR 12](ARCHITECTURE_DECISIONS.md#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails)).
+Dependencies point one way: warehouse-service → backend,
 payment-service → backend, notification-service → backend and
 delivery-service → backend. The
 decision is recorded in
@@ -18,9 +19,10 @@ decision is recorded in
 | warehouse-service 1.3.0 | Consumes `order.cancelled` (Flyway V4: cursor and processed events) |
 | backend 3.21.0 | Adds `order.reservation-expired` and the internal `notification.requested`, accepts the `NOTIFICATION` service token, and stores `span_id` (Flyway V24) so every event carries `spanId` |
 | notification-service 1.0.0 | Consumes every webhook-eligible type and `notification.requested` |
-| backend 3.23.0 and the 1.7.0 / 1.4.0 / 1.1.0 services | Optional broker transport: the same events through ActiveMQ Artemis ([EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md)); the feed keeps being served and stays the default |
+| backend 3.23.0 and the 1.7.0 / 1.4.0 / 1.1.0 services | Optional broker transport through ActiveMQ Artemis next to the feed (ADR 7, since retired) |
 | backend-rs 1.0.0 and the `-rs` services | The Rust ports keep the feed, its tables and the broker queues unchanged |
 | backend-rs 1.2.0, delivery-service 1.0.0 | Accepts the `Delivery` service token; delivery-service consumes `order.paid`, `shipment.shipped`, `order.cancelled` and `shipment.delivered` |
+| backend-rs 1.4.0, warehouse/payment/notification-service 1.3.0, delivery-service 1.2.0 | The broker transport is removed; the feed is the only transport. Each consumer parks events it can never handle in its own `parked_events` table |
 
 ## Producer: the backend
 
@@ -166,7 +168,7 @@ see the refund as `refund.booked`.
 
 ## Consumer pattern
 
-warehouse-service, payment-service and notification-service implement the same
+warehouse-, payment-, notification- and delivery-service implement the same
 pattern independently (see
 [ADR 3](ARCHITECTURE_DECISIONS.md#adr-3-outbox-and-feed-consumer-implementations-stay-per-service)):
 
@@ -186,9 +188,23 @@ processed_events (event_id PK, processed_at)
    event concurrently.
 3. Backend unavailable, or a transient database error: the run ends without
    moving the cursor and the next run retries.
-4. A non-transient handler failure (malformed payload, missing `orderId`) is
-   logged with the event id and recorded as processed, so one bad event never
-   blocks the feed.
+4. An event the service can never handle (malformed payload, missing
+   `orderId`, a template that does not exist) is **parked**: copied with the
+   reason into the service's `parked_events` table, recorded as processed
+   and passed, so one bad event never blocks the feed.
+5. Anything else (a bug, an unexpected error) stops the run like an outage:
+   the cursor stays and the next run retries the same event.
+
+```text
+parked_events (id PK, event_id, sequence, type, order_id, data, reason, parked_at)
+```
+
+**Redrive** a parked event once its cause is fixed: delete its row from
+`processed_events` (and from `parked_events`) and move the consumer's
+`event_cursors.last_sequence` back to just before the `sequence` stored in
+`parked_events` (the feed position the consumer saw).
+The next run reads it again; events after it that were already handled are
+skipped by id, so nothing is applied twice.
 
 | Service | Variables | Defaults |
 | --- | --- | --- |

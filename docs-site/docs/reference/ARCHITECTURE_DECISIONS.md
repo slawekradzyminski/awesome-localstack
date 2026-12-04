@@ -2,7 +2,7 @@
 
 Decisions that shape how the backend, warehouse-service, payment-service,
 notification-service, delivery-service and llm-service work together.
-delivery-service and llm-service follow the existing decisions (ADR 1, 4 and 7
+delivery-service and llm-service follow the existing decisions (ADR 1, 4 and 12
 for delivery-service; ADR 9's "Rust is the baseline" for both) and have their
 own contracts ([DELIVERY_SERVICE_CONTRACT.md](DELIVERY_SERVICE_CONTRACT.md),
 [LLM_SERVICE_CONTRACT.md](LLM_SERVICE_CONTRACT.md)). Each record states the context, the decision and what follows
@@ -16,20 +16,21 @@ from it. A superseded decision stays in this file with its status changed.
 | [4](#adr-4-database-per-service-on-one-postgresql-server) | Database per service on one PostgreSQL server | Accepted | backend 3.12.0, warehouse-service 1.0.0 |
 | [5](#adr-5-notifications-move-out-of-the-backend) | Notifications move out of the backend | Accepted | backend 3.21.0, notification-service 1.0.0 |
 | [6](#adr-6-warehouse-service-owns-the-stock-ledger) | warehouse-service owns the stock ledger | Accepted | backend 3.22.0, warehouse-service 1.6.0 |
-| [7](#adr-7-a-broker-transport-next-to-the-event-feed) | A broker transport next to the event feed | Accepted; amends ADR 1 | backend 3.23.0, warehouse-service 1.7.0, payment-service 1.4.0, notification-service 1.1.0 |
+| [7](#adr-7-a-broker-transport-next-to-the-event-feed) | A broker transport next to the event feed | Superseded by ADR 12 | backend 3.23.0, warehouse-service 1.7.0, payment-service 1.4.0, notification-service 1.1.0 |
 | [8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports) | The services and the Ollama mock run Rust ports | Accepted | warehouse-, payment-, notification-service and ollama-mock `-rs` 1.0.0 |
 | [9](#adr-9-the-backend-runs-its-rust-port-rust-is-the-baseline) | The backend runs its Rust port; Rust is the baseline | Accepted | backend-rs 1.0.0 |
 | [10](#adr-10-no-metrics-stack-in-production) | No metrics stack in production | Accepted | December 2026 |
 | [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.3 (opt-in `docker-compose.rag.yml`) |
+| [12](#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails) | The feed is the only event transport; Artemis carries only emails | Accepted; supersedes ADR 7 | backend-rs 1.4.0, warehouse-, payment-, notification-service-rs 1.3.0, delivery-service-rs 1.2.0 |
 
 ## ADR 1: Internal integration via a pull event feed
 
 **Status:** accepted, November 2026 (backend 3.16.0, warehouse-service 1.3.0,
 payment-service 1.1.0). Reversed for stock only by
 [ADR 6](#adr-6-warehouse-service-owns-the-stock-ledger): the backend calls
-warehouse-service for stock commands. Amended by
-[ADR 7](#adr-7-a-broker-transport-next-to-the-event-feed): the same events can
-also travel through Artemis; the feed stays and remains the default.
+warehouse-service for stock commands. ADR 7 let the same events also travel
+through Artemis; [ADR 12](#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails)
+made the feed the only transport again.
 
 ### Context
 
@@ -346,9 +347,11 @@ second writer made every warehouse change a backend change.
 
 ## ADR 7: A broker transport next to the event feed
 
-**Status:** accepted, November 2026 (backend 3.23.0, warehouse-service 1.7.0,
-payment-service 1.4.0, notification-service 1.1.0). Contract:
-[EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md).
+**Status:** superseded by [ADR 12](#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails)
+in December 2026. Accepted in November 2026 (backend 3.23.0, warehouse-service 1.7.0,
+payment-service 1.4.0, notification-service 1.1.0). Its contract page,
+`EVENT_BROKER_CONTRACT.md`, was removed with the transport; it stays in the
+repository's history.
 
 ### Context
 
@@ -402,7 +405,7 @@ lightweight profile about 300–400 MiB only when a student asks for it.
   dead letters someone has to look at (`scripts/broker dlq`), and an Ansible
   check that every queue has its consumer.
 - The fault-injection lab gains `broker-down`, `broker-slow` and
-  `partition-broker`, and the [broker exercises](FAULT_INJECTION_LAB.md#broker-transport).
+  `partition-broker`, and broker exercises.
 
 ## ADR 8: The services and the Ollama mock run Rust ports
 
@@ -653,3 +656,64 @@ Rejected:
   properties and thresholds over the golden dataset, not exact text.
 - **External calls.** The stack gains a service that sends repository content to an external
   API. Credential-looking files are left out of the knowledge base.
+
+## ADR 12: The feed is the only event transport; Artemis carries only emails
+
+**Status:** accepted, December 2026 (backend-rs 1.4.0, warehouse-service-rs,
+payment-service-rs and notification-service-rs 1.3.0, delivery-service-rs 1.2.0).
+Supersedes [ADR 7](#adr-7-a-broker-transport-next-to-the-event-feed).
+
+### Context
+
+ADR 7 added the broker transport for a course on testing distributed systems.
+No part of a course uses it. What stayed was the cost of carrying every
+commerce event two ways:
+
+- every service had a feed poller and a broker listener, two sets of tests and
+  two sets of failure semantics;
+- ordering differed: the feed is ordered by commit, the broker only per order
+  and not during a redelivery;
+- the backend ran an outbox relay, both sites needed a queue topology, broker
+  credentials for every service, dead letters to watch, an Ansible queue check
+  and an aitesters reset hook for Artemis' duplicate-ID cache.
+
+Its one gain in production, about one second instead of up to five between a
+change and its effect, matters to none of the flows (refunds, webhooks, emails,
+deliveries, stock restores). The broker's other advantage, a dead-letter queue
+in place of the feed's "log and skip" for poison events, can live in the
+consumers' own databases.
+
+Artemis itself was first added to the stack to carry emails, as a learning
+exercise, and it keeps that job.
+
+### Decision
+
+- **One transport.** Every consumer reads the backend's feed
+  ([EVENT_FEED.md](EVENT_FEED.md)). The backend's relay, the broker listeners,
+  `EVENTS_TRANSPORT`, the commerce queues and `docker-compose.broker.yml` are
+  removed.
+- **Poison events are parked, not lost.** An event whose own content cannot be
+  handled is written to the consumer's `parked_events` table with its data and
+  the reason, recorded as processed, and passed. A database, backend or
+  unexpected failure stops the run with the cursor unchanged, so the next poll
+  retries it and nothing behind it is lost.
+- **Artemis carries only the `email` queue**, from the backend and
+  notification-service to the consumer, which delivers to Mailpit.
+- The retired queues and addresses are deleted from the production broker by
+  the Ansible converge, which is idempotent.
+
+### Consequences
+
+- An event takes effect within one poll interval (5 s) of its commit, on every
+  profile.
+- To handle a parked event again after a fix, delete its `processed_events` row
+  and move the consumer's cursor back before its `sequence`; events already
+  processed in between are skipped by id.
+- warehouse-, payment- and delivery-service need no broker credentials and no
+  longer depend on Artemis. The lightweight profile, the course stack and
+  production now run the same event path.
+- The fault-injection lab keeps `broker-down`, `broker-slow` and
+  `partition-broker` for the email path (backend and notification-service, full
+  profile).
+- `domain_events.published_at` (V27) stays, since applied migrations never
+  change, but is no longer written.

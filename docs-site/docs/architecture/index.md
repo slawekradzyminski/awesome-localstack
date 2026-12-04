@@ -40,8 +40,8 @@ flowchart TB
 warehouse-service and payment-service also call the backend's internal API
 (order data, fulfilment, payment results), llm-service reads users, prompts and
 products through it, and warehouse-, payment-, notification- and
-delivery-service read the backend's commerce events (from the **event feed**,
-or from their own Artemis queue with the broker transport); apart from the
+delivery-service read the backend's commerce events from the **event feed**;
+apart from the
 stock commands to warehouse-service, the backend never calls them. See [Service integration](#service-integration) below
 and [Service-to-service trust](service-trust.md).
 Every request carries an `X-Request-Id` and a W3C `traceparent` from the
@@ -83,9 +83,6 @@ flowchart TB
 
 Solid arrows are calls made when needed, dotted arrows are polls every 5 s
 (events become visible once their transaction commits, so expect up to 5 s end to end).
-With the [broker transport](../operations/event-broker.md) (full profile and
-production) the same events reach each service through its own Artemis queue
-instead, in about a second.
 The reasons, and why this is not an ActiveMQ topic, are in the
 [architecture decisions](../reference/ARCHITECTURE_DECISIONS.md); the feed
 contract is in [Event feed](../reference/EVENT_FEED.md).

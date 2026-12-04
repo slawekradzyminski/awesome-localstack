@@ -3,9 +3,7 @@
 **notification-service** (port 4005) reacts to commerce events: it sends user
 webhooks and the customer's commerce emails. It never receives a call from the
 backend; it reads the backend's [event feed](../reference/EVENT_FEED.md) every
-5 seconds, or its own Artemis queue with the
-[broker transport](../operations/event-broker.md) (full profile and
-production).
+5 seconds.
 
 ```mermaid
 flowchart LR

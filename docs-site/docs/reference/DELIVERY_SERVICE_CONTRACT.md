@@ -69,18 +69,13 @@ No producer changes. The service reads the existing events:
 | `order.cancelled` | `BOOKED → CANCELLED`; later states are left alone |
 | `shipment.delivered` | Close as `DELIVERED`, or flag a returning delivery |
 
-- **Broker** (full and server profiles, lightweight + `docker-compose.broker.yml`):
-  queue `<site>.commerce.events.delivery-service` with the filter
-  `type IN ('order.paid','order.cancelled','shipment.shipped','shipment.delivered')`
-  and its own `DLQ.<site>.commerce.events.delivery-service`
-  ([topology](EVENT_BROKER_CONTRACT.md#broker-topology)). AMQP 1.0 on the default
-  acceptor, like the other Rust consumers.
-- **Feed** (lightweight profile): `GET /internal/v1/events` every 5 s with its cursor.
+- **Feed** (every profile): `GET /internal/v1/events` every 5 s with its
+  cursor ([EVENT_FEED.md](EVENT_FEED.md)).
 - Each event is applied in one transaction with its id in `processed_events`.
   Events older than `EVENTS_MAX_AGE` (24 h) are recorded without effect.
-- `scripts/broker stat|dlq|redrive|purge-dlq delivery` work as for the other
-  services; there is no `poison delivery`, because every type its queue accepts
-  also reaches notification-service.
+- An event that can never be applied (no id, no order id) is parked in
+  `delivery.parked_events` with the reason and passed; an outage stops the
+  run and the next poll retries it.
 
 ## Public API
 
@@ -121,9 +116,8 @@ delivery-service needs from the backend, without changing any existing contract:
   the destination city);
 - the Swagger UI definition "Delivery service" → `/delivery/v3/api-docs`.
 
-With an older backend delivery-service still books, ships and cancels deliveries from the broker, but
-every authenticated API call answers 503 "Backend unavailable" (the JWKS request is refused) and the
-lightweight profile's feed answers 401.
+With an older backend every authenticated API call answers 503 "Backend unavailable" (the JWKS
+request is refused) and the feed answers 401, so no delivery is booked.
 
 ## Deployment
 

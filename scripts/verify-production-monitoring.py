@@ -116,11 +116,18 @@ def phase_b_compose(server: dict) -> None:
                                           ("notification-service", "backend", "service_healthy"),
                                           ("notification-service", "activemq", "service_healthy"),
                                           ("delivery-service", "backend", "service_healthy"),
-                                          ("delivery-service", "activemq", "service_healthy"),
                                           ("gateway", "aitesters-backend", "service_started"),
                                           ("backend", "activemq", "service_started")):
         require(condition(services, service, dependency) == expected,
                 f"{service} must depend on {dependency} with {expected}")
+    # Commerce events travel only through the backend's feed (ADR 12): the event consumers
+    # and aitesters-backend (local email outbox) do not wait for the broker.
+    for service in ("warehouse-service", "payment-service", "delivery-service",
+                    "aitesters-warehouse-service", "aitesters-payment-service",
+                    "aitesters-notification-service", "aitesters-delivery-service",
+                    "aitesters-backend"):
+        require(condition(services, service, "activemq") is None,
+                f"{service} must not depend on activemq")
 
 
 

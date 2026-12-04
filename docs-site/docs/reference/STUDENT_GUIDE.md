@@ -108,9 +108,7 @@ Behind the gateway the services also talk to each other:
   delivery-service read the backend's commerce events (order paid,
   cancelled, shipped...) by polling its event feed every 5 seconds. That is
   why refunds, shipment cancellations, webhooks and restored stock appear a
-  few seconds after the change, not at once. The
-  [broker option](#optional-event-broker) carries the same events through
-  ActiveMQ Artemis instead.
+  few seconds after the change, not at once.
 
 ## Start The Profile
 
@@ -512,8 +510,7 @@ currencies and webhooks.
   Without a public receiver, create a built-in inbox, subscribe with its
   `inbox://<token>` URL, send `POST /api/v1/webhooks/{id}/test` and read the
   signed request back through the API. Deliveries arrive up to 5 seconds after the
-  change (they come from the event feed; about one second with the
-  [broker option](#optional-event-broker)). Details: [WEBHOOKS.md](WEBHOOKS.md).
+  change (they come from the event feed). Details: [WEBHOOKS.md](WEBHOOKS.md).
 - **Stock reservations with a time limit:** a new order holds
   its stock until `reservationExpiresAt` (30 minutes); unpaid orders are then
   cancelled with reason `RESERVATION_EXPIRED` and the stock returns. Admins can
@@ -542,26 +539,6 @@ currencies and webhooks.
 
 The pinned images of every profile have all these features (see
 [CONTAINER_RELEASES.md](CONTAINER_RELEASES.md)).
-
-## Optional: Event Broker
-
-By default the services poll the backend's event feed. To see the same events
-travel through a message broker (ActiveMQ Artemis) instead, add the broker
-overlay. It needs about 300–400 MiB more memory and the extra port `8161`:
-
-```bash
-docker compose -f lightweight-docker-compose.yml -f docker-compose.broker.yml up -d
-```
-
-- Artemis console: `http://127.0.0.1:8161/console` (`admin` / `admin`); each
-  service has its own queue and a dead-letter queue for events it failed five
-  times
-- queues from the command line: `scripts/broker stat`
-- webhooks, refunds and restored stock follow a change after about one second
-  instead of up to 5 seconds
-
-Stop it with the same two `-f` files. Details:
-[EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md).
 
 ## Look Into The Database
 
