@@ -20,7 +20,7 @@ from it. A superseded decision stays in this file with its status changed.
 | [8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports) | The services and the Ollama mock run Rust ports | Accepted | warehouse-, payment-, notification-service and ollama-mock `-rs` 1.0.0 |
 | [9](#adr-9-the-backend-runs-its-rust-port-rust-is-the-baseline) | The backend runs its Rust port; Rust is the baseline | Accepted | backend-rs 1.0.0 |
 | [10](#adr-10-no-metrics-stack-in-production) | No metrics stack in production | Accepted | December 2026 |
-| [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.2 (opt-in `docker-compose.rag.yml`) |
+| [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.3 (opt-in `docker-compose.rag.yml`) |
 
 ## ADR 1: Internal integration via a pull event feed
 
@@ -540,7 +540,7 @@ There is no grace period: the fault-injection lab's
 
 ## ADR 11: A local-only documentation assistant
 
-**Status:** accepted, December 2026 (docs-rag-rs 0.2.2, opt-in overlay
+**Status:** accepted, December 2026 (docs-rag-rs 0.2.3, opt-in overlay
 `docker-compose.rag.yml`). Revised the same month: the first build, a PostgreSQL index with our
 own retrieval loop (0.1.0), was replaced by Claude Code over plain files after the evaluation
 below. See [Docs assistant](DOCS_RAG.md) for how to run it.
