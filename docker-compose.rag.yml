@@ -1,4 +1,4 @@
-# Opt-in docs assistant (ADR 11, docs/DOCS_RAG.md): docs-rag answers questions about this
+# Opt-in docs assistant (ADR 11, docs-site/docs/reference/DOCS_RAG.md): docs-rag answers questions about this
 # stack with citations. Claude Code reads a knowledge base baked into the image: every
 # repository of the stack, whole, at the versions the release train pins. Local only: never
 # part of docker-compose.server.yml, Ansible or the gateway (scripts/verify-rag-local-only.sh).

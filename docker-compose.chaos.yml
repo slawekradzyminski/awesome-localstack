@@ -33,7 +33,7 @@
 # stays direct: its upstream differs per profile.
 #
 # The Toxiproxy API is published on 127.0.0.1 only (TOXIPROXY_PORT, default
-# 8474). Docs: docs/FAULT_INJECTION_LAB.md.
+# 8474). Docs: docs-site/docs/reference/FAULT_INJECTION_LAB.md.
 services:
   toxiproxy:
     image: ghcr.io/shopify/toxiproxy:2.13.0@sha256:5d3dae09bc185dcc5ff6cf43abf6062a4a720aff0c4306a471e773acdcd107aa

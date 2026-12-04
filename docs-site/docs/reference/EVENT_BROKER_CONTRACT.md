@@ -34,7 +34,7 @@ it from the console or switch the service to `broker`.
 ## Broker topology
 
 The addresses and queues are declared in
-[`artemis/commerce-events.properties`](../artemis/commerce-events.properties),
+[`artemis/commerce-events.properties`](https://github.com/slawekradzyminski/awesome-localstack/blob/main/artemis/commerce-events.properties),
 loaded with `artemis run --properties`. Declaring them up front matters: a
 message sent to a multicast address with no queue is dropped, so the queues
 must exist before the backend publishes the first event, whatever order the

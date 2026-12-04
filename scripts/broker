@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Broker transport lab helper: look at the commerce event queues in Artemis and
-# exercise redelivery and dead-lettering (docs/EVENT_BROKER_CONTRACT.md).
+# exercise redelivery and dead-lettering (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md).
 # Needs only bash (3.2 is fine) and Docker; runs the Artemis CLI inside the
 # running activemq container. Run `scripts/broker help`.
 set -euo pipefail
@@ -96,7 +96,7 @@ poison_type_of() {
     payment-service) echo card-refund.requested ;;
     notification-service) echo notification.requested ;;
     delivery-service) die "no poison for delivery-service" \
-      "Every type its queue accepts also reaches notification-service; see docs/DELIVERY_SERVICE_CONTRACT.md" ;;
+      "Every type its queue accepts also reaches notification-service; see docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md" ;;
   esac
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Fault-injection lab: one command for Toxiproxy (docker-compose.chaos.yml).
 # Needs only bash (3.2 is fine), curl and Docker. Run `scripts/chaos help`.
-# Full guide: docs/FAULT_INJECTION_LAB.md
+# Full guide: docs-site/docs/reference/FAULT_INJECTION_LAB.md
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -46,7 +46,7 @@ Targets: warehouse, payment, notification, delivery, llm (also backend for the p
 default all. llm has only the backend link, so it is not a postgres-* or broker-* target.
 The warehouse-* scenarios take no target: only the backend calls warehouse-service.
 Environment: TOXIPROXY_PORT (default 8474), COMPOSE_PROJECT_NAME, CHAOS_EXTRA_FILES (extra -f files for up).
-Guide: docs/FAULT_INJECTION_LAB.md
+Guide: docs-site/docs/reference/FAULT_INJECTION_LAB.md
 EOF
 }
 

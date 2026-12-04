@@ -45,7 +45,7 @@ services:
       BACKEND_SERVICE_TOKEN: ${BACKEND_SERVICE_TOKEN:-local-backend-service-token-change-me}
       NOTIFICATIONS_DELIVERY: feed
       WEBHOOKS_ENABLED: "false"
-      # Broker transport (docs/EVENT_BROKER_CONTRACT.md): the outbox
+      # Broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md): the outbox
       # relay also publishes every commerce event to Artemis; the feed stays served.
       EVENTS_TRANSPORT: ${EVENTS_TRANSPORT:-broker}
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
@@ -220,7 +220,7 @@ services:
 
   delivery-service:
     # Last-mile deliveries and the tracking micro-frontend (delivery-service-rs,
-    # docs/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
+    # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
     # the commerce events and moves it with a simulated courier. It never writes to
     # the backend. Serves its web components at /mfe/delivery/remote.js.
     image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
@@ -293,7 +293,7 @@ services:
 
   docs:
     # Documentation wiki (MkDocs) served at /docs/ through the gateway. Built
-    # from docs-site/ with the repository's docs/ as a second build context;
+    # from docs-site/;
     # the gateway starts without it (variable upstream).
     image: awesome-localstack/docs:local
     # Never pulled: the name is local-only, so a registry image of the same
@@ -301,8 +301,6 @@ services:
     pull_policy: build
     build:
       context: ./docs-site
-      additional_contexts:
-        repo-docs: ./docs
     restart: always
     expose:
       - "80"
@@ -434,7 +432,7 @@ services:
       ARTEMIS_PASSWORD: admin
       ANONYMOUS_LOGIN: "true"
       EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 512M
-    # The commerce event addresses, queues and dead-letter queues (docs/EVENT_BROKER_CONTRACT.md),
+    # The commerce event addresses, queues and dead-letter queues (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md),
     # applied on top of the instance's broker.xml on every start.
     command: ["run", "--properties", "/var/lib/artemis-config/commerce-events.properties"]
     ports:

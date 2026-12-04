@@ -204,7 +204,7 @@ services:
 
   delivery-service:
     # Last-mile deliveries and the tracking micro-frontend (delivery-service-rs,
-    # docs/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
+    # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
     # the commerce events and moves it with a simulated courier. It never writes to
     # the backend. Serves its web components at /mfe/delivery/remote.js.
     image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
@@ -371,7 +371,7 @@ services:
 
   docs:
     # Documentation wiki (MkDocs) served at /docs/ through the gateway. Built
-    # from docs-site/ with the repository's docs/ as a second build context;
+    # from docs-site/;
     # the gateway starts without it (variable upstream).
     image: awesome-localstack/docs:local
     # Never pulled: the name is local-only, so a registry image of the same
@@ -379,8 +379,6 @@ services:
     pull_policy: build
     build:
       context: ./docs-site
-      additional_contexts:
-        repo-docs: ./docs
     restart: unless-stopped
     expose:
       - "80"

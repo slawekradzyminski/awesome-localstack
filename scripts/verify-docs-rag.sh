@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The opt-in docs assistant overlay (ADR 11, docs/DOCS_RAG.md) against the published image,
+# The opt-in docs assistant overlay (ADR 11, docs-site/docs/reference/DOCS_RAG.md) against the published image,
 # keyless: every profile combination with docker-compose.rag.yml validates; `up` leaves
 # docs-rag out; `docker compose run docs-rag` lists the knowledge base, searches it, answers in
 # mock mode, speaks MCP over stdio, and without a key names ANTHROPIC_API_KEY.

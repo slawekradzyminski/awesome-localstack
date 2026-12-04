@@ -23,7 +23,7 @@ students can practise test techniques on a realistic shop with defects the train
   bug-mode stack, as an unlisted page reachable by its URL; the production wiki never has it.
   Agents with repository access can still find it; that is accepted. The public wiki does say
   that a bugged version exists and how to start it locally
-  ([Training stack with planted bugs](../docs-site/docs/testers/bug-mode.md)).
+  ([Training stack with planted bugs](../testers/bug-mode.md)).
 - **Visible mode.** The frontend shows a "Training mode" badge and every service logs one
   `WARN` line at start-up, so nobody has to investigate which mode a stack is in.
 - **The existing course bugs are not part of bug mode.** The ai-testers-api bugs (l15–l20 bug
@@ -118,7 +118,7 @@ protects against a stray `config.js` even if both layers above failed.
 Each Rust service gets the same small module, `src/bugs.rs`:
 
 ```rust
-/// Planted defects for manual-testing training. Off unless APP_BUG_MODE (docs/BUG_MODE_PLAN.md).
+/// Planted defects for manual-testing training. Off unless APP_BUG_MODE (docs-site/docs/reference/BUG_MODE_PLAN.md).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Bug { /* one variant per planted bug of this service, neutral names: B01, B02, … */ }
 
@@ -229,7 +229,7 @@ React host needs no change.
 **`docker-compose.bugs.yml`**, the "stack with bugs". The base files stay the "stack without bugs".
 
 ```yaml
-# Opt-in bug mode for manual-testing training (docs/BUG_MODE_PLAN.md). Local only: never part
+# Opt-in bug mode for manual-testing training (docs-site/docs/reference/BUG_MODE_PLAN.md). Local only: never part
 # of docker-compose.server.yml, docker-compose.compatibility.yml, Ansible or the gateway
 # (scripts/verify-bug-mode-local-only.sh).
 #
@@ -262,7 +262,7 @@ The overlay also builds the wiki with the trainer pages (`TRAINER_PAGES=true`, i
 `awesome-localstack/docs:bugs`), so the answer key exists only in a local bug-mode stack.
 
 Documentation for students: the wiki page "Training stack with planted bugs" (For testers), a
-pointer on "Running locally", and a section in `docs/STUDENT_GUIDE.md`. They say how to start it
+pointer on "Running locally", and a section in `docs-site/docs/reference/STUDENT_GUIDE.md`. They say how to start it
 and that bugs are planted, never which ones.
 
 ## 8. Bug catalogue (summary only)

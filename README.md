@@ -13,44 +13,44 @@ This README is organized by the three main profiles:
 - full
 - server
 
-For the detailed published-port matrix, see [docs/PROFILE_URLS.md](docs/PROFILE_URLS.md).
+For the detailed published-port matrix, see [docs-site/docs/reference/PROFILE_URLS.md](docs-site/docs/reference/PROFILE_URLS.md).
 
 Every profile also serves a browsable documentation wiki (architecture,
 business flows, operations, test ideas) at `/docs/`, for example
 `http://localhost:8081/docs/` or `https://awesome.byst.re/docs/`. Its sources
-are in [docs-site/](docs-site/); the existing `docs/*.md` files are published
-unchanged in its Reference section.
+are in [docs-site/docs/](docs-site/docs/); the detailed contracts, runbooks and
+release history are its Reference section, [docs-site/docs/reference/](docs-site/docs/reference/).
 
-For classroom or workshop use focused on the lightweight stack, see [docs/STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md).
+For classroom or workshop use focused on the lightweight stack, see [docs-site/docs/reference/STUDENT_GUIDE.md](docs-site/docs/reference/STUDENT_GUIDE.md).
 
 SSO, the mocked Google/GitHub social login and Keycloak (port `8082`) were removed from every profile on 2026-11-12 (backend 3.18.0 and frontend 3.13.0 have no SSO code). Sign in with the application password users below.
 
 For repository-owned image publishing and the first-party compatibility set
-(nine published images), see [docs/CONTAINER_RELEASES.md](docs/CONTAINER_RELEASES.md).
+(nine published images), see [docs-site/docs/reference/CONTAINER_RELEASES.md](docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 For the coupon, review, wishlist, CSV, idempotent checkout and conditional
 update training features, see
-[docs/COMMERCE_FULFILMENT.md](docs/COMMERCE_FULFILMENT.md). Warehouse
+[docs-site/docs/reference/COMMERCE_FULFILMENT.md](docs-site/docs/reference/COMMERCE_FULFILMENT.md). Warehouse
 fulfilment, returns and purchasing are served by `warehouse-service`; its API
 boundary (including shipment tracking) is documented in
-[docs/WAREHOUSE_SERVICE_CONTRACT.md](docs/WAREHOUSE_SERVICE_CONTRACT.md). Card
+[docs-site/docs/reference/WAREHOUSE_SERVICE_CONTRACT.md](docs-site/docs/reference/WAREHOUSE_SERVICE_CONTRACT.md). Card
 payments with simulated test cards are served by `payment-service`; see
-[docs/PAYMENT_SERVICE_CONTRACT.md](docs/PAYMENT_SERVICE_CONTRACT.md) and, for the
-signed payment notifications and user webhooks, [docs/WEBHOOKS.md](docs/WEBHOOKS.md).
+[docs-site/docs/reference/PAYMENT_SERVICE_CONTRACT.md](docs-site/docs/reference/PAYMENT_SERVICE_CONTRACT.md) and, for the
+signed payment notifications and user webhooks, [docs-site/docs/reference/WEBHOOKS.md](docs-site/docs/reference/WEBHOOKS.md).
 User webhooks and the customer's commerce emails are served by
 `notification-service`; see
-[docs/NOTIFICATION_SERVICE_CONTRACT.md](docs/NOTIFICATION_SERVICE_CONTRACT.md).
+[docs-site/docs/reference/NOTIFICATION_SERVICE_CONTRACT.md](docs-site/docs/reference/NOTIFICATION_SERVICE_CONTRACT.md).
 The Ollama chat, generate and tool-calling API (`/api/v1/ollama/*`) is served by
 `llm-service`, split out of the backend with no visible change; see
-[docs/LLM_SERVICE_CONTRACT.md](docs/LLM_SERVICE_CONTRACT.md).
+[docs-site/docs/reference/LLM_SERVICE_CONTRACT.md](docs-site/docs/reference/LLM_SERVICE_CONTRACT.md).
 Last-mile courier deliveries (`/api/v1/deliveries*`) and the delivery tracking
 micro-frontend (web components at `/mfe/delivery/remote.js`, mounted by the
 frontend on `/orders/:id/delivery` and `/deliveries`) are served by
 `delivery-service`; see
-[docs/DELIVERY_SERVICE_CONTRACT.md](docs/DELIVERY_SERVICE_CONTRACT.md).
+[docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md](docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md).
 The distributed-systems lab (stock reservations with a time limit, split
 shipments from several warehouses, fault injection and tracing) is described in
-[docs/DISTRIBUTED_LAB_CONTRACTS.md](docs/DISTRIBUTED_LAB_CONTRACTS.md).
+[docs-site/docs/reference/DISTRIBUTED_LAB_CONTRACTS.md](docs-site/docs/reference/DISTRIBUTED_LAB_CONTRACTS.md).
 
 Each main compose file now has its own fixed Compose project name. That means switching between `lightweight`, `full`, and `server` should no longer produce normal orphan warnings just because the profiles define different services.
 
@@ -98,7 +98,7 @@ Other useful lightweight URLs:
 - image through gateway: `http://localhost:8081/images/iphone.png`
 - mocked LLM generate endpoint: `http://localhost:11434/api/generate`
 
-Database for manual testers ([STUDENT_GUIDE.md](docs/STUDENT_GUIDE.md#look-into-the-database)):
+Database for manual testers ([STUDENT_GUIDE.md](docs-site/docs/reference/STUDENT_GUIDE.md#look-into-the-database)):
 
 - pgweb, a read-only database UI in the browser: `http://localhost:8081/db/`
 - database clients (DBeaver, DataGrip, psql): `127.0.0.1:15432`, database `testdb`,
@@ -412,7 +412,7 @@ scripts/chaos down                   # make chaos-down
 `backend-flaky`, `bandwidth`, `postgres-stall`, `postgres-down`,
 `partition-<service>`). The Toxiproxy API listens on `127.0.0.1:8474`
 (`TOXIPROXY_PORT`). Guide and guided exercises:
-[docs/FAULT_INJECTION_LAB.md](docs/FAULT_INJECTION_LAB.md);
+[docs-site/docs/reference/FAULT_INJECTION_LAB.md](docs-site/docs/reference/FAULT_INJECTION_LAB.md);
 `scripts/verify-chaos-overlay.sh` runs every scenario against the published
 images.
 
@@ -426,8 +426,8 @@ feed (`GET /internal/v1/events`) and, with `EVENTS_TRANSPORT=broker`, through an
 outbox relay to ActiveMQ Artemis, where warehouse-, payment- and
 notification-service each have their own durable queue and dead-letter queue.
 Same events, same JSON; only the transport differs
-([docs/EVENT_BROKER_CONTRACT.md](docs/EVENT_BROKER_CONTRACT.md),
-[ADR 7](docs/ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed)).
+([docs-site/docs/reference/EVENT_BROKER_CONTRACT.md](docs-site/docs/reference/EVENT_BROKER_CONTRACT.md),
+[ADR 7](docs-site/docs/reference/ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed)).
 
 | Stack | Transport |
 | --- | --- |
@@ -444,7 +444,7 @@ scripts/broker poison warehouse          # watch redelivery and the dead-letter 
 ```
 
 The Artemis console is on `http://127.0.0.1:8161/console` (`admin` / `admin`).
-The [broker exercises](docs/FAULT_INJECTION_LAB.md#broker-transport) compare
+The [broker exercises](docs-site/docs/reference/FAULT_INJECTION_LAB.md#broker-transport) compare
 the transports; `scripts/verify-event-broker.sh` checks them against the
 published images.
 
@@ -460,7 +460,7 @@ llm-service: `make tracing-up` / `make tracing-down`, or
 stack with citations, from a knowledge base of every repository at the versions the
 stack runs. Use it from the CLI or as an MCP server. It uses your own Anthropic API
 key from the git-ignored `.env` (`ANTHROPIC_API_KEY=...`). It is never deployed
-([ADR 11](docs/ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-documentation-assistant)).
+([ADR 11](docs-site/docs/reference/ARCHITECTURE_DECISIONS.md#adr-11-a-local-only-documentation-assistant)).
 
 ```bash
 docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml \
@@ -469,7 +469,7 @@ claude mcp add docs-rag -- docker compose -f lightweight-docker-compose.yml \
   -f docker-compose.rag.yml run --rm -T docs-rag
 ```
 
-Guide: [docs/DOCS_RAG.md](docs/DOCS_RAG.md).
+Guide: [docs-site/docs/reference/DOCS_RAG.md](docs-site/docs/reference/DOCS_RAG.md).
 
 ## Server Profile
 
@@ -522,7 +522,7 @@ Other aitesters sandbox URLs:
 - local email outbox: `https://aitesters.byst.re/api/v1/local/email/outbox`
 - image through gateway: `https://aitesters.byst.re/images/iphone.png`
 
-For the long-lived domain and routing architecture, see [docs/PROFILE_URLS.md](docs/PROFILE_URLS.md).
+For the long-lived domain and routing architecture, see [docs-site/docs/reference/PROFILE_URLS.md](docs-site/docs/reference/PROFILE_URLS.md).
 
 Architecture:
 
@@ -652,7 +652,7 @@ Production hardening in this profile:
 - both public training backends use explicitly increased IP-keyed rate-limit
   capacities for repeated parallel API regression suites while retaining the
   original policy windows; per-account MFA and password-forgot limits stay at 20;
-  see `docs/PROFILE_URLS.md` for the per-policy values
+  see `docs-site/docs/reference/PROFILE_URLS.md` for the per-policy values
 - images are served directly by the gateway
 - the aitesters backend and frontend reuse the exact current application images;
   their sandbox behavior comes from runtime configuration, not stale releases
@@ -709,7 +709,7 @@ Expected:
 
 Server operations:
 
-Deployment and server access are managed through Ansible. See [docs/ANSIBLE.md](docs/ANSIBLE.md), [docs/SSH_SERVER.md](docs/SSH_SERVER.md), and [docs/SSH_TUNNELLING.md](docs/SSH_TUNNELLING.md).
+Deployment and server access are managed through Ansible. See [docs-site/docs/reference/ANSIBLE.md](docs-site/docs/reference/ANSIBLE.md), [docs-site/docs/reference/SSH_SERVER.md](docs-site/docs/reference/SSH_SERVER.md), and [docs-site/docs/reference/SSH_TUNNELLING.md](docs-site/docs/reference/SSH_TUNNELLING.md).
 
 Tail backend logs on the server:
 
@@ -744,7 +744,7 @@ Across the main profiles, the gateway serves:
   and the parcels of a split order (`/api/v1/orders/{id}/shipments`)
 - card payment paths (`/api/v1/payments`, `/api/v1/admin/payments`,
   `/api/v1/orders/{id}/payments`) routed to payment-service
-  (see `docs/PROFILE_URLS.md`)
+  (see `docs-site/docs/reference/PROFILE_URLS.md`)
 - user webhooks and inboxes (`/api/v1/webhooks`, `/api/v1/webhook-inboxes`,
   `/api/v1/admin/webhooks`), the commerce email log
   (`/api/v1/notifications/...`) and the local notification outbox
@@ -793,12 +793,12 @@ Across the main profiles, the gateway serves:
 - If images are missing in the app, check the gateway URL first.
 - If nginx config changes do not seem to apply, recreate `gateway`.
 
-For the native gRPC inventory API, see [the gRPC guide](docs/GRPC_INVENTORY.md).
+For the native gRPC inventory API, see [the gRPC guide](docs-site/docs/reference/GRPC_INVENTORY.md).
 The lightweight Compose override publishes it only on host loopback and uses the
 same pinned backend release.
 
 For equivalent REST, GraphQL, and native gRPC inventory exercises, see the
-[protocol testing lab](docs/PROTOCOL_TESTING_LAB.md). For a ready-to-run lightweight
-Docker exercise, use the [gRPC classroom runbook](docs/GRPC_TRAINING_RUNBOOK.md).
+[protocol testing lab](docs-site/docs/reference/PROTOCOL_TESTING_LAB.md). For a ready-to-run lightweight
+Docker exercise, use the [gRPC classroom runbook](docs-site/docs/reference/GRPC_TRAINING_RUNBOOK.md).
 Traffic Monitor shows safe protocol summaries; the lab explains session headers,
 HTTP versus execution status, and correlation IDs.

@@ -4,7 +4,7 @@
 
 Ansible phase 2 moved deployment configuration to:
 
-- [main.yml](../ansible/inventory/group_vars/production/main.yml)
+- [main.yml](https://github.com/slawekradzyminski/awesome-localstack/blob/main/ansible/inventory/group_vars/production/main.yml)
 - `ansible/inventory/group_vars/production/vault.yml.example`
 - local gitignored `ansible/inventory/group_vars/production/vault.yml`
 

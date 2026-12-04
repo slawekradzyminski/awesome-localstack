@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Contract check of the broker transport (docs/EVENT_BROKER_CONTRACT.md).
+# Contract check of the broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md).
 #
 # 1. `docker compose config --quiet` for the broker overlay combinations and the
 #    transport each profile runs (full: broker, lightweight: feed, lightweight +

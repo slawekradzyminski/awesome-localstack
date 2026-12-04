@@ -85,8 +85,8 @@ movement. The GraphQL response has this shape (IDs vary):
 ```
 
 Read stock through REST `GET /api/v1/admin/inventory/{productId}`, the
-[inventory query](../examples/protocols/inventory.graphql) and its
-[variables](../examples/protocols/inventory.variables.json), and native GetStock:
+[inventory query](https://github.com/slawekradzyminski/awesome-localstack/blob/main/examples/protocols/inventory.graphql) and its
+[variables](https://github.com/slawekradzyminski/awesome-localstack/blob/main/examples/protocols/inventory.variables.json), and native GetStock:
 
 ```bash
 grpcurl -plaintext -max-time 5 \
@@ -106,7 +106,7 @@ that a database write was cancelled.
 
 ## Compare failures and privacy
 
-Given a customer JWT, execute the [partial-error query](../examples/protocols/partial-error.graphql)
+Given a customer JWT, execute the [partial-error query](https://github.com/slawekradzyminski/awesome-localstack/blob/main/examples/protocols/partial-error.graphql)
 with a different customer's username. With `Accept: application/json`, expect
 HTTP 200 plus `data.products`, null `data.cart`, and an error whose extension code
 is `FORBIDDEN`. The monitor shows **Partial error · HTTP 200**, in red. Test the

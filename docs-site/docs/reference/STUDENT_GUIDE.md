@@ -116,7 +116,7 @@ Behind the gateway the services also talk to each other:
 
 On Windows, use Docker Desktop with the WSL2 backend and clone the repository
 inside the WSL2 filesystem. See
-[Windows and WSL2](../docs-site/docs/operations/running-locally.md#windows-and-wsl2)
+[Windows and WSL2](../operations/running-locally.md#windows-and-wsl2)
 for the setup and the known Windows issues.
 
 From the `awesome-localstack` directory run:
@@ -592,7 +592,7 @@ The data is still temporary (see [Your Data Is Temporary](#your-data-is-temporar
 
 Client setup step by step, diagrams of the tables and ready-made queries that
 check totals, stock and the state of an order in every service:
-[Database for testers](../docs-site/docs/testers/database.md).
+[Database for testers](../testers/database.md).
 
 ## Practise On Planted Bugs
 
@@ -609,7 +609,7 @@ The shop then shows a **Training mode** badge next to the logo. Run `up -d`
 without the overlay to go back. Bug mode exists only on your laptop; the public
 sites never run it. Nothing in the documentation says which bugs are planted:
 finding them is the exercise. Details:
-[Training stack with planted bugs](../docs-site/docs/testers/bug-mode.md).
+[Training stack with planted bugs](../testers/bug-mode.md).
 
 ## Fault Injection (Chaos Lab)
 

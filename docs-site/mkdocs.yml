@@ -16,9 +16,8 @@ validation:
   anchors: warn
 
 hooks:
-  # Publishes this repository's docs/*.md as the "Reference" section and rewrites
-  # their links to files outside docs/ into GitHub links.
-  - hooks/repo_docs.py
+  # Fails the strict build on Mermaid diagrams that render badly.
+  - hooks/mermaid_checks.py
   # Pages with `robots: noindex` in their front matter stay out of sitemap.xml.
   - hooks/hidden_pages.py
 

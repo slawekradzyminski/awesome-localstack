@@ -2,3 +2,4 @@ site/
 .cache/
 docs/assets/javascripts/mermaid.min.js
 **/__pycache__/
+tests/

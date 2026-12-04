@@ -1,4 +1,4 @@
-# PostgreSQL major upgrade (make ansible-postgres-major-upgrade, docs/ANSIBLE.md).
+# PostgreSQL major upgrade (make ansible-postgres-major-upgrade, docs-site/docs/reference/ANSIBLE.md).
 # The deployed Compose file runs the target major on a new volume; this role
 # moves the data of the running older server into it with a logical dump.
 postgres_major_upgrade_target: 19

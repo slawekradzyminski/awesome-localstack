@@ -1,6 +1,6 @@
 SHELL := /bin/zsh
 
-.PHONY: ansible-galaxy ansible-bootstrap deploy-preflight ansible-deploy ansible-deploy-backend-upgrade ansible-postgres-major-upgrade ansible-verify ansible-cleanup ansible-reset-demo-state ansible-reset-aitesters-state ansible-ping ansible-ssh ansible-edit-vault ansible-tunnel-mailpit ansible-tunnel-kill-mailpit sync-release-images chaos-up chaos chaos-list chaos-status chaos-reset chaos-heal chaos-down tracing-up tracing-down
+.PHONY: ansible-galaxy ansible-bootstrap deploy-preflight ansible-deploy ansible-deploy-backend-upgrade ansible-postgres-major-upgrade ansible-verify ansible-cleanup ansible-reset-demo-state ansible-reset-aitesters-state ansible-ping ansible-ssh ansible-edit-vault ansible-tunnel-mailpit ansible-tunnel-kill-mailpit sync-release-images chaos-up chaos chaos-list chaos-status chaos-reset chaos-heal chaos-down tracing-up tracing-down docs-verify
 
 ANSIBLE_VAULT_FILE := .vault_pass
 
@@ -29,7 +29,7 @@ ansible-deploy: deploy-preflight
 ansible-deploy-backend-upgrade: deploy-preflight
 	cd ansible && ansible-playbook playbooks/deploy.yml --vault-password-file $(ANSIBLE_VAULT_FILE) -e backend_upgrade_quiesce=true
 
-# PostgreSQL major upgrade (docs/ANSIBLE.md): quiesce, dump, restore into the new
+# PostgreSQL major upgrade (docs-site/docs/reference/ANSIBLE.md): quiesce, dump, restore into the new
 # major on its own volume, compare row counts, then the normal deploy.
 ansible-postgres-major-upgrade: deploy-preflight
 	cd ansible && ansible-playbook playbooks/deploy.yml --vault-password-file $(ANSIBLE_VAULT_FILE) -e backend_upgrade_quiesce=true -e postgres_major_upgrade=true
@@ -58,7 +58,7 @@ ansible-tunnel-mailpit:
 ansible-tunnel-kill-mailpit:
 	pkill -f 'ssh .*8025:127.0.0.1:8025' || true
 
-# Fault-injection lab (docs/FAULT_INJECTION_LAB.md). PROFILE: lightweight (default
+# Fault-injection lab (docs-site/docs/reference/FAULT_INJECTION_LAB.md). PROFILE: lightweight (default
 # when nothing runs) or full; WITH: extra overlays, e.g. WITH="tracing broker".
 #   make chaos-up PROFILE=full
 #   make chaos SCENARIO=backend-down TARGET=warehouse
@@ -89,3 +89,8 @@ tracing-up:
 
 tracing-down:
 	@scripts/tracing down $(PROFILE)
+
+# Docs wiki: strict build, route smoke test and every page checked in Chromium
+# (diagrams render, no leftover Markdown). Same script as CI's verifyDocsSite.
+docs-verify:
+	./scripts/verify-docs-site.sh

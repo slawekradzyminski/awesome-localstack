@@ -662,10 +662,10 @@ def main() -> int:
         require(
             docs.get("image") == "awesome-localstack/docs:local"
             and str(build.get("context", "")).rstrip("/").endswith("docs-site")
-            and "repo-docs" in build.get("additional_contexts", {})
+            and "additional_contexts" not in build
             and str(docs.get("mem_limit")) in {"33554432", "32m"},
             f"{profile_name} must build the docs wiki locally from docs-site/ "
-            "(image awesome-localstack/docs:local, repo-docs context, mem_limit 32m)",
+            "(image awesome-localstack/docs:local, no extra build contexts, mem_limit 32m)",
             failures,
         )
         require(
@@ -690,7 +690,7 @@ def main() -> int:
                 failures,
             )
 
-    runbook = (ROOT / "docs" / "CONTAINER_RELEASES.md").read_text()
+    runbook = (ROOT / "docs-site" / "docs" / "reference" / "CONTAINER_RELEASES.md").read_text()
     for service, image in release_images.items():
         if is_pending(image):
             continue  # already reported; the runbook records the digest once it exists

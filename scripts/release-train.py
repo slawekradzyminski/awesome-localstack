@@ -4,7 +4,7 @@
     plan    default-branch version, latest tag and current pin per repository
     tag     create annotated v<version> tags on green default-branch heads
     wait    poll each repository's publish workflow for its tag
-    pin     resolve digests, update every Compose file and docs/CONTAINER_RELEASES.md
+    pin     resolve digests, update every Compose file and docs-site/docs/reference/CONTAINER_RELEASES.md
     verify  Compose configuration and every contract script (--compat: course suite)
     pr      branch, commit, push, open the LocalStack PR, wait for CI (--merge)
     preflight  local pre-deploy checks: server Compose config and the strict docs image build
@@ -13,7 +13,7 @@
 Every subcommand recomputes the release set from GitHub and the Compose files,
 so the steps can be rerun or resumed. --dry-run prints every action that would
 change a repository, a file, GitHub or production, and performs only reads.
-See docs/CONTAINER_RELEASES.md ("Release sequence").
+See docs-site/docs/reference/CONTAINER_RELEASES.md ("Release sequence").
 
 Requires python3 (stdlib only), gh (authenticated), git and docker buildx.
 """
@@ -39,7 +39,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 OWNER = "slawekradzyminski"
 SERVER_COMPOSE = "docker-compose.server.yml"
-RELEASES_DOC = "docs/CONTAINER_RELEASES.md"
+RELEASES_DOC = "docs-site/docs/reference/CONTAINER_RELEASES.md"
 COMPAT_HEADING = "## Current compatibility set"
 PUBLISH_WORKFLOW = "publish-image.yml"
 # Gitignored links the Ansible deploy needs; their presence is checked, never their content.
@@ -57,11 +57,10 @@ CONTRACT_SCRIPTS = (
 )
 MAX_CLOCK_DRIFT_SECONDS = 5
 # The server builds the docs image during the deploy (docker compose build docs:
-# context docs-site/, the repository's docs/ as the `repo-docs` context). Its
+# context docs-site/). Its
 # `mkdocs build --strict` runs here first, so a broken docs tree fails on the
 # laptop instead of on the server.
 DOCS_BUILD_CONTEXT = "docs-site"
-DOCS_REPO_CONTEXT = "docs"
 
 
 @dataclass(frozen=True)
@@ -715,7 +714,7 @@ def preflight_commands() -> list[list[str]]:
     """What the deploy would otherwise discover on the server, after it started changing it."""
     return [
         ["docker", "compose", "-f", SERVER_COMPOSE, "config", "--quiet"],
-        ["docker", "build", "--build-context", f"repo-docs={DOCS_REPO_CONTEXT}", DOCS_BUILD_CONTEXT],
+        ["docker", "build", DOCS_BUILD_CONTEXT],
     ]
 
 

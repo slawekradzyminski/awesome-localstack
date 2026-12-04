@@ -1,4 +1,4 @@
-# Host watchdog (docs/PRODUCTION_MONITORING_PLAN.md, "Lean monitoring"). A
+# Host watchdog (docs-site/docs/reference/PRODUCTION_MONITORING_PLAN.md, "Lean monitoring"). A
 # systemd timer runs the stdlib-only Python script every minute; it keeps no
 # resident process and reports through the owner's Telegram bot and chat.
 watchdog_enabled: true

@@ -48,7 +48,7 @@ jobs:
         stack=true
         jenkins=true
         if [[ -n "$files" ]]; then
-          grep -qvE '^(docs/|docs-site/|[^/]+\.md$)' <<<"$files" || stack=false
+          grep -qvE '^(docs-site/|[^/]+\.md$)' <<<"$files" || stack=false
           grep -qE '^(Dockerfile$|entrypoint\.sh$|docker-compose-jenkins\.yml$|run-docker-compose-jenkins\.sh$|security/java/|\.github/workflows/test\.yml$)' <<<"$files" || jenkins=false
         fi
         printf '%s\n' "$files" | sed 's/^/  /'
@@ -236,7 +236,7 @@ jobs:
     timeout-minutes: 20
     steps:
     - uses: actions/checkout@v7.0.1
-    # The broker transport (docs/EVENT_BROKER_CONTRACT.md) on lightweight +
+    # The broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md) on lightweight +
     # docker-compose.broker.yml + the chaos overlay: delivery through Artemis,
     # dead-lettering and redrive, a consumer's backlog, the relay's backlog.
     - name: Run the lightweight profile with the broker transport
@@ -266,7 +266,7 @@ jobs:
     - name: Run database access for testers
       run: bash ./scripts/verify-db-access.sh --live
 
-  # Bug mode (docs/BUG_MODE_PLAN.md): every pinned application image refuses the switch with the
+  # Bug mode (docs-site/docs/reference/BUG_MODE_PLAN.md): every pinned application image refuses the switch with the
   # production marker, and the frontend serves its runtime config in both modes.
   verifyBugMode:
     needs: changes
@@ -280,36 +280,20 @@ jobs:
 
   verifyDocsSite:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
     - uses: actions/checkout@v7.0.1
     # The image build runs `mkdocs build --strict`: broken links and anchors fail it.
-    - name: Build the docs image in strict mode and smoke-test it
-      shell: bash
-      run: |
-        set -Eeuo pipefail
-        docker build --build-context repo-docs=docs -t awesome-localstack/docs:local docs-site
-        docker run -d --name docs-smoke --memory 32m -p 127.0.0.1:8090:80 awesome-localstack/docs:local
-        trap 'docker logs docs-smoke || true; docker rm -f docs-smoke >/dev/null' EXIT
-        for _ in $(seq 1 30); do
-          curl --fail --silent --output /dev/null http://127.0.0.1:8090/docs/ && break
-          sleep 1
-        done
-        curl --fail --silent --show-error http://127.0.0.1:8090/docs/ | grep -F 'Awesome LocalStack Wiki' >/dev/null
-        curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/docs/flows/payments/
-        curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/docs/reference/ANSIBLE/
-        curl --fail --silent --show-error --output /dev/null http://127.0.0.1:8090/docs/assets/javascripts/mermaid.min.js
-        test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/docs/no-such-page/)" = 404
-        test "$(curl --silent --output /dev/null --write-out '%{http_code} %header{location}' http://127.0.0.1:8090/docs)" = "301 /docs/"
-        # The production wiki has no trainer pages.
-        test "$(curl --silent --output /dev/null --write-out '%{http_code}' http://127.0.0.1:8090/docs/t-33f1f1f5/)" = 404
+    # The rendered-page test then fails on diagrams or Markdown that do not render.
+    - name: Build the docs image in strict mode and test the rendered pages
+      run: bash ./scripts/verify-docs-site.sh
     # The bug-mode wiki (docker-compose.bugs.yml) carries the unlisted trainer pages: strict build,
     # reachable by URL, marked noindex, absent from the sitemap and the search index.
     - name: Build the bug-mode docs image with the trainer pages
       shell: bash
       run: |
         set -Eeuo pipefail
-        docker build --build-context repo-docs=docs --build-arg TRAINER_PAGES=true -t awesome-localstack/docs:bugs docs-site
+        docker build --build-arg TRAINER_PAGES=true -t awesome-localstack/docs:bugs docs-site
         id=$(docker create awesome-localstack/docs:bugs)
         trap 'docker rm -f "$id" >/dev/null' EXIT
         docker cp "$id":/usr/share/nginx/html/docs site

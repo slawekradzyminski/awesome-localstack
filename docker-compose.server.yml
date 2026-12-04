@@ -20,7 +20,7 @@ services:
       - path: .env.runtime
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker,server
       SPRING_PROFILES_INCLUDE: graphql,grpc
@@ -66,7 +66,7 @@ services:
       # calls it synchronously for stock commands with BACKEND_SERVICE_TOKEN
       # (from the env file).
       WAREHOUSE_URL: http://warehouse-service:4003
-      # Broker transport (docs/EVENT_BROKER_CONTRACT.md): the outbox
+      # Broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md): the outbox
       # relay also publishes every commerce event to Artemis; the feed stays served.
       EVENTS_TRANSPORT: broker
       EVENTS_BROKER_ADDRESS: awesome.commerce.events
@@ -118,7 +118,7 @@ services:
       - path: .env.warehouse
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=warehouse
@@ -175,7 +175,7 @@ services:
       - path: .env.aitesters-warehouse
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=warehouse
@@ -231,7 +231,7 @@ services:
       - path: .env.payment
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=payment
@@ -279,7 +279,7 @@ services:
       - path: .env.aitesters-payment
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=payment
@@ -328,7 +328,7 @@ services:
       - path: .env.notification
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/testdb?currentSchema=notification
@@ -381,7 +381,7 @@ services:
       - path: .env.aitesters-notification
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: docker
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters?currentSchema=notification
@@ -432,7 +432,7 @@ services:
       - path: .env.llm
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       # The Ollama API behind the gateway. It reads the backend's own settings,
       # so these repeat that backend's values (profile, forwarding, logging,
@@ -474,7 +474,7 @@ services:
       - path: .env.aitesters-llm
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       # The Ollama API behind the gateway. It reads the backend's own settings,
       # so these repeat that backend's values (profile, forwarding, logging,
@@ -509,7 +509,7 @@ services:
 
   delivery-service:
     # Last-mile deliveries and the tracking micro-frontend (delivery-service-rs,
-    # docs/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
+    # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
     # its own commerce event queue and moves it with a simulated courier; it never
     # writes to the backend.
     image: slawekradzyminski/delivery-service-rs:1.1.0@sha256:d88130b82f1e44172dda4bd563defa1f1d83e0b84fbda11d1d178440fd08b371
@@ -523,7 +523,7 @@ services:
       - path: .env.delivery
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       DATABASE_URL: postgres://postgres:5432/testdb
       DATABASE_USERNAME: delivery
@@ -566,7 +566,7 @@ services:
       - path: .env.aitesters-delivery
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       DATABASE_URL: postgres://aitesters-postgres:5432/aitesters
       DATABASE_USERNAME: delivery
@@ -688,7 +688,7 @@ services:
   frontend:
     image: slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a
     environment:
-      # Production marker: the frontend refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: the frontend refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
     restart: unless-stopped
     logging: *default-logging
@@ -715,7 +715,7 @@ services:
       - path: .env.aitesters
         required: false
     environment:
-      # Production marker: every service refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: every service refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
       SPRING_PROFILES_ACTIVE: aitesters
       SPRING_DATASOURCE_URL: jdbc:postgresql://aitesters-postgres:5432/aitesters
@@ -805,7 +805,7 @@ services:
   aitesters-frontend:
     image: slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a
     environment:
-      # Production marker: the frontend refuses to start in bug mode with it (docs/BUG_MODE_PLAN.md).
+      # Production marker: the frontend refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
     restart: unless-stopped
     logging: *default-logging
@@ -824,7 +824,7 @@ services:
 
   docs:
     # Documentation wiki (MkDocs) served at /docs/ through the gateway. Built
-    # from docs-site/ with the repository's docs/ as a second build context;
+    # from docs-site/;
     # the gateway starts without it (variable upstream).
     image: awesome-localstack/docs:local
     # Never pulled: the name is local-only, so a registry image of the same
@@ -832,8 +832,6 @@ services:
     pull_policy: build
     build:
       context: ./docs-site
-      additional_contexts:
-        repo-docs: ./docs
     restart: unless-stopped
     expose:
       - "80"
@@ -938,7 +936,7 @@ services:
         required: false
     environment:
       ANONYMOUS_LOGIN: "false"
-      # Sized for a few thousand ~1 KB events a day (docs/PRODUCTION_MONITORING_PLAN.md):
+      # Sized for a few thousand ~1 KB events a day (docs-site/docs/reference/PRODUCTION_MONITORING_PLAN.md):
       # past 64 MB of unacknowledged messages Artemis pages to disk instead of growing.
       EXTRA_ARGS: --http-host 0.0.0.0 --relax-jolokia --no-autotune --global-max-size 64M
       MALLOC_ARENA_MAX: "2"
@@ -961,7 +959,7 @@ services:
         -Djolokia.policyLocation=file:/var/lib/artemis-instance/etc/jolokia-access.xml
         -Dlog4j2.disableJmx=true
     # The commerce event addresses, queues and dead-letter queues of both sites
-    # (docs/EVENT_BROKER_CONTRACT.md), applied on top of the instance's broker.xml on
+    # (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md), applied on top of the instance's broker.xml on
     # every start. Ansible restarts the broker when the file changes.
     command: ["run", "--properties", "/var/lib/artemis-config/commerce-events.properties"]
     expose:

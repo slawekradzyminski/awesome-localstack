@@ -278,8 +278,8 @@ class ChangedReleaseFiles(unittest.TestCase):
             return self.output.strip()
 
     def test_keeps_the_first_file_name_whole(self):
-        shell = self.FakeShell("docker-compose.compatibility.yml\ndocs/CONTAINER_RELEASES.md\n")
-        self.assertEqual(rt.changed_release_files(shell), ["docker-compose.compatibility.yml", "docs/CONTAINER_RELEASES.md"])
+        shell = self.FakeShell("docker-compose.compatibility.yml\ndocs-site/docs/reference/CONTAINER_RELEASES.md\n")
+        self.assertEqual(rt.changed_release_files(shell), ["docker-compose.compatibility.yml", "docs-site/docs/reference/CONTAINER_RELEASES.md"])
         self.assertEqual(shell.calls[0][:4], ["git", "diff", "--name-only", "HEAD"])
 
     def test_no_changes_is_empty(self):
@@ -371,14 +371,12 @@ class DeployPreflight(unittest.TestCase):
         compose, docs = rt.preflight_commands()
         self.assertEqual(compose, ["docker", "compose", "-f", "docker-compose.server.yml", "config", "--quiet"])
         self.assertEqual(docs[:2], ["docker", "build"])
-        self.assertEqual(docs[docs.index("--build-context") + 1], "repo-docs=docs")
         self.assertEqual(docs[-1], "docs-site")
         self.assertIn("mkdocs build --strict", (rt.ROOT / "docs-site/Dockerfile").read_text())
 
     def test_docs_build_matches_the_server_build(self):
         compose = (rt.ROOT / rt.SERVER_COMPOSE).read_text()
         self.assertIn(f"context: ./{rt.DOCS_BUILD_CONTEXT}\n", compose)
-        self.assertIn(f"repo-docs: ./{rt.DOCS_REPO_CONTEXT}\n", compose)
 
     def test_stops_at_the_first_failure(self):
         shell = self.FakeShell(failing="config")

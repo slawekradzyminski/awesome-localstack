@@ -3,7 +3,7 @@
   become: true
   gather_facts: true
 
-  # Order (docs/ANSIBLE.md, "How Deploy Works"):
+  # Order (docs-site/docs/reference/ANSIBLE.md, "How Deploy Works"):
   #   1. host roles and the pre-deploy backup, nothing stopped;
   #   2. app/prepare.yml: every step that can fail for reasons unrelated to a
   #      database migration (assertions, asset mirror, env files, Compose
@@ -85,7 +85,7 @@
               was restarted. The old volume postgres-data is untouched and the
               dumps are in {{ postgres_major_upgrade_dump_dir | default('the backup root') }}:
               fix the cause and rerun make ansible-postgres-major-upgrade, or roll
-              back by re-pinning PostgreSQL 16 on postgres-data (docs/ANSIBLE.md,
+              back by re-pinning PostgreSQL 16 on postgres-data (docs-site/docs/reference/ANSIBLE.md,
               "PostgreSQL major upgrade").
               {% elif not (app_stack_converge_started | default(false) | bool) %}
               {% if backend_upgrade_stopped_containers | default([]) | length > 0 %}
@@ -101,10 +101,10 @@
               have run: do not start the previous backends. Fix the cause and
               rerun the same make target; it converges idempotently. If the new
               backend cannot start, roll back by restoring the quiesced backup
-              with the previous pins (docs/PRODUCTION_BACKUPS.md).
+              with the previous pins (docs-site/docs/reference/PRODUCTION_BACKUPS.md).
               {% endif %}
               Warning silences and the watchdog pause expire on their own after
-              15 minutes. Runbook: docs/ANSIBLE.md, "Recovering from a failed deploy".
+              15 minutes. Runbook: docs-site/docs/reference/ANSIBLE.md, "Recovering from a failed deploy".
 
     - name: Verify the deployed stack
       ansible.builtin.import_role:

@@ -226,7 +226,7 @@ that break the storefront.
 | Is a service healthy? | `docker compose -p awesome-light ps`, or `docker compose -p awesome-light exec gateway curl -s http://warehouse-service:4003/actuator/health` |
 | Database rows | `docker compose -p awesome-light exec postgres psql -U postgres -d testdb` (schemas `public` = backend, `warehouse`, `payment`, `notification`) |
 | Metrics | `docker compose -p awesome-light exec gateway curl -s http://payment-service:4004/actuator/prometheus \| grep outbox` |
-| Traces | `scripts/chaos up tracing`, then Jaeger on `http://127.0.0.1:16686` ([Tracing a request](../docs-site/docs/operations/tracing.md)) |
+| Traces | `scripts/chaos up tracing`, then Jaeger on `http://127.0.0.1:16686` ([Tracing a request](../operations/tracing.md)) |
 
 The examples below use the lightweight profile (`-p awesome-light`), the demo
 accounts (`admin` / `LocalDemoAdmin123!`, `warehouse` / `warehouse`, `client` /
@@ -546,7 +546,7 @@ A stalled database is worse than a dead one: nothing fails, everything waits.
 ### Exercise 6: find everything with X-Request-Id
 
 Every request gets an `X-Request-Id` at the gateway, and every hop logs it
-(see [Tracing a request](../docs-site/docs/operations/tracing.md)). Send your own
+(see [Tracing a request](../operations/tracing.md)). Send your own
 id to make it easy to find:
 
 ```bash

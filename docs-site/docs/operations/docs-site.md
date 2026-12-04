@@ -5,15 +5,15 @@
 | Part | Choice |
 | --- | --- |
 | Generator | MkDocs 1.6 with the Material theme (search, dark mode, Mermaid, tabs) |
-| Sources | `docs-site/docs/` (wiki pages) + the repository's `docs/*.md`, published unchanged under **Reference** by `docs-site/hooks/repo_docs.py` |
+| Sources | `docs-site/docs/`: the wiki pages, and under `reference/` the detailed contracts, runbooks and release history |
 | Python pins | `docs-site/requirements.txt` (exact versions) |
 | Mermaid | `mermaid.min.js` 11.17.2, downloaded at image build time with a pinned SHA-256 and served by the site itself (no CDN at view time); no web fonts are loaded. The site makes no third-party requests (the GitHub link in the footer is a plain link) |
 | Image | `docs-site/Dockerfile`: `python:3.13-slim` builds with `mkdocs build --strict`, `nginx:1.31.3-trixie` serves `/docs/` (both pinned by digest) |
 | Runtime | nginx with one worker, `mem_limit: 32m`, healthcheck on `/docs/`; pages are sent with `Cache-Control: no-cache` so a rebuilt wiki shows up at once, assets are cached for 7 days |
 
-`docs/` stays the source of truth for the documents that already existed; the
-hook adds each file to the build as `reference/<NAME>.md` and rewrites links
-that leave `docs/` (for example `../README.md`) to GitHub.
+Pages link to files outside `docs-site/docs/` (Compose files, scripts, Ansible)
+with full GitHub URLs: the strict build rejects relative links that leave the
+docs directory.
 
 ## Routing
 
@@ -39,7 +39,7 @@ being published to a registry:
   too.
 - The deploy targets first build the image on the laptop
   (`make deploy-preflight`), so a strict-mode failure never reaches the server.
-- Ansible mirrors `docs/` and `docs-site/` to the server (pages the repository
+- Ansible mirrors `docs-site/` to the server (pages the repository
   tracked and deleted are deleted there too) and runs `docker compose build docs` before
   any service is stopped, then `docker compose up`; the `verify` role then
   checks that the running container uses the freshly built image ID and that
@@ -66,13 +66,31 @@ curl -fsSL -o docs-site/docs/assets/javascripts/mermaid.min.js \
 (the file is git-ignored). To test the container exactly as deployed:
 
 ```bash
-docker build --build-context repo-docs=docs -t awesome-localstack/docs:local docs-site
+docker build -t awesome-localstack/docs:local docs-site
 docker run --rm -p 8090:80 awesome-localstack/docs:local   # http://localhost:8090/docs/
 ```
 
-CI (`.github/workflows/test.yml`, job `verifyDocsSite`) builds the image, whose
-build is the strict build (it fails on broken internal links and anchors), and
-smoke-tests the container.
+The strict build fails on broken internal links and anchors, but not on a page
+that does not *render*: a Mermaid diagram with a syntax error is shown as raw
+source, and Markdown that Python-Markdown misreads (a table split by a blank
+line) is shown as literal text. The full check covers both:
+
+```bash
+make docs-verify    # = scripts/verify-docs-site.sh
+```
+
+It builds the image, smoke-tests the nginx routes, then runs
+`docs-site/tests/verify_rendered_docs.py`, which opens every page in the
+sitemap in Chromium (Playwright, pinned in `docs-site/tests/requirements.txt`)
+and fails when a Mermaid diagram does not parse with the site's own
+`mermaid.min.js` or is left unrendered, when the article text still contains
+Markdown syntax (`**`, `[text](url)`, `| table |` rows, `#` headings, `!!!`,
+code fences), or when a page logs a JavaScript error. Pages left out of the
+sitemap (the bug-mode trainer pages) are not checked. It can also check
+another running copy: `python3 docs-site/tests/verify_rendered_docs.py
+http://localhost:8081/docs/`.
+
+CI (`.github/workflows/test.yml`, job `verifyDocsSite`) runs the same script.
 
 !!! note "Maintenance"
     Material for MkDocs announces end of life on 5 May 2027 (critical fixes
@@ -93,13 +111,15 @@ smoke-tests the container.
   repeat the result boxes instead of crossing lines (see the payment outcomes),
   and leave secondary connections to a sentence below the diagram.
 - Every decision shows all of its branches; never hide a box to bend an arrow.
-- The hook fails the strict build on three things that render badly: `;` inside
-  a sequence diagram (it ends the statement, so the page shows raw source), a
-  self-message such as `B->>B:` (its label is drawn over the lifeline; use
-  `Note over B:`), and a box hidden with `fill:none`/`stroke:none`.
-- The Reference copies of `docs/*.md` drop per-node `style` colours, because
-  the wiki theme forces its own label colour (dark text on dark fills); GitHub
-  still shows the colours.
+- The hook `docs-site/hooks/mermaid_checks.py` fails the strict build early on
+  five things that render badly: `;` inside a sequence diagram (it ends the
+  statement, so the page shows raw source), a self-message such as `B->>B:`
+  (its label is drawn over the lifeline; use `Note over B:`), a box hidden with
+  `fill:none`/`stroke:none`, per-node `style` colours (the theme forces its own
+  label colour, so dark fills end up with dark text), and an unquoted
+  dotted-edge label with a `.` in it (`A -. v3.21.0 .-> B` ends the label at
+  the first dot; write `A -.->|v3.21.0| B`). The rendered-page test catches
+  anything else.
 - New pages must be added to `nav` in `docs-site/mkdocs.yml`.
-- New files in `docs/` appear automatically under Reference once added to the
-  `Reference` section of `nav`.
+- Reference documents live in `docs-site/docs/reference/`; add new ones to the
+  `Reference` section of `nav` and to the table in `reference/index.md`.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bug mode (docs/BUG_MODE_PLAN.md) plants training defects behind APP_BUG_MODE. It must never
+# Bug mode (docs-site/docs/reference/BUG_MODE_PLAN.md) plants training defects behind APP_BUG_MODE. It must never
 # reach production or the l20 compatibility gate.
 #
 # Static (no Docker beyond `docker compose config`):

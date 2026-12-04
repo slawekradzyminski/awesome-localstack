@@ -57,7 +57,7 @@
     fail_msg: >-
       docker-compose.server.yml still builds warehouse-service locally. Publish
       the image from the warehouse-service repository and pin its tag@sha256
-      reference before deploying (docs/CONTAINER_RELEASES.md).
+      reference before deploying (docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 - name: Require a published payment-service image before deploying
   ansible.builtin.assert:
@@ -73,7 +73,7 @@
       docker-compose.server.yml does not pin a published payment-service image
       (still the PENDING_PAYMENT_SERVICE_DIGEST placeholder or a bare tag). Publish
       the image from the payment-service repository and pin its tag@sha256
-      reference before deploying (docs/CONTAINER_RELEASES.md).
+      reference before deploying (docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 - name: Require a published notification-service image before deploying
   ansible.builtin.assert:
@@ -89,7 +89,7 @@
       docker-compose.server.yml does not pin a published notification-service image
       (still the PENDING_NOTIFICATION_SERVICE_DIGEST placeholder or a bare tag).
       Publish notification-service 1.0.0 from its repository and pin its tag@sha256
-      reference before deploying (docs/CONTAINER_RELEASES.md).
+      reference before deploying (docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 - name: Require a published llm-service image before deploying
   ansible.builtin.assert:
@@ -105,7 +105,7 @@
       docker-compose.server.yml does not pin a published llm-service image
       (still the PENDING_LLM_SERVICE_DIGEST placeholder or a bare tag).
       Publish llm-service 1.0.0 from its repository and pin its tag@sha256
-      reference before deploying (docs/CONTAINER_RELEASES.md).
+      reference before deploying (docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 - name: Require dedicated llm-service tokens
   ansible.builtin.assert:
@@ -140,7 +140,7 @@
       docker-compose.server.yml does not pin a published delivery-service image
       (still the PENDING_DELIVERY_SERVICE_DIGEST placeholder or a bare tag). Publish
       delivery-service 1.0.0 from its repository and pin its tag@sha256 reference
-      before deploying (docs/CONTAINER_RELEASES.md).
+      before deploying (docs-site/docs/reference/CONTAINER_RELEASES.md).
 
 - name: Require dedicated delivery-service tokens and database passwords
   ansible.builtin.assert:
@@ -483,7 +483,7 @@
     ignore_buildable: true
 
 # The docs wiki is the only image built on the server: static MkDocs output on
-# a digest-pinned nginx base, built from the copied docs/ and docs-site/
+# a digest-pinned nginx base, built from the copied docs-site/
 # directories. BuildKit's cache keeps unchanged builds to a few seconds;
 # converge.yml recreates the container when the image ID changed. It runs here,
 # before any service is stopped: `mkdocs build --strict` rejects a broken docs

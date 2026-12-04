@@ -1,5 +1,5 @@
 # Broker transport for the lightweight profile: ActiveMQ Artemis carries the
-# commerce events instead of the HTTP feed (docs/EVENT_BROKER_CONTRACT.md).
+# commerce events instead of the HTTP feed (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md).
 #
 #   docker compose -f lightweight-docker-compose.yml -f docker-compose.broker.yml up -d
 #   scripts/chaos up lightweight broker         # with the fault-injection lab

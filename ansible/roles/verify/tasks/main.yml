@@ -376,7 +376,7 @@
       JMS contract email reached Mailpit with unexpected recipients:
       {{ verify_jms_delivered_message.To }}
 
-# Broker transport (docs/EVENT_BROKER_CONTRACT.md): every commerce event queue and
+# Broker transport (docs-site/docs/reference/EVENT_BROKER_CONTRACT.md): every commerce event queue and
 # dead-letter queue exists, and each consumer queue has its service listening.
 - name: Read the commerce event queues
   ansible.builtin.command:

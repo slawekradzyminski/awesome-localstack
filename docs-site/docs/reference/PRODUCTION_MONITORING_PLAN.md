@@ -136,7 +136,7 @@ left the server profile ahead of the rest of phase C:
   OOM counter had not moved during the Prometheus OOM loop of 29 November
   either, while the watchdog paged on every kill.
 - The host PSI alerts read Node Exporter's `node_pressure_*`, which now equals
-  the VPS-root cgroup's pressure (same totals, see `docs/SSH_SERVER.md`).
+  the VPS-root cgroup's pressure (same totals, see `docs-site/docs/reference/SSH_SERVER.md`).
 - `HostKernelOOMKill` is removed: cAdvisor's root-cgroup counter never moved,
   and `node_vmstat_oom_kill` counts other tenants' kills on the provider host.
   OOM detection belongs to the watchdog.
@@ -387,9 +387,9 @@ Planned work:
    `prometheus_server_config_files` and `alertmanager_config_files` from
    `group_vars`.
 5. Let the `cleanup` role remove the retired images and volumes; then update
-   this plan, `README.md`, `docs/ANSIBLE.md`, `docs/SSH_SERVER.md`,
-   `docs/SSH_TUNNELLING.md`, `docs/PROFILE_URLS.md`,
-   `docs/PRODUCTION_BACKUPS.md` and the `docs-site` operations and
+   this plan, `README.md`, `docs-site/docs/reference/ANSIBLE.md`, `docs-site/docs/reference/SSH_SERVER.md`,
+   `docs-site/docs/reference/SSH_TUNNELLING.md`, `docs-site/docs/reference/PROFILE_URLS.md`,
+   `docs-site/docs/reference/PRODUCTION_BACKUPS.md` and the `docs-site` operations and
    architecture pages.
 
 ## Goal

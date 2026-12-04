@@ -9,7 +9,7 @@
 | [Operations](operations/index.md) | How to run, deploy, observe, back up and debug the stack |
 | [For testers](testers/index.md) | Ready-made test ideas per feature |
 | [Glossary](glossary.md) | Short definitions of the domain and infrastructure terms |
-| [Reference](reference/index.md) | The repository's own `docs/*.md` documents, published unchanged |
+| [Reference](reference/index.md) | Detailed contracts, runbooks and release history |
 
 ## Sources of truth
 

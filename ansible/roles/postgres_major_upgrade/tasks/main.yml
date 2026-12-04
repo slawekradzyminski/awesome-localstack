@@ -1,4 +1,4 @@
-# Logical PostgreSQL major upgrade of the stable database (docs/ANSIBLE.md,
+# Logical PostgreSQL major upgrade of the stable database (docs-site/docs/reference/ANSIBLE.md,
 # "PostgreSQL major upgrade"). deploy.yml runs it after backend_upgrade has
 # stopped every writer and taken the encrypted quiesced backup, and before
 # app/converge.yml starts the release. The deployed Compose file already
@@ -175,7 +175,7 @@
           - (postgres_major_upgrade_old_counts.stdout | from_json | length) > 0
         fail_msg: >-
           Row counts differ after the restore. The old volume postgres-data is
-          untouched; roll back by re-pinning PostgreSQL 16 (docs/ANSIBLE.md).
+          untouched; roll back by re-pinning PostgreSQL 16 (docs-site/docs/reference/ANSIBLE.md).
         success_msg: >-
           {{ postgres_major_upgrade_old_counts.stdout | from_json | length }} tables,
           {{ postgres_major_upgrade_old_counts.stdout | from_json | dict2items | map(attribute='value') | sum }} rows

@@ -63,7 +63,7 @@ were still JVMs. Today the only JVMs are Artemis and the optional Jenkins, and
 concerns compromised intermediate CA certificates. The reviewed mitigation is a
 frozen upstream `blocked.certs` file, not an unsupported claim that the old Java
 version has become a patched distribution. See [provenance, reproduction and
-renewal](../security/java/README.md).
+renewal](https://github.com/slawekradzyminski/awesome-localstack/blob/main/security/java/README.md).
 
 Every JVM in the full, lightweight, server, model-mock and compatibility profiles
 has a read-only, content-addressed blocklist mount. Missing source files fail;
@@ -1461,7 +1461,7 @@ with `openssl genpkey -outform DER`, which OpenSSL 3 writes as PKCS#1, not
 PKCS#8. The same key material was converted to PKCS#8 in Vault and the retry
 finished with `failed=0` (135 tasks). Its verification covered both role
 one-shots exiting 0, the `warehouse` role owning its schema without access to
-`public`, and the reviewed image IDs. `docs/ANSIBLE.md` now gives the PKCS#8
+`public`, and the reviewed image IDs. `docs-site/docs/reference/ANSIBLE.md` now gives the PKCS#8
 command, and the deploy rejects PKCS#1 keys. A first CI run of the full profile
 also showed that `docker-compose.model-mock.yml` replaced the backend's
 `depends_on`, losing the healthy-database condition; the overlay now keeps it.
@@ -1938,7 +1938,7 @@ The production compatibility set is the seven first-party services above
 (`PRODUCTION_SERVICES` in `scripts/verify-release-images.py`).
 A service whose first release is not published yet is pinned with a
 `@sha256:PENDING_<SERVICE>_DIGEST` placeholder: the verification scripts report
-it explicitly and the server deployment refuses to run (see `docs/ANSIBLE.md`)
+it explicitly and the server deployment refuses to run (see `docs-site/docs/reference/ANSIBLE.md`)
 until `scripts/release-train.py pin` replaces it, in every profile, with the
 published reference. No placeholder is in use today; notification-service, the
 last service to get one, has been pinned by digest since 1.0.1.
@@ -2003,7 +2003,7 @@ python3 scripts/release-train.py deploy --yes
 | `pin` | Resolves the Docker Hub digest (`docker buildx imagetools inspect`), replaces the **current** pin of each image in every Compose file (other versions, e.g. rollback references in documents, are left alone), updates the image rows of [Current compatibility set](#current-compatibility-set) and inserts a release-section stub (PR, commit, run links; text marked TODO) above the newest dated section. | The publish run is not `success`. |
 | `verify` | `docker compose config --quiet` for every profile (overlays on their base), every contract script, the release-train unit tests and `verify-release-images.py --remote` (`--offline` skips it). `--compat` first checks that Docker's clock is within 5 s of the host's (JWT issued-at checks fail otherwise), then runs `verify-course-compatibility.py`. | Any check fails. |
 | `pr` | Creates `release/<image>-<version>…`, commits only the Compose files and this document, pushes, opens the PR, waits for its checks; `--merge` squash-merges on GitHub, deletes the remote branch and moves this checkout to the merged `main`: fast-forwarded, or detached at `origin/main` when another worktree has `main` checked out (a release worktree next to a main checkout with local changes). | Nothing was pinned. |
-| `preflight` | `docker compose -f docker-compose.server.yml config --quiet` and `docker build --build-context repo-docs=docs docs-site` (the server's docs image build, `mkdocs build --strict`). Also `make deploy-preflight`, a prerequisite of the deploy targets. | Either check fails. |
+| `preflight` | `docker compose -f docker-compose.server.yml config --quiet` and `docker build docs-site` (the server's docs image build, `mkdocs build --strict`). Also `make deploy-preflight`, a prerequisite of the deploy targets. | Either check fails. |
 | `deploy` | Runs `preflight`, then `make ansible-deploy-backend-upgrade` when the backend version differs from the previous commit's (`--since`, default `HEAD~1`: the squash-merged release), else `make ansible-deploy`. The target runs with `SKIP_DEPLOY_PREFLIGHT=1`. | No `--yes`; not on `main`; `HEAD` is not `origin/main`; dirty tree; the preflight fails; the Vault links `ansible/.vault_pass` or `ansible/inventory/group_vars/production/vault.yml` missing (presence only, never read). |
 
 Fill in the release-section stub (what changes, LocalStack changes, upgrade

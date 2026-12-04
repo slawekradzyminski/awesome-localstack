@@ -1,0 +1,2 @@
+# Rendered-page test of the docs wiki (tests/verify_rendered_docs.py), not part of the image.
+playwright==1.65.3

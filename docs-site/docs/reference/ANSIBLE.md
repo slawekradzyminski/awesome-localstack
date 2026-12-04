@@ -6,7 +6,7 @@ This repository uses Ansible for VPS bootstrap, deployment, and post-deploy veri
 
 Phase 2 moved Ansible off local shell env files and onto inventory plus Vault.
 
-- Non-secret deployment defaults live in [main.yml](../ansible/inventory/group_vars/production/main.yml).
+- Non-secret deployment defaults live in [main.yml](https://github.com/slawekradzyminski/awesome-localstack/blob/main/ansible/inventory/group_vars/production/main.yml).
 - The tracked template is `ansible/inventory/group_vars/production/vault.yml.example`.
 - The real local secret file is `ansible/inventory/group_vars/production/vault.yml`.
 - The local Vault password file is `ansible/.vault_pass` and is gitignored.
@@ -188,7 +188,6 @@ The play ends with a message naming the failed task and what it did:
 | Steps 1 to 5 (backup, prepare, silence) | No service was stopped; the previous release serves traffic. The server may hold the new files and env files, which running containers ignore. | Fix the cause and rerun the same make target. |
 | Step 6 or 7 before `docker compose up` (quiesced backup, password reconciliation) | The rescue restarts the exact backend, warehouse-service and payment-service containers it stopped and waits until they are healthy; no migration ran. | Check the message's container states, fix the cause, rerun `make ansible-deploy-backend-upgrade`. |
 | Step 7 from `docker compose up` on, or `verify` | The new release started; migrations may have run. The old backends are **not** restarted (their binaries may not accept the migrated schema). | Fix the cause and rerun the same make target; the play converges idempotently. If the new backend cannot run, roll back: re-pin the previous release and restore the quiesced backup ([Production backups](PRODUCTION_BACKUPS.md)). |
-
 | Step 6, PostgreSQL major upgrade, after the old server stopped | The old backends are **not** restarted. The old volume `postgres-data` is untouched; the roles and testdb dumps are in `/var/backups/awesome-localstack/postgres/major-upgrade`. | Fix the cause and rerun `make ansible-postgres-major-upgrade` (the target server starts on its empty volume again only if it holds no tables; otherwise remove `awesome-server_postgres19-data` first), or roll back as described in [PostgreSQL major upgrade](#postgresql-major-upgrade). |
 
 The watchdog pause expires after 15 minutes on its own; after
@@ -740,7 +739,7 @@ warehouse-services, which measure 58 to 66 MiB each). Their limits add
 320 MiB to the overcommitted total; the expected working set is about
 120 to 140 MiB, which leaves roughly 2.6 GiB available. Measure
 `MemAvailable` and the payment-services' working sets after the first deploy
-and record them in `docs/CONTAINER_RELEASES.md`; if available memory drops
+and record them in `docs-site/docs/reference/CONTAINER_RELEASES.md`; if available memory drops
 below 1.5 GiB, lower a limit (`docker stats --no-stream` shows which) before
 adding further services.
 
@@ -751,7 +750,7 @@ long-running limits now add up to **5,664 MiB (about 5.5 GiB)**: +320 MiB over
 the 5,344 MiB before it. The expected extra working set is about 120 MiB, which
 leaves roughly 2.4 GiB available. Measure `MemAvailable` and both
 notification-services' working sets after the first deploy and record them in
-`docs/CONTAINER_RELEASES.md`.
+`docs-site/docs/reference/CONTAINER_RELEASES.md`.
 
 ## Documentation wiki image
 

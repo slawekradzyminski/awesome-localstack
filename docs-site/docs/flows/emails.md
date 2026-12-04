@@ -27,7 +27,7 @@ flowchart TB
     E --> T{Transport}
     T -- jms --> Q[ActiveMQ] --> C[consumer] --> M[Mailpit]
     T -- local-outbox --> O[Local outbox endpoint]
-    R -. commerce templates, 3.21.0 .-> F[(event feed:<br/>notification.requested)]
+    R -.->|commerce templates, 3.21.0+| F[(event feed:<br/>notification.requested)]
     F --> N[notification-service renders]
     N --> NE[(notification_emails)]
     NE -- jms --> Q
