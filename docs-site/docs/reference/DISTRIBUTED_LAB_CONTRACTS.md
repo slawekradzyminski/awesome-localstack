@@ -177,13 +177,10 @@ scenario can break one service's view without touching the others:
 | `notification-to-postgres` | `toxiproxy:45432` | `postgres:5432` |
 | `delivery-to-postgres` | `toxiproxy:55432` | `postgres:5432` |
 | `backend-to-activemq` | `toxiproxy:16161` | `activemq:61616` |
-| `warehouse-to-activemq` | `toxiproxy:26161` | `activemq:61616` |
-| `payment-to-activemq` | `toxiproxy:36161` | `activemq:61616` |
 | `notification-to-activemq` | `toxiproxy:46161` | `activemq:61616` |
-| `delivery-to-activemq` | `toxiproxy:56161` | `activemq:61616` |
 
 The services need no change: the overlay only overrides `BACKEND_BASE_URL`,
 `SPRING_DATASOURCE_URL`, `WAREHOUSE_URL` and `SPRING_ARTEMIS_BROKER_URL`
-(delivery-service: `DATABASE_URL` and `BROKER_URL`). The `*-to-activemq` links
-matter only with the [broker transport](EVENT_BROKER_CONTRACT.md).
+(delivery-service: `DATABASE_URL`). The two `*-to-activemq` links carry the
+full profile's emails.
 llm-service's model link stays direct.

@@ -7,7 +7,7 @@ Anthropic API key.
 
 ```bash
 docker compose -f lightweight-docker-compose.yml -f docker-compose.rag.yml \
-  run --rm docs-rag ask "Which profile uses the broker transport?"
+  run --rm docs-rag ask "Which profile sends emails through Artemis?"
 ```
 
 For testers it is a realistic LLM feature to test. Every answer exposes:

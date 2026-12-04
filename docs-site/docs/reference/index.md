@@ -16,7 +16,6 @@ release history. Their sources are in `docs-site/docs/reference/`.
 | [Distributed lab contracts](DISTRIBUTED_LAB_CONTRACTS.md) | Cross-repository contracts: reservation expiry, notifications, multiple warehouses, tracing |
 | [Inventory ownership contract](INVENTORY_OWNERSHIP_CONTRACT.md) | warehouse-service owns the stock ledger; backend stock commands and projection |
 | [Event feed](EVENT_FEED.md) | The backend's pull feed of domain events and how the services consume it |
-| [Event broker transport](EVENT_BROKER_CONTRACT.md) | The ActiveMQ Artemis transport next to the event feed |
 | [Architecture decisions](ARCHITECTURE_DECISIONS.md) | ADRs: pull event feed, fulfilment read model, per-service outboxes, one PostgreSQL server, notifications and stock ownership |
 | [Docs assistant](DOCS_RAG.md) | The opt-in, local-only docs assistant: Claude Code over every repository, through the CLI and MCP |
 | [Webhooks](WEBHOOKS.md) | Payment result signatures and user webhooks |

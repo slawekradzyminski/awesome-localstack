@@ -9,7 +9,7 @@
 | `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy, container smoke |
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy, container smoke |
 | `notification-service-rs` | `slawekradzyminski/notification-service-rs` | Rust tests against Postgres, clippy, container smoke |
-| `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres and Artemis, micro-frontend tests, clippy, container smoke |
+| `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres, micro-frontend tests, clippy, container smoke |
 | `llm-service-rs` | `slawekradzyminski/llm-service-rs` | Rust tests, clippy, container smoke |
 | `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy, container smoke |
 | `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy, container contract script |
@@ -90,7 +90,6 @@ pull request cancels its running CI.
 | `verifyContracts` | always | Every contract script above, the release-train and adapter unit tests, the Ansible syntax check and the asset mirror; each step runs even when an earlier one failed |
 | `verifyDocsSite` | always | Builds the docs image (`mkdocs build --strict`) and smoke-tests the container |
 | `verifyLightweight` | unless only documentation changed | Lightweight profile: feature smoke test, gateway re-resolution |
-| `verifyEventBroker` | unless only documentation changed | Lightweight profile with the broker transport and the chaos overlay |
 | `verifyDocsRag` | unless only documentation changed | The opt-in docs assistant overlay validates with every profile and answers keyless |
 | `runDocker` | unless only documentation changed | Full profile with the Ollama mock |
 | `runDocker-Jenkins` | when the Jenkins image inputs change | Builds the root `Dockerfile` and waits for Jenkins |

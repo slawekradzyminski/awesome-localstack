@@ -13,7 +13,6 @@
     postgres_backup_enabled: true
     postgres_backup_pre_deploy: true
     postgres_backup_root: "{{ pg_upgrade_fixture }}/backups"
-    aitesters_broker_dedupe_reset_path: /usr/bin/true
     postgres_major_upgrade_dump_owner: "{{ ansible_facts.user_id }}"
     postgres_major_upgrade_dump_group: "{{ ansible_facts.user_gid }}"
 

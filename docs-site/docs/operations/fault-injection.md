@@ -52,12 +52,11 @@ notification-service gets `notification-to-backend` (`:34001`) and
 llm-service gets `llm-to-backend` (`:54001`); its link to the model stays
 direct. `backend-to-warehouse` carries the backend's stock commands to
 warehouse-service, the stock owner.
-With a broker running (full profile, or `scripts/chaos up lightweight broker`),
-`backend-`, `warehouse-`, `payment-`, `notification-` and `delivery-to-activemq`
-(`:16161` to `:56161`) carry the [event broker](event-broker.md) links. The
+In the full profile `backend-to-activemq` (`:16161`) and
+`notification-to-activemq` (`:46161`) carry the emails to Artemis. The
 overlay changes nothing but `BACKEND_BASE_URL`, `WAREHOUSE_URL`,
 `SPRING_DATASOURCE_URL` and `SPRING_ARTEMIS_BROKER_URL` (delivery-service:
-`DATABASE_URL` and `BROKER_URL`).
+`DATABASE_URL`).
 
 ## Scenarios
 
@@ -71,9 +70,9 @@ overlay changes nothing but `BACKEND_BASE_URL`, `WAREHOUSE_URL`,
 | `postgres-down [target]` | The target's database connections are closed and refused |
 | `warehouse-down` | The backend gets *connection refused* from warehouse-service: checkout and admin stock adjust answer `503 Inventory service unavailable`, reads and the cart keep working |
 | `warehouse-slow [ms]` | Every warehouse-service answer to the backend is `ms` late (3000); from 5000 the backend's 5 s read timeout turns it into the 503 |
-| `broker-down [target]` | The target loses Artemis: the backend's relay backs off and `events_relay_pending` grows (checkout keeps working); a consumer's queue holds its events until `heal` |
+| `broker-down [target]` | Full profile, `backend` or `notification`: the sender cannot put emails on Artemis; orders, payments and the event feed keep working |
 | `broker-slow [ms] [target]` | Every Artemis answer to the target is `ms` late (3000) |
-| `partition-<service>` | `warehouse`, `payment`, `notification`, `delivery`: the service loses the backend and its database (and the backend loses warehouse-service; delivery also loses Artemis); `llm`: llm-service loses the backend; `backend`: nobody reaches the backend and it loses PostgreSQL and warehouse-service; `postgres`: nobody reaches PostgreSQL |
+| `partition-<service>` | `warehouse`, `payment`, `notification`, `delivery`: the service loses the backend and its database (and the backend loses warehouse-service); `llm`: llm-service loses the backend; `backend`: nobody reaches the backend and it loses PostgreSQL and warehouse-service; `postgres`: nobody reaches PostgreSQL |
 
 Targets are `warehouse`, `payment`, `notification`, `delivery`, `llm` (and
 `backend` for the `postgres-*` and `broker-*` scenarios; `llm` has no database
@@ -107,9 +106,9 @@ walks through, with exact commands and the expected observations:
 9. a slow order save against the reaper: a row lock on the cart stalls the
    order past the reservation timeout, and the reservation
    still ends `CONFIRMED` instead of releasing the stock of a saved order;
-10. to 13. the [event broker](event-broker.md): an event crossing Artemis, a
-   poison message in the dead-letter queue, a stopped consumer's backlog, and
-   the relay's backlog while the backend cannot reach the broker.
+10. and 11. [parked events](../reference/FAULT_INJECTION_LAB.md#parked-events):
+   a poison event parked with its reason while the feed moves on, and an
+   outage that is retried instead.
 
 Exercises 7 and 9 wait for warehouse-service's reservation reaper (2 minutes by
 default). Shorten it when you start the lab:
@@ -126,6 +125,4 @@ Traces show a late span under `backend-slow` and an error span under
 outbox gauges are in each service's `/actuator/prometheus`.
 
 `scripts/verify-chaos-overlay.sh` checks every overlay combination with
-`docker compose config` and runs all scenarios against the published images
-;
-`scripts/verify-event-broker.sh` does the same for exercises 10 to 13.
+`docker compose config` and runs all scenarios against the published images.

@@ -4,8 +4,7 @@
     User webhooks live in **notification-service**
     (port 4005, OpenAPI `/notification/v3/api-docs`). The endpoints, bodies,
     signature and limits below are the ones the backend served before; deliveries are built from the
-    backend's commerce events, so they leave up to 5 s after the change (about
-    1 s with the broker transport). See
+    backend's commerce events, so they leave up to 5 s after the change. See
     [Notifications](notifications.md).
 
 Any signed-in user can subscribe an HTTP URL to **their own order events**.

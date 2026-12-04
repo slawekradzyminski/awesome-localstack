@@ -12,7 +12,6 @@ the other.
 | **server** | `docker-compose.server.yml` | `awesome-server` | Production on the VPS (deployed by Ansible) |
 | model-mock | `docker-compose.yml` + `docker-compose.model-mock.yml` | `awesome-full-native` | Full profile with `ollama-mock` instead of Docker Model Runner (CI) |
 | grpc | base file + `docker-compose.grpc.yml` | base project | Publishes the backend's native gRPC listener on `127.0.0.1:9091` |
-| broker | `lightweight-docker-compose.yml` + `docker-compose.broker.yml` | `awesome-light` | Adds Artemis and switches the services to the [broker transport](../operations/event-broker.md) (the full profile has it already) |
 | chaos | base file + `docker-compose.chaos.yml` | base project | [Fault-injection lab](../operations/fault-injection.md): Toxiproxy between the services, the backend and PostgreSQL (`scripts/chaos`) |
 | tracing | base file + `docker-compose.tracing.yml` | base project | Jaeger with OTLP export from the backend, warehouse-, payment-, notification- and llm-service ([Tracing a request](../operations/tracing.md#jaeger-traces)) |
 | compatibility | `docker-compose.compatibility.yml` | its own | Runs the `ai-testers-api` course suite against two disposable backends on `127.0.0.1:14001` / `14002`, each with its warehouse-service and llm-service behind a pass-through router |
@@ -26,7 +25,7 @@ the other.
 | warehouse-, payment-, notification-service profile | `docker,demo` | `docker,demo` | `docker` |
 | delivery-service courier step | 15 s | 15 s | 1 min |
 | PostgreSQL | tmpfs, 384 MiB (data and WAL count against it), data lost on recreate; `127.0.0.1:15432` and pgweb at `/db/` (read-only `tester`) | named volume `postgres19-data`, host port 5432; pgweb at `/db/` | named volume, Vault password, nightly encrypted backups |
-| Commerce events (warehouse-, payment-, notification-, delivery-service) | HTTP feed (`EVENTS_TRANSPORT=feed`); broker with `docker-compose.broker.yml` | Artemis ([broker transport](../operations/event-broker.md)) | Artemis, one address per site |
+| Commerce events (warehouse-, payment-, notification-, delivery-service) | HTTP [event feed](../reference/EVENT_FEED.md) | HTTP event feed | HTTP event feed |
 | Emails | local outboxes: account emails `GET /api/v1/local/email/outbox` (backend), commerce emails `GET /api/v1/local/notifications/outbox` (notification-service) | ActiveMQ → consumer → Mailpit (`http://localhost:8025`), from the backend and notification-service | stable: ActiveMQ → consumer → Mailpit (private); aitesters: both local outboxes, key-protected |
 | SSO | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) | no (removed in backend 3.18.0) |
 | LLM (behind llm-service) | `ollama-mock` on `11434` | Docker Model Runner through `ollama-dmr-adapter` | `ollama-mock` (internal) |

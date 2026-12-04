@@ -149,10 +149,9 @@ for base in docker-compose.yml lightweight-docker-compose.yml; do
   wiring="$(docker compose -f "$base" -f docker-compose.chaos.yml config --format json | json '" ".join([
     d["services"]["delivery-service"]["environment"]["BACKEND_BASE_URL"],
     d["services"]["delivery-service"]["environment"]["DATABASE_URL"],
-    d["services"]["delivery-service"]["environment"]["BROKER_URL"],
     d["services"]["llm-service"]["environment"]["BACKEND_BASE_URL"]])')"
   check "$base: delivery-service and llm-service go through toxiproxy" "$wiring" \
-    "http://toxiproxy:44001 postgres://toxiproxy:55432/testdb amqp://toxiproxy:56161 http://toxiproxy:54001"
+    "http://toxiproxy:44001 postgres://toxiproxy:55432/testdb http://toxiproxy:54001"
 done
 
 # Stock-ledger assertions need backend 3.22.0+ (warehouse-service 1.6.0+ owns stock).

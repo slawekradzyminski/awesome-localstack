@@ -757,8 +757,9 @@ Published by `scripts/release-train.py` and deployed to awesome.byst.re and
 aitesters.byst.re on 16 November 2026. Commerce events can travel through
 ActiveMQ Artemis next to the HTTP feed: the same events, JSON and ids, chosen
 per stack with `EVENTS_TRANSPORT=feed|broker`
-([EVENT_BROKER_CONTRACT.md](EVENT_BROKER_CONTRACT.md),
-[ADR 7](ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed)).
+([ADR 7](ARCHITECTURE_DECISIONS.md#adr-7-a-broker-transport-next-to-the-event-feed);
+retired later, see
+[ADR 12](ARCHITECTURE_DECISIONS.md#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails)).
 
 - **backend 3.23.0:** an outbox relay publishes new `domain_events` rows to
   the site's multicast address every second in one transacted JMS session
@@ -791,7 +792,7 @@ LocalStack changes ([PR #107](https://github.com/slawekradzyminski/awesome-local
 - Lab: Toxiproxy proxies to the broker, scenarios `broker-down`,
   `broker-slow` and `partition-broker`, `scripts/broker`
   (stat, poison, dlq, redrive, purge-dlq), broker exercises in
-  [FAULT_INJECTION_LAB.md](FAULT_INJECTION_LAB.md#broker-transport), the docs-site
+  FAULT_INJECTION_LAB.md, the docs-site
   page *Event broker*, and `scripts/verify-event-broker.sh` in CI.
 - Ansible: `artemis/` is mirrored and the broker restarted when the topology
   changes; every consumer gets `SPRING_ARTEMIS_USER`/`_PASSWORD` from the
@@ -808,8 +809,7 @@ Rollback, in order of preference:
 
 1. Transport only, no image change: set `EVENTS_TRANSPORT: feed` on every
    backend and service of a site and deploy. The consumers resume the feed from
-   their cursors and skip by event id what the broker delivered
-   ([ANSIBLE.md](ANSIBLE.md#commerce-event-broker)).
+   their cursors and skip by event id what the broker delivered.
 2. Images: re-pin backend 3.22.2, warehouse-service 1.6.0, payment-service
    1.3.1 and notification-service 1.0.1 and redeploy. These images ignore
    `EVENTS_TRANSPORT` and poll the feed; backend 3.22.2 tolerates the extra

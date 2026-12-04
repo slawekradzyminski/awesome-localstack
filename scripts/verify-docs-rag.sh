@@ -13,7 +13,6 @@ compose=(docker compose -p docs-rag-verify -f lightweight-docker-compose.yml -f 
 for files in \
   "lightweight-docker-compose.yml docker-compose.rag.yml" \
   "docker-compose.yml docker-compose.rag.yml" \
-  "lightweight-docker-compose.yml docker-compose.broker.yml docker-compose.rag.yml" \
   "lightweight-docker-compose.yml docker-compose.chaos.yml docker-compose.tracing.yml docker-compose.rag.yml" \
   "docker-compose.yml docker-compose.chaos.yml docker-compose.tracing.yml docker-compose.rag.yml"; do
   args=()
@@ -35,8 +34,8 @@ sources=$("${run[@]}" sources | grep -c '^- ')
 [[ "$sources" -ge 9 ]] || { echo "expected the baked-in knowledge base, got $sources repositories" >&2; exit 1; }
 echo "ok: sources ($sources repositories in the knowledge base)"
 
-"${run[@]}" search EVENTS_TRANSPORT -k 3 | grep -F 'cite as [awesome-localstack/' >/dev/null
-echo "ok: search EVENTS_TRANSPORT"
+"${run[@]}" search feed_position -k 3 | grep -F 'cite as [awesome-localstack/' >/dev/null
+echo "ok: search feed_position"
 
 answer=$(RAG_MODE=mock "${run[@]}" ask --json "Which test card triggers 3-D Secure?")
 [[ $(jq -r '.refused' <<<"$answer") == false && $(jq -r '.citations | length' <<<"$answer") -gt 0 ]] \
@@ -52,7 +51,7 @@ jq -rs '.[] | select(.id == 2) | .result.content[0].text' <<<"$mcp" | grep -F 'c
   || { echo "unexpected MCP answer: $mcp" >&2; exit 1; }
 echo "ok: MCP over stdio (docker compose run -T docs-rag)"
 
-if missing=$("${run[@]}" ask "Which profile uses the broker transport?" 2>&1); then
+if missing=$("${run[@]}" ask "Which profile sends emails through Artemis?" 2>&1); then
   echo "docs-rag answered in llm mode without a key" >&2
   exit 1
 fi

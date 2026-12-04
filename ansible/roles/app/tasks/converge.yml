@@ -199,13 +199,57 @@
     - (artemis_username | default('', true)) | length > 0
     - (artemis_password | default('', true)) | length > 0
 
-- name: Restart Artemis and consumer when broker credentials or the commerce event topology change
+- name: Restart Artemis and consumer when the broker credentials change
   ansible.builtin.command:
     cmd: docker compose -f {{ app_compose_file }} restart activemq consumer
     chdir: "{{ app_dir }}"
-  when: >-
-    artemis_service_user_result is changed
-    or (artemis_config_changed | default(false))
+  when: artemis_service_user_result is changed
+
+# The commerce events reach the services only through the backend's feed; the broker
+# keeps only the email queue. Removes the queues and addresses of the former broker
+# transport, which Artemis keeps in its journal after they left the configuration.
+- name: Remove the retired commerce event queues and addresses from Artemis
+  ansible.builtin.shell: |
+    set -u
+    removed=""
+    run() {
+      docker compose -f {{ app_compose_file }} exec -T activemq \
+        /var/lib/artemis-instance/bin/artemis "$@" --url tcp://localhost:61616 \
+        --user "$ARTEMIS_CLI_USER" --password "$ARTEMIS_CLI_PASSWORD" 2>&1
+    }
+    # The artemis CLI exits 0 even when a delete fails, so the printed result decides:
+    # "deleted successfully", a "does not exist" code (already gone), or an error.
+    delete() {
+      local kind="$1" name="$2" gone="$3" out
+      out="$(run "$kind" delete --name "$name" ${4:-})" || true
+      if printf '%s' "$out" | grep -q 'deleted successfully'; then
+        removed="$removed $name"
+      elif ! printf '%s' "$out" | grep -q "$gone"; then
+        printf '%s delete %s failed: %s\n' "$kind" "$name" "$(printf '%s' "$out" | tail -n 3)" >&2; exit 1
+      fi
+    }
+    for site in awesome aitesters; do
+      for service in warehouse payment notification delivery; do
+        delete queue "$site.commerce.events.$service-service" AMQ229017 --removeConsumers
+        delete queue "DLQ.$site.commerce.events.$service-service" AMQ229017 --removeConsumers
+      done
+    done
+    for address in awesome.commerce.events aitesters.commerce.events commerce.events.DLA; do
+      delete address "$address" AMQ229203
+    done
+    [ -z "$removed" ] || echo "removed:$removed"
+  args:
+    chdir: "{{ app_dir }}"
+    executable: /bin/bash
+  environment:
+    ARTEMIS_CLI_USER: "{{ artemis_username }}"
+    ARTEMIS_CLI_PASSWORD: "{{ artemis_password }}"
+  register: artemis_commerce_cleanup
+  changed_when: "'removed:' in artemis_commerce_cleanup.stdout"
+  no_log: true
+  when:
+    - (artemis_username | default('', true)) | length > 0
+    - (artemis_password | default('', true)) | length > 0
 
 - name: Recreate gateway to refresh Docker upstream addresses
   community.docker.docker_compose_v2:
@@ -220,14 +264,10 @@
     wait: true
     wait_timeout: 60
 
-- name: Install aitesters broker duplicate-cache reset
-  ansible.builtin.template:
-    src: aitesters-broker-dedupe-reset.sh.j2
-    dest: "{{ aitesters_broker_dedupe_reset_path }}"
-    owner: root
-    group: root
-    mode: "0700"
-  when: aitesters_reset_enabled | bool
+- name: Remove the retired aitesters broker duplicate-cache reset
+  ansible.builtin.file:
+    path: /usr/local/sbin/aitesters-broker-dedupe-reset
+    state: absent
 
 - name: Install aitesters reset service
   ansible.builtin.template:

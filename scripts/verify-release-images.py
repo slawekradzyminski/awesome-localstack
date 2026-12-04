@@ -379,21 +379,19 @@ def main() -> int:
         )
 
     # delivery-service: its own env file per site, its own role and schema, its own
-    # site's backend and queue, the binary as healthcheck, 64m.
-    delivery_secrets = {"JWT_SIGNING_KEY", "DELIVERY_SERVICE_TOKEN", "DATABASE_PASSWORD",
-                        "BROKER_PASSWORD"}
-    for delivery, env_file, other_env_file, database, backend, address in (
+    # site's backend (whose feed it polls), the binary as healthcheck, 64m.
+    delivery_secrets = {"JWT_SIGNING_KEY", "DELIVERY_SERVICE_TOKEN", "DATABASE_PASSWORD"}
+    for delivery, env_file, other_env_file, database, backend in (
             ("delivery-service", ".env.delivery", ".env.aitesters-delivery",
-             "postgres://postgres:5432/testdb", "http://backend:4001", "awesome.commerce.events"),
+             "postgres://postgres:5432/testdb", "http://backend:4001"),
             ("aitesters-delivery-service", ".env.aitesters-delivery", ".env.delivery",
-             "postgres://aitesters-postgres:5432/aitesters", "http://aitesters-backend:4001",
-             "aitesters.commerce.events")):
+             "postgres://aitesters-postgres:5432/aitesters", "http://aitesters-backend:4001")):
         service = server_services[delivery]
         environment = service.get("environment", {})
         require(
             declared_env_files(delivery) == [env_file]
             and not delivery_secrets & set(environment),
-            f"{delivery} must read its token, database password and broker password only from "
+            f"{delivery} must read its token and database password only from "
             f"{env_file}",
             failures,
         )
@@ -404,10 +402,9 @@ def main() -> int:
             and environment.get("DATABASE_USERNAME") == "delivery"
             and environment.get("DATABASE_SCHEMA") == "delivery"
             and environment.get("BACKEND_BASE_URL") == backend
-            and environment.get("EVENTS_TRANSPORT") == "broker"
-            and environment.get("EVENTS_BROKER_ADDRESS") == address,
-            f"{delivery} must use the delivery role and schema of its own site's database, its "
-            f"own site's backend and the {address} queue",
+            and not {"EVENTS_TRANSPORT", "BROKER_URL"} & set(environment),
+            f"{delivery} must use the delivery role and schema of its own site's database and "
+            f"its own site's backend's feed (no broker)",
             failures,
         )
         require(

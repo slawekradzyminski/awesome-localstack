@@ -220,7 +220,6 @@ services:
       BACKEND_BASE_URL: http://backend:4001
       DELIVERY_SERVICE_TOKEN: ${DELIVERY_SERVICE_TOKEN:-local-delivery-service-token-change-me}
       # No broker in this profile: the event feed every 5 s.
-      EVENTS_TRANSPORT: feed
       # A courier step every 15 s locally (one minute on the server).
       DELIVERY_COURIER_STEP_INTERVAL: PT15S
     depends_on:
