@@ -206,6 +206,22 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: delivery-service 1.3.0, frontend 3.18.0 — 5 December 2026
+
+Published by `scripts/release-train.py`. TODO: what changes, LocalStack
+changes, upgrade order and rollback.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5` | [PR #4](https://github.com/slawekradzyminski/delivery-service-rs/pull/4), `c016dd0` | [run](https://github.com/slawekradzyminski/delivery-service-rs/actions/runs/47496261906) |
+| `slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4` | [PR #123](https://github.com/slawekradzyminski/vite-react-frontend/pull/123), `4ec59b2` | [run](https://github.com/slawekradzyminski/vite-react-frontend/actions/runs/47496546236) |
+| `slawekradzyminski/backend-rs:1.4.0` | unchanged | unchanged |
+| `slawekradzyminski/warehouse-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/notification-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/llm-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: backend 1.4.0, warehouse-service 1.3.0, payment-service 1.3.0, notification-service 1.3.0, delivery-service 1.2.0 — 4 December 2026
 
 Published by `scripts/release-train.py`. The event feed is the only commerce
@@ -1823,19 +1839,19 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: backend 1.4.0, warehouse-service 1.3.0, payment-service 1.3.0, notification-service 1.3.0, delivery-service 1.2.0, released 4 December 2026:
+Release train: delivery-service 1.3.0, frontend 3.18.0, released 5 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
 | Backend | `slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff` |
-| Frontend | `slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a` |
+| Frontend | `slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5` |
 | LLM service | `slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d` |
-| Delivery service | `slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c` |
+| Delivery service | `slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5` |
 
 ## Backend 3.9.1 traffic preview patch
 

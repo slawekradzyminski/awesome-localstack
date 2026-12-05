@@ -237,7 +237,7 @@ services:
 
   frontend:
     profiles: [graphql-preview]
-    image: slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a
+    image: slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4
     mem_limit: 64m
   gateway:
     profiles: [graphql-preview]
