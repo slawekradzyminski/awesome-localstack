@@ -206,6 +206,33 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Release train: backend 1.5.0, notification-service 1.4.0 — 5 December 2026
+
+Published by `scripts/release-train.py`. Customers get an `ORDER_CANCELLED`
+email whenever an order is cancelled (customer, admin, warehouse, reservation
+expiry; not account erasure), naming the card refund, the gift card amount and
+the loyalty points given back ([Emails](../flows/emails.md#templates)).
+backend-rs requests it in the cancelling transaction; notification-service-rs
+renders it. Backend Flyway **V30** adds `ORDER_CANCELLED` to the
+`email_event` type constraint (email delivery, the l20 compatibility stack),
+so the deploy uses the backend-upgrade target.
+
+Upgrade order: notification-service before or with the backend; a backend
+1.5.0 event reaching notification-service 1.3.0 would be parked as an unknown
+template. Rollback: re-pin backend-rs 1.4.0 and notification-service-rs 1.3.0;
+backend 1.4.0 accepts the newer V30 history, so no restore is needed.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2` | [PR #14](https://github.com/slawekradzyminski/backend-rs/pull/14), `059233b` | [run](https://github.com/slawekradzyminski/backend-rs/actions/runs/47500059607) |
+| `slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085` | [PR #7](https://github.com/slawekradzyminski/notification-service-rs/pull/7), `8a003b6` | [run](https://github.com/slawekradzyminski/notification-service-rs/actions/runs/47500062297) |
+| `slawekradzyminski/warehouse-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/payment-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/llm-service-rs:1.1.0` | unchanged | unchanged |
+| `slawekradzyminski/delivery-service-rs:1.3.0` | unchanged | unchanged |
+| `slawekradzyminski/frontend:3.18.0` | unchanged | unchanged |
+| `slawekradzyminski/consumer-rs:1.0.0` | unchanged | unchanged |
+
 ## Release train: delivery-service 1.3.0, frontend 3.18.0 — 5 December 2026
 
 Published by `scripts/release-train.py`. TODO: what changes, LocalStack
@@ -1839,17 +1866,17 @@ approved restart; production PostgreSQL is independent and preserved.
 
 ## Current compatibility set
 
-Release train: delivery-service 1.3.0, frontend 3.18.0, released 5 December 2026:
+Release train: backend 1.5.0, notification-service 1.4.0, released 5 December 2026:
 
 | Service | Immutable image |
 | --- | --- |
-| Backend | `slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff` |
+| Backend | `slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2` |
 | Frontend | `slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
 | Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` |
-| Notification service | `slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5` |
+| Notification service | `slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085` |
 | LLM service | `slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d` |
 | Delivery service | `slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5` |
 

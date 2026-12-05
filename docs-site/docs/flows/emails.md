@@ -56,8 +56,16 @@ flowchart TB
 | `SHIPMENT_OUT_FOR_DELIVERY` | simulated carrier | `orderId`, `carrier`, `trackingNumber` |
 | `SHIPMENT_DELIVERY_FAILED` | simulated carrier, failed attempt | `orderId`, `carrier`, `trackingNumber` |
 | `ORDER_DELIVERED` | delivery confirmed | `orderId` |
+| `ORDER_CANCELLED` | order cancelled by the customer, an admin, the warehouse or reservation expiry (not account erasure) | `orderId`, `reason`, `refundAmount?` + `currency?`, `giftCardAmount?`, `pointsRestored?` |
 | `RETURN_UPDATED` | return approved, rejected or refunded | `returnId`, `orderId`, `status`, `refundAmount?`, `note?` |
 | `GENERIC` | `POST /api/v1/email` and fallback | subject and message |
+
+`ORDER_CANCELLED` (backend-rs 1.5.0, notification-service-rs 1.4.0) says why
+the order was cancelled and what goes back to the customer: the card refund
+the cancellation requested, the gift card amount and the loyalty points
+restored. Without a card refund it says nothing was charged and that a card
+payment still being processed will be voided. A refunded return is announced
+by `RETURN_UPDATED` with `refundAmount`, not by this template.
 
 The consumer (3.6.0) delivers the rendered text unchanged and maps template
 names it does not know to `GENERIC`, so new templates need no consumer

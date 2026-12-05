@@ -176,7 +176,8 @@ you: the rule is usually one class away.
 | Pay someone else's order | `403` |
 | `…3220`, wrong 3-D Secure code, then pay again | first `FAILED THREE_DS_FAILED`, new attempt allowed |
 | `…3220`, cancel the order, then answer `123456` | payment ends `VOIDED`, `ORDER_NOT_PAYABLE` |
-| Pay with `4242…`, cancel the order, wait about 10 s | payment `REFUNDED` (card refund from the event feed) |
+| Pay with `4242…`, cancel the order, wait about 10 s | payment `REFUNDED` (card refund from the event feed); one `ORDER_CANCELLED` email naming the refunded amount |
+| `…0077`, cancel while it is `PROCESSING` | payment ends `VOIDED`; the `ORDER_CANCELLED` email says nothing was charged |
 | Read another user's payment or order payments | `404`, same as a missing one |
 | `…0077`: poll until settled | `PROCESSING` → `CAPTURED` after ~10 s; order `PAID` |
 | `…0119` | `PROCESSING` → `FAILED PROVIDER_TIMEOUT`; order stays `PENDING`; `PAYMENT_FAILED` email |

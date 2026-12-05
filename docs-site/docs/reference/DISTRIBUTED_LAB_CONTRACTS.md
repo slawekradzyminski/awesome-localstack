@@ -89,7 +89,8 @@ data: { requestId, template, recipientEmail, recipientName, properties{...} }
 `template` is an `EmailTemplate` name other than the account ones
 (`PAYMENT_RECEIVED`, `PAYMENT_FAILED`, `BACK_IN_STOCK`, `ORDER_SHIPPED`,
 `ORDER_DELIVERED`, `RETURN_UPDATED`, `SHIPMENT_OUT_FOR_DELIVERY`,
-`SHIPMENT_DELIVERY_FAILED`, `LOYALTY_POINTS_EARNED`, `GIFT_CARD_ISSUED`);
+`SHIPMENT_DELIVERY_FAILED`, `LOYALTY_POINTS_EARNED`, `GIFT_CARD_ISSUED`, and
+from backend-rs 1.5.0 `ORDER_CANCELLED`);
 `properties` are the template properties the backend renderer validates today.
 `requestId` is the idempotency key (the warehouse notification's `requestId`
 where there is one, otherwise a UUID derived from the event id).

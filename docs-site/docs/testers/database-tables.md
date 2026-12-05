@@ -182,7 +182,7 @@ Migration history: `flyway_schema_history`.
 | `correlation_request_id` | character varying(128) | yes |  |  |  |
 | `traceparent` | character varying(55) | yes |  |  |  |
 
-- check `CHECK (((type)::text = ANY ((ARRAY['GENERIC'::character varying, 'PASSWORD_RESET_REQUESTED'::character varying, 'PASSWORD_RESET_CONFIRMED'::character varying, 'BACK_IN_STOCK'::character varying, 'ORDER_SHIPPED'::character varying, 'ORDER_DELIVERED'::character varying, 'RETURN_UPDATED'::character varying, 'PAYMENT_RECEIVED'::character varying, 'PAYMENT_FAILED'::character varying, 'SHIPMENT_OUT_FOR_DELIVERY'::character varying, 'SHIPMENT_DELIVERY_FAILED'::character varying, 'LOYALTY_POINTS_EARNED'::character varying, 'GIFT_CARD_ISSUED'::character varying])::text[])))`
+- check `CHECK (((type)::text = ANY ((ARRAY['GENERIC'::character varying, 'PASSWORD_RESET_REQUESTED'::character varying, 'PASSWORD_RESET_CONFIRMED'::character varying, 'BACK_IN_STOCK'::character varying, 'ORDER_SHIPPED'::character varying, 'ORDER_DELIVERED'::character varying, 'RETURN_UPDATED'::character varying, 'PAYMENT_RECEIVED'::character varying, 'PAYMENT_FAILED'::character varying, 'SHIPMENT_OUT_FOR_DELIVERY'::character varying, 'SHIPMENT_DELIVERY_FAILED'::character varying, 'LOYALTY_POINTS_EARNED'::character varying, 'GIFT_CARD_ISSUED'::character varying, 'ORDER_CANCELLED'::character varying])::text[])))`
 - check `CHECK (((status)::text = ANY ((ARRAY['QUEUED'::character varying, 'SENT_TO_SMTP_SINK'::character varying, 'FAILED'::character varying])::text[])))`
 
 ### public.gift_card_transactions
