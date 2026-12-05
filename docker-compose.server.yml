@@ -8,7 +8,7 @@ x-default-logging: &default-logging
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
+    image: slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2
     restart: unless-stopped
     hostname: backend
     logging: *default-logging
@@ -284,7 +284,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
+    image: slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085
     restart: unless-stopped
     hostname: notification-service
     logging: *default-logging
@@ -335,7 +335,7 @@ services:
     # The sandbox's own notification-service, paired with aitesters-backend and
     # sharing its database (schema notification), like notification-service on the
     # stable site. Same image reference as notification-service.
-    image: slawekradzyminski/notification-service-rs:1.3.0@sha256:91cbfa95d368007143a9237192e3ec786baef8964915d0b5e128b7e47e422cb5
+    image: slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085
     restart: unless-stopped
     hostname: aitesters-notification-service
     logging: *default-logging
@@ -652,7 +652,7 @@ services:
       - my-private-ntwk
 
   aitesters-backend:
-    image: slawekradzyminski/backend-rs:1.4.0@sha256:e63ee9acdd12aa1dcecf8d76647536de73f8cfcd794410d5867e06927dcd4cff
+    image: slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2
     restart: unless-stopped
     hostname: aitesters-backend
     logging: *default-logging
