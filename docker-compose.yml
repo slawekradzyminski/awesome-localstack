@@ -204,7 +204,7 @@ services:
     # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md): books a delivery for every paid order from
     # the commerce events and moves it with a simulated courier. It never writes to
     # the backend. Serves its web components at /mfe/delivery/remote.js.
-    image: slawekradzyminski/delivery-service-rs:1.2.0@sha256:b3004ce88e297afaa27da72d03b366f7e0af6ee2c87b15ea892e98dc269b7d2c
+    image: slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5
     restart: always
     expose:
       - "4006"
@@ -257,7 +257,7 @@ services:
       - my-private-ntwk
 
   frontend:
-    image: slawekradzyminski/frontend:3.17.0@sha256:1d2d9a5bf40d22164eb686ec4a7758fe5727f6ce0167056ef096ee0f38efa76a
+    image: slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4
     restart: always
     expose:
       - "80"
