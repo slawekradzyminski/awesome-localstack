@@ -150,8 +150,9 @@ data: { requestId, template, recipientEmail, recipientName, properties{...} }
 `template` is a commerce `EmailTemplate` (`PAYMENT_RECEIVED`, `PAYMENT_FAILED`,
 `BACK_IN_STOCK`, `ORDER_SHIPPED`, `ORDER_DELIVERED`, `RETURN_UPDATED`,
 `SHIPMENT_OUT_FOR_DELIVERY`, `SHIPMENT_DELIVERY_FAILED`,
-`LOYALTY_POINTS_EARNED`, `GIFT_CARD_ISSUED`); `requestId` is the idempotency
-key. The type never reaches user webhooks. With the default
+`LOYALTY_POINTS_EARNED`, `GIFT_CARD_ISSUED`, and from backend-rs 1.5.0
+`ORDER_CANCELLED`, recorded in the cancelling transaction); `requestId` is the
+idempotency key. The type never reaches user webhooks. With the default
 `NOTIFICATIONS_DELIVERY=email` (the l20 compatibility stack) the backend keeps
 sending these emails and records no such event.
 

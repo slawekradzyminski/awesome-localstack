@@ -178,6 +178,9 @@ event in the same transaction, and payment-service pulls it from the
   payment requests a refund of the captured amount minus earlier card refunds
   (`requestId = UUID.nameUUIDFromBytes("cancel:" + orderId)`, reason
   `Order cancelled`).
+  The customer gets an `ORDER_CANCELLED` email naming the refund amount
+  ([Emails](emails.md#templates)); a cancellation while the payment is still
+  processing announces that the payment will be voided instead.
 
 ```mermaid
 sequenceDiagram
