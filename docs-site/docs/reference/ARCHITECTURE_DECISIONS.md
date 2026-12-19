@@ -22,6 +22,7 @@ from it. A superseded decision stays in this file with its status changed.
 | [10](#adr-10-no-metrics-stack-in-production) | No metrics stack in production | Accepted | December 2026 |
 | [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.3 (opt-in `docker-compose.rag.yml`) |
 | [12](#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails) | The feed is the only event transport; Artemis carries only emails | Accepted; supersedes ADR 7 | backend-rs 1.4.0, warehouse-, payment-, notification-service-rs 1.3.0, delivery-service-rs 1.2.0 |
+| [13](#adr-13-the-ollama-mock-is-written-in-rattle) | The Ollama mock is written in Rattle | Accepted; experiment | ollama-mock-rattle 1.0.0 |
 
 ## ADR 1: Internal integration via a pull event feed
 
@@ -717,3 +718,50 @@ exercise, and it keeps that job.
   profile).
 - `domain_events.published_at` (V27) stays, since applied migrations never
   change, but is no longer written.
+
+## ADR 13: The Ollama mock is written in Rattle
+
+**Status:** accepted as an experiment, December 2026 (ollama-mock-rattle 1.0.0).
+Replaces the Rust mock from [ADR 8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports).
+
+### Context
+
+Anthropic published [Rattle](https://github.com/anthropics/rattle), a research
+language for agents: a Rust dialect whose compiler proves memory safety and
+the contracts you write, down to the x86-64 code it emits. We wanted to learn
+what porting a real service to it takes. The Ollama mock is the only service
+with no database, broker or TLS, and every part of the stack that talks to it
+is covered by the e2e suite and the l20 course gate, so a defect shows up
+before production.
+
+Rattle's README says it is a research preview: not maintained, not security
+audited and not meant for production. It has no package manager and no
+crates, and it targets x86-64 Linux only.
+
+### Decision
+
+- Port ollama-mock-rs to
+  [ollama-mock-rattle](https://github.com/slawekradzyminski/ollama-mock-rattle),
+  keeping its observable behaviour: routes, status codes, headers, bodies,
+  NDJSON streams, delays, scenarios and environment variables. The HTTP/1.1
+  server, the JSON reader and writer, RFC 3339 times and UUIDs are written
+  in the port, because there are no crates.
+- Every profile pins the Rattle image, so CI and the course stack run what
+  production runs.
+- The image is `linux/amd64` only. `verify-release-images.py` exempts it from
+  the arm64 rule, and the Compose files set `platform: linux/amd64`.
+- The image is built and pushed by hand from the toolchain container in the
+  repository, because bootstrapping the compiler takes hours and 32 GiB, more
+  than a CI runner has.
+
+### Consequences
+
+- On Apple silicon the mock runs under Rosetta, through Docker Desktop's
+  emulation. An arm64 Linux host without qemu/binfmt cannot run it.
+- A defect in Rattle's compiler or runtime is ours to find. The rollback is a
+  re-pin to `slawekradzyminski/ollama-mock-rs:1.2.0` with the
+  `/ollama-mock-rs` healthcheck; the mock keeps no state.
+- Verified with a black-box parity script (every scenario, every
+  `think`/`stream` combination, validation and protocol errors) against the
+  Rust mock, the container contract script, the full e2e suite and the l20
+  course gate.
