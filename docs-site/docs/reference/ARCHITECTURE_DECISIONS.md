@@ -22,7 +22,7 @@ from it. A superseded decision stays in this file with its status changed.
 | [10](#adr-10-no-metrics-stack-in-production) | No metrics stack in production | Accepted | December 2026 |
 | [11](#adr-11-a-local-only-documentation-assistant) | A local-only documentation assistant | Accepted | docs-rag-rs 0.2.3 (opt-in `docker-compose.rag.yml`) |
 | [12](#adr-12-the-feed-is-the-only-event-transport-artemis-carries-only-emails) | The feed is the only event transport; Artemis carries only emails | Accepted; supersedes ADR 7 | backend-rs 1.4.0, warehouse-, payment-, notification-service-rs 1.3.0, delivery-service-rs 1.2.0 |
-| [13](#adr-13-the-ollama-mock-is-written-in-rattle) | The Ollama mock is written in Rattle | Accepted; experiment | ollama-mock-rattle 1.0.0 |
+| [13](#adr-13-the-ollama-mock-is-written-in-rattle) | The Ollama mock is written in Rattle | Reversed in December 2026 | ollama-mock-rattle 1.0.0; back to ollama-mock-rs 1.2.0 |
 
 ## ADR 1: Internal integration via a pull event feed
 
@@ -765,3 +765,19 @@ crates, and it targets x86-64 Linux only.
   `think`/`stream` combination, validation and protocol errors) against the
   Rust mock, the container contract script, the full e2e suite and the l20
   course gate.
+
+### Outcome
+
+The port ran in production on 19 December 2026 (1.0.0, then 1.0.1). It
+passed every gate and used under 1 MiB of memory. The owner reversed it the
+same day: every profile is back on `ollama-mock-rs` 1.2.0, the maintained
+Rust implementation, multi-platform and built by CI. What we learned:
+
+- Rattle's default 256 MiB table space is resident memory under emulation
+  (Rosetta on Apple silicon), although the binary needs under 1 MiB natively.
+- The parity script normalized timestamps, so it missed that the stream's
+  `"done": true` line was stamped when the stream began; production found it
+  and 1.0.1 fixed it. Parity must also check the order of values, not only
+  their shape; 1.0.1's parity script checks that `created_at` never goes back.
+- Building and pushing by hand, with no CI, is the main cost: every release
+  needs the toolchain container and a person to run it.

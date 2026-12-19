@@ -8,7 +8,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 | --- | --- | --- |
 | `backend-rs` | `slawekradzyminski/backend-rs` | Rust tests against Postgres, clippy and container smoke (the golden replay of the Java answers was dropped in 1.0.2) |
 | `vite-react-frontend` | `slawekradzyminski/frontend` | unit tests, production build, browser tests, Docker smoke |
-| `ollama-mock-rattle` | `slawekradzyminski/ollama-mock-rattle` | Rattle's proofs and unit tests, the parity suite against `ollama-mock-rs` and the container contract script; `linux/amd64` only, built and pushed by hand (Rattle has no CI-sized toolchain) |
+| `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy and the container contract script |
 | `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy and the container smoke script |
 | `warehouse-service-rs` | `slawekradzyminski/warehouse-service-rs` | Rust tests against Postgres, clippy and container smoke |
 | `payment-service-rs` | `slawekradzyminski/payment-service-rs` | Rust tests against Postgres, clippy and container smoke |
@@ -16,8 +16,7 @@ Awesome LocalStack consumes application images but does not build another reposi
 | `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres and Artemis, micro-frontend tests, clippy and container smoke |
 | `llm-service-rs` | `slawekradzyminski/llm-service-rs` | Rust tests, clippy and container smoke |
 
-Every first-party image except the frontend and the Ollama mock is a Rust
-binary; the mock is a Rattle binary ([ADR 13](ARCHITECTURE_DECISIONS.md#adr-13-the-ollama-mock-is-written-in-rattle)). The Java
+Every first-party image except the frontend is a Rust binary. The Java
 repositories they replaced (`test-secure-backend`, `warehouse-service`,
 `payment-service`, `notification-service`, `ollama-mock`,
 `jms-email-consumer`) are retired; their releases below are history.
@@ -206,6 +205,36 @@ and set the backends back to `NOTIFICATIONS_DELIVERY=email` and webhooks on;
 whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
+
+## Ollama mock back to Rust: ollama-mock-rs 1.2.0 — 19 December 2026
+
+Every profile pins `ollama-mock-rs` 1.2.0 again, the image that ran before
+the Rattle port. The API, the scenarios, the delays and the environment
+variables are the same as in `ollama-mock-rattle` 1.0.1. The image is
+multi-platform (`linux/amd64` and `linux/arm64`) and distroless, so the
+Compose files drop `platform: linux/amd64` and the healthcheck runs
+`/ollama-mock-rs healthcheck` again. `verify-release-images.py` no longer
+exempts any image from the arm64 rule.
+
+Why: the owner chose to return to the maintained Rust implementation. Rattle
+is a research preview, the image is `linux/amd64` only, and every release has
+to be built and pushed by hand. The port ran in production and passed every
+gate; ADR 13 keeps what it taught
+([ADR 13](ARCHITECTURE_DECISIONS.md#adr-13-the-ollama-mock-is-written-in-rattle)).
+
+Verified before pinning: `verify-release-images.py --remote` (amd64 and arm64
+for every image), the image-pin, Ollama-config, monitoring, Java-security and
+deployment-silence checks, the release-train tests, the docs build, the full
+e2e suite on an isolated lightweight stack and the l20 course gate.
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b`,
+add `platform: linux/amd64` and set the healthcheck to
+`["CMD", "/ollama-mock-rattle", "healthcheck"]`.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` | [`v1.2.0`](https://github.com/slawekradzyminski/ollama-mock-rs/tree/v1.2.0), `cc91785` | [run](https://github.com/slawekradzyminski/ollama-mock-rs/actions/runs/46653448045) |
+| other images | unchanged | unchanged |
 
 ## Ollama mock stream times: ollama-mock-rattle 1.0.1 — 19 December 2026
 
@@ -1913,7 +1942,7 @@ Release train: backend 1.5.0, notification-service 1.4.0, released 5 December 20
 | Backend | `slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2` |
 | Frontend | `slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
-| Ollama mock | `slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b` |
+| Ollama mock | `slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085` |

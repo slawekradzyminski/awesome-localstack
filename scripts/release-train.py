@@ -79,7 +79,7 @@ REPOS = (
     # the backend, warehouse-, payment- and notification-service and the consumer
     # are the Rust ports of the retired Java repositories, and
     # llm- and delivery-service were written in Rust. Only the frontend is not.
-    # The Ollama mock (ollama-mock-rattle) is not part of the train: its pin is changed by hand.
+    # ollama-mock-rs is not part of the train: its pin is changed by hand.
     Repo("backend", "backend-rs", "backend-rs", "Cargo.toml", "ci.yml", "Backend"),
     Repo("warehouse-service", "warehouse-service-rs", "warehouse-service-rs", "Cargo.toml", "ci.yml",
          "Warehouse service"),

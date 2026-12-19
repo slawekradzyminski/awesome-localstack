@@ -119,7 +119,7 @@ def verify_remote(image: str, failures: list[str]) -> None:
         failures.append(f"Cannot inspect {image}: {result.stderr.strip()}")
         return
 
-    for platform in platforms_of(image):
+    for platform in ("linux/amd64", "linux/arm64"):
         require(
             # imagetools pads the column to its longest key, which differs between
             # an index with attestations and one without.
@@ -129,24 +129,12 @@ def verify_remote(image: str, failures: list[str]) -> None:
         )
 
 
-# Images that cannot publish arm64. The Ollama mock is written in Rattle, whose
-# compiler only targets x86-64 Linux; Compose pins it to linux/amd64, so arm64
-# hosts run it emulated (ADR 13).
-AMD64_ONLY = ("slawekradzyminski/ollama-mock-rattle:",)
-
-
-def platforms_of(image: str) -> tuple[str, ...]:
-    if image.startswith(AMD64_ONLY):
-        return ("linux/amd64",)
-    return ("linux/amd64", "linux/arm64")
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--remote",
         action="store_true",
-        help="inspect registry manifests and require amd64 plus arm64 (amd64 only for AMD64_ONLY)",
+        help="inspect registry manifests and require amd64 plus arm64",
     )
     args = parser.parse_args()
 
