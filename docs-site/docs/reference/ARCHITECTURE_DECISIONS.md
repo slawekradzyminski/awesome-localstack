@@ -721,8 +721,8 @@ exercise, and it keeps that job.
 
 ## ADR 13: The Ollama mock is written in Rattle
 
-**Status:** accepted as an experiment, December 2026 (ollama-mock-rattle 1.0.0).
-Replaces the Rust mock from [ADR 8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports).
+**Status:** reversed, December 2026 (see Outcome below). Accepted as an
+experiment in ollama-mock-rattle 1.0.0. Replaced the Rust mock from [ADR 8](#adr-8-the-services-and-the-ollama-mock-run-rust-ports).
 
 ### Context
 
