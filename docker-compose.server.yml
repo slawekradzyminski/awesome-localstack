@@ -973,16 +973,14 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b
-    # Rattle targets x86-64 Linux only; arm64 hosts run this image emulated.
-    platform: linux/amd64
+    image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
     restart: unless-stopped
     logging: *default-logging
     expose:
       - "11434"
-    # No shell in the image: the binary is its own healthcheck probe (GET /api/version).
+    # Distroless: the binary is its own healthcheck probe (GET /api/version).
     healthcheck:
-      test: ["CMD", "/ollama-mock-rattle", "healthcheck"]
+      test: ["CMD", "/ollama-mock-rs", "healthcheck"]
       interval: 30s
       timeout: 5s
       retries: 3
