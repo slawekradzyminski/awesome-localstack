@@ -973,7 +973,7 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rattle:1.0.0@sha256:f86863baf1c88290018e2dd9685a70c383b7914b7fb8de043ee732715a61be30
+    image: slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b
     # Rattle targets x86-64 Linux only; arm64 hosts run this image emulated.
     platform: linux/amd64
     restart: unless-stopped
