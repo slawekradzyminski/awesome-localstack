@@ -3,7 +3,7 @@ set -euo pipefail
 
 DEFAULT_MODEL="hf.co/prism-ml/Bonsai-27B-gguf:Q1_0"
 QWEN_MODEL="hf.co/unsloth/Qwen3.5-2B-GGUF:Q4_K_M"
-MOCK_IMAGE="slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e"
+MOCK_IMAGE="slawekradzyminski/ollama-mock-rattle:1.0.0@sha256:f86863baf1c88290018e2dd9685a70c383b7914b7fb8de043ee732715a61be30"
 
 default_config="$(OLLAMA_BASE_URL=http://ollama:11434 docker compose -f docker-compose.yml config)"
 grep -F "name: awesome-full-native" <<<"$default_config"

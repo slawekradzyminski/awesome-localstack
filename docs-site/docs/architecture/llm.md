@@ -84,8 +84,12 @@ token can take many seconds, and a small quantised model can be wrong.
 
 ## The mock: ollama-mock
 
-[ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs) is a
-small Rust service that implements the same Ollama endpoints and returns
+[ollama-mock-rattle](https://github.com/slawekradzyminski/ollama-mock-rattle) is a
+small service written in [Rattle](https://github.com/anthropics/rattle), a
+Rust-like language whose builds prove memory safety down to the x86 machine
+code. It replaced the Rust port
+([ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs)) with
+byte-identical responses ([ADR 13](../reference/ARCHITECTURE_DECISIONS.md#adr-13-the-ollama-mock-is-written-in-rattle)). It implements the same Ollama endpoints and returns
 **deterministic, scripted** answers. It exists so that UI and API tests of
 the LLM features are fast, free and repeatable.
 
@@ -127,7 +131,7 @@ like real Ollama.
 | Chat + Tools | Walk me through a two-step catalog lookup where you narrate between tool calls | `list_products`, `get_product_snapshot` |
 
 The list comes from the mock's scenario files
-(`scenarios/*.json` in the ollama-mock-rs repository).
+(`scenarios/*.json` in the ollama-mock-rattle repository).
 
 ## Tool calling ("Chat + Tools")
 

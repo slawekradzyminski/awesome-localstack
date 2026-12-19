@@ -12,7 +12,7 @@
 | `delivery-service-rs` | `slawekradzyminski/delivery-service-rs` | Rust tests against Postgres, micro-frontend tests, clippy, container smoke |
 | `llm-service-rs` | `slawekradzyminski/llm-service-rs` | Rust tests, clippy, container smoke |
 | `jms-email-consumer-rs` | `slawekradzyminski/consumer-rs` | Rust tests, clippy, container smoke |
-| `ollama-mock-rs` | `slawekradzyminski/ollama-mock-rs` | Rust tests, clippy, container contract script |
+| `ollama-mock-rattle` | `slawekradzyminski/ollama-mock-rattle` | Rattle proofs and unit tests, parity against ollama-mock-rs, container contract script (built and pushed by hand, amd64 only) |
 
 Images are also published to GHCR under the repository name; Compose deploys
 from Docker Hub. A semantic-version tag `vX.Y.Z` runs the release gates and

@@ -63,7 +63,8 @@ Use this most of the time for local work.
 It uses the same immutable backend, frontend, and model-mock releases as the
 reviewed server compatibility set. The backend, `warehouse-service`,
 `payment-service`, `notification-service`, `delivery-service`, `llm-service`
-and the Ollama mock are Rust services. The
+are Rust services; the Ollama mock is written in
+[Rattle](https://github.com/anthropics/rattle) (x86-64 only, emulated on arm64). The
 backend (`local` profile), warehouse-service, payment-service,
 notification-service (`docker,demo`) and delivery-service share one small tmpfs
 PostgreSQL (schemas `warehouse`, `payment`, `notification` and `delivery`, each
@@ -628,8 +629,8 @@ Production hardening in this profile:
 - the deployment contains a guarded 1 GiB swap role, but swap remains disabled on the current MIKR.US LXC host because its
   virtualization layer rejects `swapon`
 - the backends, warehouse-, payment-, notification-, delivery- and
-  llm-service, the consumer and the Ollama mock are Rust binaries using a few
-  MiB each; every container has a memory limit
+  llm-service and the consumer are Rust binaries and the Ollama mock a Rattle
+  binary, using a few MiB each; every container has a memory limit
 - aitesters backend, frontend, warehouse-, payment-, notification-, delivery-
   and llm-service are internal-only behind the same gateway; the sandbox has its own
   `aitesters-postgres`, signing key, service tokens and webhook secret, and the nightly reset recreates it from a fresh volume
@@ -768,7 +769,7 @@ Across the main profiles, the gateway serves:
 - [notification-service-rs](https://github.com/slawekradzyminski/notification-service-rs)
 - [delivery-service-rs](https://github.com/slawekradzyminski/delivery-service-rs)
 - [llm-service-rs](https://github.com/slawekradzyminski/llm-service-rs)
-- [ollama-mock-rs](https://github.com/slawekradzyminski/ollama-mock-rs)
+- [ollama-mock-rattle](https://github.com/slawekradzyminski/ollama-mock-rattle)
 
 ## Troubleshooting
 
