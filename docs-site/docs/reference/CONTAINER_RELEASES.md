@@ -207,6 +207,21 @@ whether 3.20.1 runs on the V23 to V25 schema is decided in the release review,
 so keep the pre-deploy backup. Subscriptions created after the move exist only
 in notification-service.
 
+## Ollama mock stream times: ollama-mock-rattle 1.0.1 — 19 December 2026
+
+The last line of a stream (`"done": true`) was stamped when the stream began,
+so its `created_at` was earlier than the tokens before it; `ollama-mock-rs`
+stamps it when the stream ends, and so does 1.0.1. Found on production right
+after the 1.0.0 deploy. The parity script now checks that `created_at` never
+goes back within a stream (594/594 against `ollama-mock-rs` 1.2.0).
+
+Upgrade: a plain deploy. Rollback: re-pin `slawekradzyminski/ollama-mock-rattle:1.0.0@sha256:f86863baf1c88290018e2dd9685a70c383b7914b7fb8de043ee732715a61be30`.
+
+| Image | Source | Release workflow |
+| --- | --- | --- |
+| `slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b` | [`v1.0.1`](https://github.com/slawekradzyminski/ollama-mock-rattle/tree/v1.0.1), `3223df6` | none; built and pushed by hand |
+| other images | unchanged | unchanged |
+
 ## Ollama mock in Rattle: ollama-mock-rattle 1.0.0 — 19 December 2026
 
 `ollama-mock-rattle` 1.0.0 is a port of `ollama-mock-rs` 1.2.0 to
@@ -1898,7 +1913,7 @@ Release train: backend 1.5.0, notification-service 1.4.0, released 5 December 20
 | Backend | `slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2` |
 | Frontend | `slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4` |
 | Consumer | `slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438` |
-| Ollama mock | `slawekradzyminski/ollama-mock-rattle:1.0.0@sha256:f86863baf1c88290018e2dd9685a70c383b7914b7fb8de043ee732715a61be30` |
+| Ollama mock | `slawekradzyminski/ollama-mock-rattle:1.0.1@sha256:d2befe874f0bda40fdb8aecaaec56b45d80dc97b6da725acb804560517eff78b` |
 | Warehouse service | `slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897` |
 | Payment service | `slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2` |
 | Notification service | `slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085` |

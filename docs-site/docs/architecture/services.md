@@ -63,7 +63,7 @@ are deliberately overcommitted (see [Ansible: memory budget](../reference/ANSIBL
 | consumer | 64m | Rust, about 3 MiB |
 | postgres / aitesters-postgres | 512m / 160m | |
 | activemq | 512m | JVM, `-Xmx192M` |
-| ollama-mock | 64m | Rattle, about 10 MiB idle, about 40 MiB with 200 streams |
+| ollama-mock | 64m | Rattle, under 1 MiB idle (about 10 MiB emulated on Apple silicon) |
 | gateway / edge | 128m each | |
 | frontend / aitesters-frontend | 64m each | |
 | docs | 32m | nginx, one worker |
