@@ -37,6 +37,11 @@ psql -v ON_ERROR_STOP=1 \
   -v schema="$SERVICE_SCHEMA" \
   -v role_password="$SERVICE_DB_PASSWORD" \
   -v database="$PGDATABASE" <<'SQL'
+-- tester-role.sh takes the same lock: both change the database's one pg_database
+-- row (GRANT CONNECT), and PostgreSQL fails parallel changes with "tuple
+-- concurrently updated". Held until this psql session ends.
+SELECT pg_advisory_lock(hashtext('awesome-localstack:database-roles')) AS _lock \gset
+
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') AS create_role \gset
 \if :create_role
 CREATE ROLE :"role" LOGIN;

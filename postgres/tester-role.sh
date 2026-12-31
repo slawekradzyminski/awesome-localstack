@@ -28,6 +28,10 @@ psql -v ON_ERROR_STOP=1 \
   -v role="$TESTER_ROLE" \
   -v role_password="$TESTER_DB_PASSWORD" \
   -v database="$PGDATABASE" <<'SQL'
+-- The same lock as in service-role.sh, which explains it: the two one-shots start
+-- in parallel. Held until this psql session ends.
+SELECT pg_advisory_lock(hashtext('awesome-localstack:database-roles')) AS _lock \gset
+
 SELECT NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'role') AS create_role \gset
 \if :create_role
 CREATE ROLE :"role" LOGIN;
