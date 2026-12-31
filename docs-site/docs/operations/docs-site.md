@@ -8,7 +8,7 @@
 | Sources | `docs-site/docs/`: the wiki pages, and under `reference/` the detailed contracts, runbooks and release history |
 | Python pins | `docs-site/requirements.txt` (exact versions) |
 | Mermaid | `mermaid.min.js` 11.17.2, downloaded at image build time with a pinned SHA-256 and served by the site itself (no CDN at view time); no web fonts are loaded. The site makes no third-party requests (the GitHub link in the footer is a plain link) |
-| Image | `docs-site/Dockerfile`: `python:3.13-slim` builds with `mkdocs build --strict`, `nginx:1.31.3-trixie` serves `/docs/` (both pinned by digest) |
+| Image | `docs-site/Dockerfile`: `python:3.13-slim` builds with `mkdocs build --strict`, `nginx:1.31.11-trixie` serves `/docs/` (both pinned by digest) |
 | Runtime | nginx with one worker, `mem_limit: 32m`, healthcheck on `/docs/`; pages are sent with `Cache-Control: no-cache` so a rebuilt wiki shows up at once, assets are cached for 7 days |
 
 Pages link to files outside `docs-site/docs/` (Compose files, scripts, Ansible)

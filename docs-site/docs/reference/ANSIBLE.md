@@ -735,7 +735,7 @@ The `docs` service (the MkDocs wiki at `/docs/`, `mem_limit: 32m`) is the only
 image built on the server. The `app` role mirrors `docs/` and `docs-site/` and
 runs `docker compose build docs` in `prepare.yml`, before any service is
 stopped (`docker compose up` then runs with `build: never`); the image is
-static files on the digest-pinned `nginx:1.31.3-trixie` base (shared with the
+static files on the digest-pinned `nginx:1.31.11-trixie` base (shared with the
 gateway), so no registry release or digest pin is needed for documentation
 edits (`awesome-localstack/docs:local`, `pull_policy: build`, exempt from
 `verify-image-pins.py` like other `:local` builds). The build needs outbound
