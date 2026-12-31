@@ -28,12 +28,12 @@ docker run --detach --rm \
   --network "${network}" \
   --network-alias edge \
   --volume "${test_config}:/etc/nginx/conf.d/default.conf:ro" \
-  nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942 >/dev/null
+  nginx:1.31.11-trixie@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1 >/dev/null
 
 response=""
 for _ in $(seq 1 20); do
   if response="$(
-    docker run --rm --network "${network}" curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13 \
+    docker run --rm --network "${network}" curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c \
       --fail \
       --silent \
       --show-error \

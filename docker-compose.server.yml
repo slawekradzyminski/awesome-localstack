@@ -8,7 +8,7 @@ x-default-logging: &default-logging
 
 services:
   backend:
-    image: slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2
+    image: slawekradzyminski/backend-rs:1.5.1@sha256:9674abc97a01c303c6a13343f0407b0c872555b282c0de728ce48e29cd87d7ec
     restart: unless-stopped
     hostname: backend
     logging: *default-logging
@@ -103,7 +103,7 @@ services:
       - my-private-ntwk
 
   warehouse-service:
-    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
+    image: slawekradzyminski/warehouse-service-rs:1.3.1@sha256:115541b7170e0b4229a54521ad53248d08f0ad076358f8b682cf064733667ccc
     restart: unless-stopped
     hostname: warehouse-service
     logging: *default-logging
@@ -153,7 +153,7 @@ services:
   aitesters-warehouse-service:
     # The sandbox's own warehouse-service, paired with aitesters-backend and sharing
     # its database (schema warehouse), like warehouse-service on the stable site.
-    image: slawekradzyminski/warehouse-service-rs:1.3.0@sha256:7c750dede6808215f6acde26c5223ce38bd19595b8bc501c1bc7bcd693ccc897
+    image: slawekradzyminski/warehouse-service-rs:1.3.1@sha256:115541b7170e0b4229a54521ad53248d08f0ad076358f8b682cf064733667ccc
     restart: unless-stopped
     hostname: aitesters-warehouse-service
     logging: *default-logging
@@ -202,7 +202,7 @@ services:
       - my-private-ntwk
 
   payment-service:
-    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
+    image: slawekradzyminski/payment-service-rs:1.3.1@sha256:dd43d186f8ae6289d7c4ccb09686216e0d8e8d248007175511535a4a6a9f3cf9
     restart: unless-stopped
     hostname: payment-service
     logging: *default-logging
@@ -243,7 +243,7 @@ services:
   aitesters-payment-service:
     # The sandbox's own payment-service, paired with aitesters-backend and sharing
     # its database (schema payment), like payment-service on the stable site.
-    image: slawekradzyminski/payment-service-rs:1.3.0@sha256:b3743db255e2880b1d66d72b907942e825865102bec2091ea01ea764a3e6b2c2
+    image: slawekradzyminski/payment-service-rs:1.3.1@sha256:dd43d186f8ae6289d7c4ccb09686216e0d8e8d248007175511535a4a6a9f3cf9
     restart: unless-stopped
     hostname: aitesters-payment-service
     logging: *default-logging
@@ -284,7 +284,7 @@ services:
       - my-private-ntwk
 
   notification-service:
-    image: slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085
+    image: slawekradzyminski/notification-service-rs:1.4.1@sha256:3cfb55e53aa92711a6fc1c1f488cb02bb6eee3d39cbccef24b5c289f7cb48e3f
     restart: unless-stopped
     hostname: notification-service
     logging: *default-logging
@@ -335,7 +335,7 @@ services:
     # The sandbox's own notification-service, paired with aitesters-backend and
     # sharing its database (schema notification), like notification-service on the
     # stable site. Same image reference as notification-service.
-    image: slawekradzyminski/notification-service-rs:1.4.0@sha256:106b9ce69caee9ed5197e025fbe8f5776e711e2f44d437325ad223adcedf5085
+    image: slawekradzyminski/notification-service-rs:1.4.1@sha256:3cfb55e53aa92711a6fc1c1f488cb02bb6eee3d39cbccef24b5c289f7cb48e3f
     restart: unless-stopped
     hostname: aitesters-notification-service
     logging: *default-logging
@@ -382,7 +382,7 @@ services:
       - my-private-ntwk
 
   llm-service:
-    image: slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d
+    image: slawekradzyminski/llm-service-rs:1.1.1@sha256:61dd6c1d51aa61a35d80579723ef77e941bf31da8e9dc7f291e843573348ffdd
     restart: unless-stopped
     hostname: llm-service
     logging: *default-logging
@@ -424,7 +424,7 @@ services:
       - my-private-ntwk
 
   aitesters-llm-service:
-    image: slawekradzyminski/llm-service-rs:1.1.0@sha256:f1963820789c7cc8a6d14e27ab25284819bf6cbce66afdbdd8f911fc2c6fa85d
+    image: slawekradzyminski/llm-service-rs:1.1.1@sha256:61dd6c1d51aa61a35d80579723ef77e941bf31da8e9dc7f291e843573348ffdd
     restart: unless-stopped
     hostname: aitesters-llm-service
     logging: *default-logging
@@ -470,7 +470,7 @@ services:
     # docs-site/docs/reference/DELIVERY_SERVICE_CONTRACT.md). Books a delivery for every paid order from
     # its own commerce event queue and moves it with a simulated courier; it never
     # writes to the backend.
-    image: slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5
+    image: slawekradzyminski/delivery-service-rs:1.3.1@sha256:132162d6ce20dbff1dcb023f1cc375a2837e75dcf280eb0028b7fc2d269c83b8
     restart: unless-stopped
     hostname: delivery-service
     logging: *default-logging
@@ -507,7 +507,7 @@ services:
   aitesters-delivery-service:
     # The sandbox's own delivery-service, paired with aitesters-backend and sharing
     # its database (schema delivery). Same image reference as delivery-service.
-    image: slawekradzyminski/delivery-service-rs:1.3.0@sha256:49aff77c1911df9627861e8a961996eaddf60bcda9ecac70cc63e0d9ee04c0e5
+    image: slawekradzyminski/delivery-service-rs:1.3.1@sha256:132162d6ce20dbff1dcb023f1cc375a2837e75dcf280eb0028b7fc2d269c83b8
     restart: unless-stopped
     hostname: aitesters-delivery-service
     logging: *default-logging
@@ -548,7 +548,7 @@ services:
     # their own roles, each limited to its own schema of testdb
     # (postgres/service-roles.sh). Runs before every warehouse-, payment- and
     # notification-service start.
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     logging: *default-logging
@@ -573,7 +573,7 @@ services:
   aitesters-postgres-roles:
     # The same one-shot for the sandbox database; the nightly reset runs it again
     # after renewing aitesters-postgres.
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     entrypoint: ["bash", "/scripts/service-roles.sh"]
     restart: "no"
     logging: *default-logging
@@ -599,7 +599,7 @@ services:
     # (schema warehouse), its payment-service (schema payment) and its
     # notification-service (schema notification), mirroring the stable site. Disk-backed through the image's
     # anonymous volume; the nightly reset renews it (--renew-anon-volumes).
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -632,7 +632,7 @@ services:
     networks:
       - my-private-ntwk
   frontend:
-    image: slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4
+    image: slawekradzyminski/frontend:3.18.1@sha256:2611300f24472ae092d10f8eeac98ea1dc186f97a8a1bb1a7d1ca29b1e170fb2
     environment:
       # Production marker: the frontend refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
@@ -652,7 +652,7 @@ services:
       - my-private-ntwk
 
   aitesters-backend:
-    image: slawekradzyminski/backend-rs:1.5.0@sha256:27e3614a2fa95ef69b0949ffe132511fc13944c3fbcd135f6a4ded0a1fe4fba2
+    image: slawekradzyminski/backend-rs:1.5.1@sha256:9674abc97a01c303c6a13343f0407b0c872555b282c0de728ce48e29cd87d7ec
     restart: unless-stopped
     hostname: aitesters-backend
     logging: *default-logging
@@ -742,7 +742,7 @@ services:
       - my-private-ntwk
 
   aitesters-frontend:
-    image: slawekradzyminski/frontend:3.18.0@sha256:a8c888c3d13575471c5b6afb4b4771704fb82c25b1785376060b2d2a3777a9c4
+    image: slawekradzyminski/frontend:3.18.1@sha256:2611300f24472ae092d10f8eeac98ea1dc186f97a8a1bb1a7d1ca29b1e170fb2
     environment:
       # Production marker: the frontend refuses to start in bug mode with it (docs-site/docs/reference/BUG_MODE_PLAN.md).
       APP_DEPLOYMENT: production
@@ -786,7 +786,7 @@ services:
       - my-private-ntwk
 
   gateway:
-    image: nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
+    image: nginx:1.31.11-trixie@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
     restart: unless-stopped
     logging: *default-logging
     depends_on:
@@ -821,7 +821,7 @@ services:
       - my-private-ntwk
 
   edge:
-    image: nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
+    image: nginx:1.31.11-trixie@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
     restart: unless-stopped
     network_mode: host
     logging: *default-logging
@@ -842,7 +842,7 @@ services:
     mem_limit: 128m
 
   postgres:
-    image: postgres:19.0-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
+    image: postgres:19.0-trixie@sha256:a3b48114862b375a73475637947e96ac529f8833eb805f85e9b3c7257e5f03e8
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -867,7 +867,7 @@ services:
       - my-private-ntwk
 
   activemq:
-    image: apache/artemis:2.55.0@sha256:a192eee9c46e6352625ca9dbf0beebe4a34c363111c628bbb10c4aff1227341d
+    image: apache/artemis:2.58.0@sha256:6ab6342e05768a6b174b5c55fd0bf89276e69709f217f52cb5b5344e25d1aa6f
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -925,7 +925,7 @@ services:
       - my-private-ntwk
 
   mailpit:
-    image: axllent/mailpit:v1.30.0@sha256:0059ef81e492a7192af3816281eed6859eb078bd7bdc58b76757c13e10e53a7d
+    image: axllent/mailpit:v1.35.1@sha256:1f1a10999bb1ff72519f4d2693b1e08d878dd90f3beeb6abb5ecf1889f960721
     restart: unless-stopped
     logging: *default-logging
     environment:
@@ -940,7 +940,7 @@ services:
       - my-private-ntwk
 
   consumer:
-    image: slawekradzyminski/consumer-rs:1.0.0@sha256:4b6cd17bbecf25b13cbfec0e6db0d0cb524fafcad589bafeb06309107db85438
+    image: slawekradzyminski/consumer-rs:1.0.1@sha256:55bda6530b647a7700aba1d4ef9e7ab878742c5130b98164f210abf3f3b8bc51
     restart: unless-stopped
     logging: *default-logging
     env_file:
@@ -973,7 +973,7 @@ services:
       - my-private-ntwk
 
   ollama-mock:
-    image: slawekradzyminski/ollama-mock-rs:1.2.0@sha256:273ad49dd2e0af3a095b99dbf09c6c0dcdd4f92ff5879780e86d4be2ebf03e7e
+    image: slawekradzyminski/ollama-mock-rs:1.2.1@sha256:95d636950a3baf213a61e8d97eedced442f70bf947751561149d51d4c9482222
     restart: unless-stopped
     logging: *default-logging
     expose:

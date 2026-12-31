@@ -14,7 +14,7 @@
 # read_document and list_sources work keyless.
 services:
   docs-rag:
-    image: slawekradzyminski/docs-rag-rs:0.2.3@sha256:c8310b52cc7ca1cb80a17f9bdf5f1d57a4e12c002e000c2f24e6d153d5fef6cd
+    image: slawekradzyminski/docs-rag-rs:0.2.4@sha256:c1f0c7005e5a917b8273a77984454c393b2630970cc7912a1b76d6d923aa892c
     profiles: ["docs-rag"]
     environment:
       # llm: Claude Code answers with your key; mock: the best matching lines, no key.

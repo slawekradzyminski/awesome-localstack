@@ -2,7 +2,7 @@
 #
 # Build context: docs-site/ (`docker build docs-site`).
 
-FROM python:3.13.15-slim-trixie@sha256:7c61056e61ac89e852de05f3dc6fa51a6dd2181797bceed46aa725dd7cb2cd3b AS build
+FROM python:3.13.18-slim-trixie@sha256:8ecf205d1da0963036b80808e1d91b2a92c6eb305ecf9e663b5b4934e33d0f1f AS build
 WORKDIR /site
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PIP_NO_CACHE_DIR=1 \
@@ -27,7 +27,7 @@ RUN mkdir -p docs/assets/javascripts \
     && cp /mermaid/mermaid.min.js docs/assets/javascripts/mermaid.min.js \
     && mkdocs build --strict --site-dir /out/docs
 
-FROM nginx:1.31.3-trixie@sha256:5a88c9c45479443d7be2eadc894b4ed0a9801bae03d97a5760ae13b5c2005942
+FROM nginx:1.31.11-trixie@sha256:b7045cf4e8f06ed868be035be6769cf74868104a44c0f137edb65385c9ebbae1
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /out /usr/share/nginx/html
 EXPOSE 80

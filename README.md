@@ -296,7 +296,7 @@ Verify the actual Compose path (llm-service -> adapter -> Docker Model Runner):
 ```bash
 docker compose exec -T llm-service printenv OLLAMA_BASE_URL
 docker run --rm --network awesome-full-native_my-private-ntwk \
-  curlimages/curl:8.21.0@sha256:7c12af72ceb38b7432ab85e1a265cff6ae58e06f95539d539b654f2cfa64bb13 \
+  curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c \
   http://ollama-dmr-adapter:11434/api/tags
 docker model ps
 ```

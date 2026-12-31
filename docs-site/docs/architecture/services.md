@@ -7,8 +7,8 @@
 
 | Service | Image | Port | What it does |
 | --- | --- | --- | --- |
-| `gateway` | `nginx:1.31.3-trixie` | host `8081` (local), `127.0.0.1:8080` (server) | Single entry point. Serves `/images/` and `/branding/` itself, proxies everything else; see [Gateway routing](gateway.md) |
-| `edge` | `nginx:1.31.3-trixie` | host network `:80` (server only) | Receives traffic from the hosting provider's HTTPS proxy, trusts `X-Forwarded-For` only from that provider's range, forwards to the gateway |
+| `gateway` | `nginx:1.31.11-trixie` | host `8081` (local), `127.0.0.1:8080` (server) | Single entry point. Serves `/images/` and `/branding/` itself, proxies everything else; see [Gateway routing](gateway.md) |
+| `edge` | `nginx:1.31.11-trixie` | host network `:80` (server only) | Receives traffic from the hosting provider's HTTPS proxy, trusts `X-Forwarded-For` only from that provider's range, forwards to the gateway |
 | `frontend` | `slawekradzyminski/frontend` | internal `80` | React single-page app (shop, admin, warehouse, LLM, traffic monitor) served by nginx |
 | `backend` | `slawekradzyminski/backend-rs` | internal `4001`; gRPC `9091` on host loopback when enabled | Rust (axum, async-graphql, tonic). Users and JWT issuance, products, inventory, cart, coupons, gift cards, loyalty, VAT, currencies, orders (with stock reservations that expire), reviews, wishlist, account emails, system prompts, GraphQL, gRPC, traffic monitor, the event feed |
 | `warehouse-service` | `slawekradzyminski/warehouse-service-rs` | internal `4003` | Rust (axum). Warehouse locations and split shipments (one parcel per location, 1.5.0), shipments (pick, pack, ship, deliver), simulated carrier tracking, returns (RMA), suppliers, purchase orders, reorder suggestions; cancels shipments from the backend's event feed; owns the stock ledger from 1.6.0 (the backend calls it for stock commands and keeps a projection) |
@@ -27,8 +27,8 @@
 | `postgres-roles` | `postgres:19.0-trixie` | — | all | One-shot: creates or updates the `warehouse`, `payment`, `notification` and `delivery` roles before those services start (`postgres/service-roles.sh`) |
 | `db-tester-role` | `postgres:19.0-trixie` | — | lightweight, full | One-shot: the read-only `tester` login (member of `pg_read_all_data`, read-only transactions) for pgweb and database clients (`postgres/tester-role.sh`) |
 | `pgweb` | `sosedoff/pgweb:0.17.0` | gateway `/db/` | lightweight, full | Read-only database UI for manual testers, connected as `tester`; never deployed |
-| `activemq` | `apache/artemis:2.55.0` | host `61616`, `8161`, `5672` (full), internal (server) | full, server | Message broker for outgoing emails only (queue `email`) (`awesome.commerce.events`, on the server also `aitesters.commerce.events`) |
-| `mailpit` | `axllent/mailpit:v1.30.0` | host `8025` UI, `1025` SMTP (full); `127.0.0.1:8025` (server) | full, server | Fake SMTP inbox |
+| `activemq` | `apache/artemis:2.58.0` | host `61616`, `8161`, `5672` (full), internal (server) | full, server | Message broker for outgoing emails only (queue `email`) (`awesome.commerce.events`, on the server also `aitesters.commerce.events`) |
+| `mailpit` | `axllent/mailpit:v1.35.1` | host `8025` UI, `1025` SMTP (full); `127.0.0.1:8025` (server) | full, server | Fake SMTP inbox |
 | `ollama-mock` | `slawekradzyminski/ollama-mock-rs` | host `11434` (lightweight), internal (server) | lightweight, server, model-mock override | Deterministic Ollama-compatible LLM mock |
 | `ollama-dmr-adapter` | built locally | internal `11434` | full | Adapter in front of Docker Model Runner (the real local model) |
 

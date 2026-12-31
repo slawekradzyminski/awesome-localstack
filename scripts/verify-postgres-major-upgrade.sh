@@ -16,7 +16,7 @@
 set -Eeuo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-OLD_IMAGE="postgres:16.14-bookworm@sha256:92620daddcd947f8d5ab5ba66e848702fe443d87fed30c4cea8e389fd78dfc55"
+OLD_IMAGE="postgres:16.16-bookworm@sha256:13549a9e842d6c688c77087e518976f54fa998fb961eeb642e9f86ff0af27caa"
 NEW_IMAGE="$(sed -n 's/^ *image: \(postgres:19[^ ]*\)$/\1/p' "$ROOT/docker-compose.server.yml" | head -1)"
 BACKEND_IMAGE="$(sed -n 's/^ *image: \(slawekradzyminski\/backend-rs:[^ ]*\)$/\1/p' "$ROOT/lightweight-docker-compose.yml" | head -1)"
 [ -n "$NEW_IMAGE" ] && [ -n "$BACKEND_IMAGE" ] || { echo "cannot read the pinned images" >&2; exit 1; }
